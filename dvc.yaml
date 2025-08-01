@@ -1,0 +1,228 @@
+stages:
+  # Data Ingestion Stages (one per category)
+  ingest_medication-info:
+    cmd: python pipelines/ingest_medication_info.py
+    deps:
+      - pipelines/ingest_medication_info.py
+      - data/medication-info/raw
+    outs:
+      - data/medication-info/raw:
+          persist: true
+      - data/medication-info/meta.json:
+          persist: true
+
+  ingest_symptom-data:
+    cmd: python pipelines/ingest_symptom_data.py
+    deps:
+      - pipelines/ingest_symptom_data.py
+      - data/symptom-data/raw
+    outs:
+      - data/symptom-data/raw:
+          persist: true
+      - data/symptom-data/meta.json:
+          persist: true
+
+  ingest_provider-directory:
+    cmd: python pipelines/ingest_provider_directory.py
+    deps:
+      - pipelines/ingest_provider_directory.py
+      - data/provider-directory/raw
+    outs:
+      - data/provider-directory/raw:
+          persist: true
+      - data/provider-directory/meta.json:
+          persist: true
+
+  ingest_epidemiology:
+    cmd: python pipelines/ingest_epidemiology.py
+    deps:
+      - pipelines/ingest_epidemiology.py
+      - data/epidemiology/raw
+    outs:
+      - data/epidemiology/raw:
+          persist: true
+      - data/epidemiology/meta.json:
+          persist: true
+
+  # Data Processing Stages (one per category)
+  chunk_clean_medication-info:
+    cmd: python pipelines/chunk_clean_medication_info.py
+    deps:
+      - pipelines/chunk_clean_medication_info.py
+      - data/medication-info/raw
+      - data/medication-info/meta.json
+    outs:
+      - data/medication-info/interim:
+          persist: true
+
+  chunk_clean_symptom-data:
+    cmd: python pipelines/chunk_clean_symptom_data.py
+    deps:
+      - pipelines/chunk_clean_symptom_data.py
+      - data/symptom-data/raw
+      - data/symptom-data/meta.json
+    outs:
+      - data/symptom-data/interim:
+          persist: true
+
+  chunk_clean_provider-directory:
+    cmd: python pipelines/chunk_clean_provider_directory.py
+    deps:
+      - pipelines/chunk_clean_provider_directory.py
+      - data/provider-directory/raw
+      - data/provider-directory/meta.json
+    outs:
+      - data/provider-directory/interim:
+          persist: true
+
+  chunk_clean_epidemiology:
+    cmd: python pipelines/chunk_clean_epidemiology.py
+    deps:
+      - pipelines/chunk_clean_epidemiology.py
+      - data/epidemiology/raw
+      - data/epidemiology/meta.json
+    outs:
+      - data/epidemiology/interim:
+          persist: true
+
+  # Embedding Stages (one per category)
+  embed_medication-info:
+    cmd: python pipelines/embed_medication_info.py
+    deps:
+      - pipelines/embed_medication_info.py
+      - data/medication-info/interim
+    outs:
+      - vector_store/medication-info:
+          persist: true
+
+  embed_symptom-data:
+    cmd: python pipelines/embed_symptom_data.py
+    deps:
+      - pipelines/embed_symptom_data.py
+      - data/symptom-data/interim
+    outs:
+      - vector_store/symptom-data:
+          persist: true
+
+  embed_provider-directory:
+    cmd: python pipelines/embed_provider_directory.py
+    deps:
+      - pipelines/embed_provider_directory.py
+      - data/provider-directory/interim
+    outs:
+      - vector_store/provider-directory:
+          persist: true
+
+  embed_epidemiology:
+    cmd: python pipelines/embed_epidemiology.py
+    deps:
+      - pipelines/embed_epidemiology.py
+      - data/epidemiology/interim
+    outs:
+      - vector_store/epidemiology:
+          persist: true
+
+  # Dataset Split Stages (one per category)
+  split_medication-info:
+    cmd: python pipelines/split_medication_info.py
+    deps:
+      - pipelines/split_medication_info.py
+      - data/medication-info/interim
+    outs:
+      - datasets/medication-info:
+          persist: true
+
+  split_symptom-data:
+    cmd: python pipelines/split_symptom_data.py
+    deps:
+      - pipelines/split_symptom_data.py
+      - data/symptom-data/interim
+    outs:
+      - datasets/symptom-data:
+          persist: true
+
+  split_provider-directory:
+    cmd: python pipelines/split_provider_directory.py
+    deps:
+      - pipelines/split_provider_directory.py
+      - data/provider-directory/interim
+    outs:
+      - datasets/provider-directory:
+          persist: true
+
+  split_epidemiology:
+    cmd: python pipelines/split_epidemiology.py
+    deps:
+      - pipelines/split_epidemiology.py
+      - data/epidemiology/interim
+    outs:
+      - datasets/epidemiology:
+          persist: true
+
+  # Training Stages (one per model family)
+  train_bert-small:
+    cmd: python training/train.py experiment=bert-small
+    deps:
+      - training/train.py
+      - training/modules
+      - datasets/medication-info
+      - datasets/symptom-data
+    outs:
+      - models/medication-info/bert-small:
+          persist: true
+      - models/symptom-data/bert-small:
+          persist: true
+
+  train_gpt-light:
+    cmd: python training/train.py experiment=gpt-light
+    deps:
+      - training/train.py
+      - training/modules
+      - datasets/medication-info
+      - datasets/symptom-data
+      - datasets/provider-directory
+      - datasets/epidemiology
+    outs:
+      - models/general-health/gpt-light:
+          persist: true
+
+  # Evaluation Stages (one per model family)
+  evaluate_bert-small:
+    cmd: python evaluation/eval.py model_family=bert-small
+    deps:
+      - evaluation/eval.py
+      - evaluation/metrics
+      - models/medication-info/bert-small
+      - models/symptom-data/bert-small
+    outs:
+      - evaluation/results/bert-small:
+          persist: true
+
+  evaluate_gpt-light:
+    cmd: python evaluation/eval.py model_family=gpt-light
+    deps:
+      - evaluation/eval.py
+      - evaluation/metrics
+      - models/general-health/gpt-light
+    outs:
+      - evaluation/results/gpt-light:
+          persist: true
+
+  # Registration Stages (one per model family)
+  register_bert-small:
+    cmd: python registry/register.py model_family=bert-small
+    deps:
+      - registry/register.py
+      - evaluation/results/bert-small
+    outs:
+      - registry/models/bert-small:
+          persist: true
+
+  register_gpt-light:
+    cmd: python registry/register.py model_family=gpt-light
+    deps:
+      - registry/register.py
+      - evaluation/results/gpt-light
+    outs:
+      - registry/models/gpt-light:
+          persist: true 

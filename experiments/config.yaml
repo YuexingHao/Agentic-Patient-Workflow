@@ -1,0 +1,43 @@
+# Default configuration for Novitas healthcare model training
+
+defaults:
+  - _self_
+
+# Experiment configuration
+experiment: bert-small
+
+# Model configuration
+model:
+  name: "microsoft/DialoGPT-medium"
+  num_labels: 2
+  max_length: 512
+
+# Training configuration
+training:
+  epochs: 3
+  batch_size: 8
+  learning_rate: 3e-5
+  weight_decay: 0.01
+  warmup_steps: 100
+  logging_steps: 10
+  eval_steps: 50
+  save_steps: 100
+  use_mlflow: true
+
+# Data configuration
+data:
+  train_split: 0.8
+  val_split: 0.1
+  test_split: 0.1
+  seed: 42
+
+# Hardware configuration
+hardware:
+  device: "auto"  # auto, cpu, cuda
+  num_gpus: 1
+  mixed_precision: true
+
+# Logging configuration
+logging:
+  level: "INFO"
+  format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s" 
