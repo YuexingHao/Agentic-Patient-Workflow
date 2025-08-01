@@ -146,4 +146,4 @@ celerybeat.pid
 
 # Local development
 local/
-dev/ 
+dev/

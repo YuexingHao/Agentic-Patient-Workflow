@@ -35,4 +35,4 @@ RUN useradd -m -u 1000 novitas && chown -R novitas:novitas /app
 USER novitas
 
 # Default command
-CMD ["python", "training/train.py"] 
+CMD ["python", "training/train.py"]

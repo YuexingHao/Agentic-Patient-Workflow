@@ -8,7 +8,7 @@ experiment: bert-small
 
 # Model configuration
 model:
-  name: "microsoft/DialoGPT-medium"
+  name: 'microsoft/DialoGPT-medium'
   num_labels: 2
   max_length: 512
 
@@ -33,11 +33,11 @@ data:
 
 # Hardware configuration
 hardware:
-  device: "auto"  # auto, cpu, cuda
+  device: 'auto' # auto, cpu, cuda
   num_gpus: 1
   mixed_precision: true
 
 # Logging configuration
 logging:
-  level: "INFO"
-  format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s" 
+  level: 'INFO'
+  format: '%(asctime)s - %(name)s - %(levelname)s - %(message)s'

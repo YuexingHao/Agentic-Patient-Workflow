@@ -20,7 +20,7 @@ Novitas Health Concierge is a full-stack healthcare application designed to prov
 
 ### Prerequisites
 
-- **Node.js** 18+ 
+- **Node.js** 18+
 - **MongoDB** 6.0+
 - **Auth0** account
 - **OpenAI API** key
@@ -28,17 +28,20 @@ Novitas Health Concierge is a full-stack healthcare application designed to prov
 ### Installation
 
 1. **Clone the repository**
+
    ```bash
    git clone <repository-url>
    cd novitas-v1
    ```
 
 2. **Install dependencies**
+
    ```bash
    npm install
    ```
 
 3. **Set up environment variables**
+
    ```bash
    cp .env.example .env.local
    # Edit .env.local with your configuration
@@ -50,11 +53,13 @@ Novitas Health Concierge is a full-stack healthcare application designed to prov
    - Set up MongoDB database
 
 5. **Initialize the database**
+
    ```bash
    npm run seed
    ```
 
 6. **Start the development server**
+
    ```bash
    npm run dev
    ```

@@ -15,13 +15,13 @@ from typing import Dict, List, Optional
 
 import mlflow
 import uvicorn
-from fastapi import FastAPI, HTTPException, Depends, status
+from dotenv import load_dotenv
+from fastapi import Depends, FastAPI, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
-from dotenv import load_dotenv
 
-from api.routers import query, chat, health, models
+from api.routers import chat, health, models, query
 
 # Load environment variables
 load_dotenv()
@@ -33,6 +33,7 @@ logger = logging.getLogger(__name__)
 
 class Settings:
     """Application settings."""
+
     app_name: str = "Novitas Healthcare API"
     app_version: str = "1.0.0"
     debug: bool = os.getenv("DEBUG", "false").lower() == "true"
@@ -48,15 +49,15 @@ async def lifespan(app: FastAPI):
     """Application lifespan manager."""
     # Startup
     logger.info("Starting Novitas Healthcare API...")
-    
+
     # Initialize MLflow
     mlflow.set_tracking_uri(settings.mlflow_tracking_uri)
-    
+
     # Load models (this would be done here in production)
     logger.info("Loading healthcare models...")
-    
+
     yield
-    
+
     # Shutdown
     logger.info("Shutting down Novitas Healthcare API...")
 
@@ -68,7 +69,7 @@ app = FastAPI(
     description="Healthcare knowledge base and model inference API for Novitas Health Concierge",
     docs_url="/docs" if settings.debug else None,
     redoc_url="/redoc" if settings.debug else None,
-    lifespan=lifespan
+    lifespan=lifespan,
 )
 
 # Add CORS middleware
@@ -90,31 +91,20 @@ app.include_router(models.router, prefix="/api/v1", tags=["models"])
 @app.get("/")
 async def root():
     """Root endpoint."""
-    return {
-        "message": "Novitas Healthcare API",
-        "version": settings.app_version,
-        "status": "healthy"
-    }
+    return {"message": "Novitas Healthcare API", "version": settings.app_version, "status": "healthy"}
 
 
 @app.get("/health")
 async def health_check():
     """Health check endpoint."""
-    return {
-        "status": "healthy",
-        "version": settings.app_version,
-        "mlflow_connected": mlflow.get_tracking_uri() is not None
-    }
+    return {"status": "healthy", "version": settings.app_version, "mlflow_connected": mlflow.get_tracking_uri() is not None}
 
 
 @app.exception_handler(Exception)
 async def global_exception_handler(request, exc):
     """Global exception handler."""
     logger.error(f"Unhandled exception: {exc}")
-    return JSONResponse(
-        status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-        content={"detail": "Internal server error"}
-    )
+    return JSONResponse(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, content={"detail": "Internal server error"})
 
 
 if __name__ == "__main__":
@@ -123,5 +113,5 @@ if __name__ == "__main__":
         host=os.getenv("API_HOST", "0.0.0.0"),
         port=int(os.getenv("API_PORT", "8000")),
         reload=settings.debug,
-        workers=int(os.getenv("API_WORKERS", "1"))
-    ) 
+        workers=int(os.getenv("API_WORKERS", "1")),
+    )

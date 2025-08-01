@@ -1,0 +1,8 @@
+# Include all requirement files
+-r core.txt
+-r ml.txt
+-r data.txt
+-r api.txt
+-r dev.txt
+-r security.txt
+-r cloud.txt

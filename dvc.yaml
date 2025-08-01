@@ -225,4 +225,4 @@ stages:
       - evaluation/results/gpt-light
     outs:
       - registry/models/gpt-light:
-          persist: true 
+          persist: true

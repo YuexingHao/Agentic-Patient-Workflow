@@ -3,7 +3,13 @@
 # Default target
 help:
 	@echo "Available commands:"
-	@echo "  install     - Install dependencies"
+	@echo "  install     - Install all dependencies"
+	@echo "  install-core - Install core dependencies only"
+	@echo "  install-ml  - Install ML dependencies only"
+	@echo "  install-data - Install data processing dependencies"
+	@echo "  install-api - Install API dependencies"
+	@echo "  install-dev - Install development tools"
+	@echo "  install-all - Install all dependencies in stages"
 	@echo "  dev-up      - Start development services (pgvector, qdrant, mlflow)"
 	@echo "  dev-down    - Stop development services"
 	@echo "  test        - Run tests"
@@ -18,9 +24,32 @@ help:
 
 # Installation
 install:
-	pip install -r requirements.txt
+	pip install -r requirements/all.txt
 	pre-commit install
 	dvc init
+
+install-core:
+	pip install -r requirements/core.txt
+
+install-ml:
+	pip install -r requirements/ml.txt
+
+install-data:
+	pip install -r requirements/data.txt
+
+install-api:
+	pip install -r requirements/api.txt
+
+install-dev:
+	pip install -r requirements/dev.txt
+
+install-security:
+	pip install -r requirements/security.txt
+
+install-cloud:
+	pip install -r requirements/cloud.txt
+
+install-all: install-core install-ml install-data install-api install-dev install-security install-cloud
 
 # Development services
 dev-up:
@@ -142,4 +171,4 @@ docs-serve:
 	mkdocs serve
 
 docs-build:
-	mkdocs build 
+	mkdocs build
