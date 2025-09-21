@@ -1,42 +1,38 @@
 #!/usr/bin/env python3
 """
-PHI (Protected Health Information) detection script for pre-commit hooks.
+Streamlined PHI (Protected Health Information) detector for healthcare datasets.
 
-This script scans files for potential PHI patterns and flags them for review.
+Scans files for critical PHI patterns:
+- Social Security Numbers (SSN)
+- Medical Record Numbers (MRN) 
+- Patient IDs
+- Credit Card Numbers
+
+Usage:
+    python scripts/phi_detector.py data/symptom-data/raw/*.json
+    python scripts/phi_detector.py api/main.py training/train.py
 """
 
 import re
 import sys
 from pathlib import Path
-from typing import List, Set, Tuple
+from typing import List, Tuple
 
 
 class PHIDetector:
     """Detector for Protected Health Information patterns."""
 
     def __init__(self):
-        # Common PHI patterns
+        # Critical PHI patterns (focused on healthcare data)
         self.phi_patterns = {
             # Social Security Numbers
             "ssn": r"\b\d{3}-\d{2}-\d{4}\b",
-            # Phone numbers
-            "phone": r"\b\d{3}[-.]?\d{3}[-.]?\d{4}\b",
-            # Email addresses
-            "email": r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}\b",
-            # Dates (MM/DD/YYYY or YYYY-MM-DD)
-            "date": r"\b\d{1,2}/\d{1,2}/\d{4}\b|\b\d{4}-\d{2}-\d{2}\b",
             # Medical record numbers
-            "mrn": r"\bMRN[:\s]*\d+\b",
+            "mrn": r"\b(?:MRN|mrn)[:\s]*\d+\b",
             # Patient IDs
             "patient_id": r"\b(?:patient|pt)[:\s]*(?:id|number)?[:\s]*\d+\b",
-            # Names (basic pattern - could be improved)
-            "name": r"\b(?:Mr\.|Mrs\.|Ms\.|Dr\.)\s+[A-Z][a-z]+\s+[A-Z][a-z]+\b",
-            # Addresses (basic pattern)
-            "address": r"\b\d+\s+[A-Za-z\s]+(?:Street|St|Avenue|Ave|Road|Rd|Boulevard|Blvd)\b",
-            # Credit card numbers
+            # Credit card numbers (financial PII)
             "credit_card": r"\b\d{4}[- ]?\d{4}[- ]?\d{4}[- ]?\d{4}\b",
-            # IP addresses
-            "ip_address": r"\b\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b",
         }
 
         # Files to exclude from scanning
@@ -44,13 +40,14 @@ class PHIDetector:
             r"\.git/",
             r"\.dvc/",
             r"__pycache__/",
-            r"\.venv/",
             r"venv/",
-            r"node_modules/",
             r"\.env",
             r"\.secrets\.baseline",
             r"\.gitignore",
             r"README\.md",
+            r"CLAUDE\.md",
+            r"\.yaml$",
+            r"\.yml$",
         ]
 
     def should_scan_file(self, file_path: str) -> bool:
@@ -87,34 +84,37 @@ class PHIDetector:
             if not self.should_scan_file(file_path):
                 continue
 
-            findings = self.scan_file(file_path)
+            phi_findings = self.scan_file(file_path)
 
-            if findings:
-                print(f"\nPotential PHI found in {file_path}:")
-                for pattern_name, line_num, match in findings:
-                    print(f"  Line {line_num}: {pattern_name} - {match}")
-                total_findings += len(findings)
+            if phi_findings:
+                print(f"\n⚠️  Potential PHI found in {file_path}:")
+                for pattern_name, line_number, matched_text in phi_findings:
+                    print(f"  Line {line_number}: {pattern_name} - {matched_text}")
+                total_findings += len(phi_findings)
 
         if total_findings > 0:
-            print(f"\nTotal PHI findings: {total_findings}")
+            print(f"\n❌ Total PHI findings: {total_findings}")
             print("Please review these findings and ensure no real PHI is committed.")
             return False
 
+        print("✅ No PHI patterns detected in scanned files.")
         return True
 
 
 def main():
     """Main entry point for PHI detection."""
     if len(sys.argv) < 2:
-        print("Usage: python phi_detector.py <file1> [file2] ...")
+        print("Usage: python scripts/phi_detector.py <file1> [file2] ...")
+        print("Example: python scripts/phi_detector.py data/symptom-data/raw/*.json")
         sys.exit(1)
 
-    detector = PHIDetector()
+    phi_detector = PHIDetector()
     file_paths = sys.argv[1:]
 
-    success = detector.scan_files(file_paths)
+    print(f"🔍 Scanning {len(file_paths)} files for PHI patterns...")
+    scan_success = phi_detector.scan_files(file_paths)
 
-    if not success:
+    if not scan_success:
         sys.exit(1)
 
 

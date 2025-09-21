@@ -14,11 +14,10 @@ from typing import Any, Dict
 import hydra
 import mlflow
 import torch
+from datasets import load_dataset
 from dotenv import load_dotenv
 from omegaconf import DictConfig, OmegaConf
 from transformers import AutoModelForSequenceClassification, AutoTokenizer, DataCollatorWithPadding, Trainer, TrainingArguments
-
-from datasets import load_dataset
 
 # Load environment variables
 load_dotenv()
@@ -31,11 +30,11 @@ logger = logging.getLogger(__name__)
 class NovitasTrainer:
     """Main training class for Novitas healthcare models."""
 
-    def __init__(self, config: DictConfig):
-        self.config = config
-        self.model_family = config.experiment
-        self.output_dir = Path(f"models/{self.model_family}")
-        self.output_dir.mkdir(parents=True, exist_ok=True)
+    def __init__(self, training_configuration: DictConfig):
+        self.training_configuration = training_configuration
+        self.healthcare_model_family = training_configuration.experiment
+        self.model_output_directory = Path(f"models/{self.healthcare_model_family}")
+        self.model_output_directory.mkdir(parents=True, exist_ok=True)
 
         # Set up MLflow
         mlflow.set_tracking_uri(os.getenv("MLFLOW_TRACKING_URI", "http://localhost:5000"))
@@ -43,118 +42,118 @@ class NovitasTrainer:
 
     def load_datasets(self) -> Dict[str, Any]:
         """Load datasets for the specified model family."""
-        logger.info(f"Loading datasets for model family: {self.model_family}")
+        logger.info(f"Loading datasets for model family: {self.healthcare_model_family}")
 
-        datasets = {}
+        healthcare_datasets = {}
 
-        if self.model_family == "bert-small":
+        if self.healthcare_model_family == "bert-small":
             # Load specialized datasets for small models
-            categories = ["medication-info", "symptom-data"]
-        elif self.model_family == "gpt-light":
+            healthcare_categories = ["medication-info", "symptom-data"]
+        elif self.healthcare_model_family == "gpt-light":
             # Load all datasets for large models
-            categories = ["medication-info", "symptom-data", "provider-directory", "epidemiology"]
+            healthcare_categories = ["medication-info", "symptom-data", "provider-directory", "epidemiology"]
         else:
-            raise ValueError(f"Unknown model family: {self.model_family}")
+            raise ValueError(f"Unknown model family: {self.healthcare_model_family}")
 
-        for category in categories:
-            dataset_path = f"datasets/{category}"
-            if Path(dataset_path).exists():
+        for healthcare_category in healthcare_categories:
+            dataset_directory_path = f"datasets/{healthcare_category}"
+            if Path(dataset_directory_path).exists():
                 try:
-                    dataset = load_dataset("arrow", data_dir=dataset_path)
-                    datasets[category] = dataset
-                    logger.info(f"Loaded dataset: {category}")
+                    healthcare_dataset = load_dataset("arrow", data_dir=dataset_directory_path)
+                    healthcare_datasets[healthcare_category] = healthcare_dataset
+                    logger.info(f"Loaded dataset: {healthcare_category}")
                 except Exception as e:
-                    logger.warning(f"Failed to load dataset {category}: {e}")
+                    logger.warning(f"Failed to load dataset {healthcare_category}: {e}")
 
-        return datasets
+        return healthcare_datasets
 
     def prepare_model_and_tokenizer(self):
         """Prepare model and tokenizer based on configuration."""
-        logger.info(f"Preparing model: {self.config.model.name}")
+        logger.info(f"Preparing model: {self.training_configuration.model.name}")
 
         # Load tokenizer
-        self.tokenizer = AutoTokenizer.from_pretrained(self.config.model.name, use_fast=True)
+        self.healthcare_tokenizer = AutoTokenizer.from_pretrained(self.training_configuration.model.name, use_fast=True)
 
         # Add padding token if not present
-        if self.tokenizer.pad_token is None:
-            self.tokenizer.pad_token = self.tokenizer.eos_token
+        if self.healthcare_tokenizer.pad_token is None:
+            self.healthcare_tokenizer.pad_token = self.healthcare_tokenizer.eos_token
 
         # Load model
-        self.model = AutoModelForSequenceClassification.from_pretrained(
-            self.config.model.name, num_labels=self.config.model.num_labels, trust_remote_code=True
+        self.healthcare_model = AutoModelForSequenceClassification.from_pretrained(
+            self.training_configuration.model.name, num_labels=self.training_configuration.model.num_labels, trust_remote_code=True
         )
 
-        logger.info(f"Model loaded: {self.config.model.name}")
+        logger.info(f"Model loaded: {self.training_configuration.model.name}")
 
-    def tokenize_function(self, examples):
+    def tokenize_function(self, text_examples):
         """Tokenize text data."""
-        return self.tokenizer(
-            examples["text"], padding="max_length", truncation=True, max_length=self.config.training.max_length
+        return self.healthcare_tokenizer(
+            text_examples["text"], padding="max_length", truncation=True, max_length=self.training_configuration.model.max_length
         )
 
-    def prepare_training_data(self, datasets: Dict[str, Any]):
+    def prepare_training_data(self, healthcare_datasets: Dict[str, Any]):
         """Prepare training data from multiple datasets."""
         logger.info("Preparing training data...")
 
         # Combine datasets if multiple categories
-        if len(datasets) > 1:
-            combined_train = []
-            combined_val = []
+        if len(healthcare_datasets) > 1:
+            combined_training_data = []
+            combined_validation_data = []
 
-            for category, dataset in datasets.items():
-                if "train" in dataset:
-                    for item in dataset["train"]:
-                        item["category"] = category
-                        combined_train.append(item)
+            for healthcare_category, healthcare_dataset in healthcare_datasets.items():
+                if "train" in healthcare_dataset:
+                    for training_item in healthcare_dataset["train"]:
+                        training_item["category"] = healthcare_category
+                        combined_training_data.append(training_item)
 
-                if "validation" in dataset:
-                    for item in dataset["validation"]:
-                        item["category"] = category
-                        combined_val.append(item)
+                if "validation" in healthcare_dataset:
+                    for validation_item in healthcare_dataset["validation"]:
+                        validation_item["category"] = healthcare_category
+                        combined_validation_data.append(validation_item)
 
             # Create combined datasets
             from datasets import Dataset
 
-            train_dataset = Dataset.from_list(combined_train)
-            val_dataset = Dataset.from_list(combined_val)
+            training_dataset = Dataset.from_list(combined_training_data)
+            validation_dataset = Dataset.from_list(combined_validation_data)
         else:
             # Single dataset
-            category = list(datasets.keys())[0]
-            dataset = datasets[category]
-            train_dataset = dataset["train"]
-            val_dataset = dataset["validation"]
+            healthcare_category = list(healthcare_datasets.keys())[0]
+            healthcare_dataset = healthcare_datasets[healthcare_category]
+            training_dataset = healthcare_dataset["train"]
+            validation_dataset = healthcare_dataset["validation"]
 
         # Tokenize datasets
-        train_dataset = train_dataset.map(self.tokenize_function, batched=True, remove_columns=train_dataset.column_names)
+        train_dataset = training_dataset.map(self.tokenize_function, batched=True, remove_columns=training_dataset.column_names)
 
-        val_dataset = val_dataset.map(self.tokenize_function, batched=True, remove_columns=val_dataset.column_names)
+        val_dataset = validation_dataset.map(self.tokenize_function, batched=True, remove_columns=validation_dataset.column_names)
 
         return train_dataset, val_dataset
 
     def setup_training_arguments(self) -> TrainingArguments:
         """Set up training arguments."""
         return TrainingArguments(
-            output_dir=str(self.output_dir),
-            num_train_epochs=self.config.training.epochs,
-            per_device_train_batch_size=self.config.training.batch_size,
-            per_device_eval_batch_size=self.config.training.batch_size,
-            learning_rate=self.config.training.learning_rate,
-            weight_decay=self.config.training.weight_decay,
-            warmup_steps=self.config.training.warmup_steps,
-            logging_steps=self.config.training.logging_steps,
+            output_dir=str(self.model_output_directory),
+            num_train_epochs=self.training_configuration.training.epochs,
+            per_device_train_batch_size=self.training_configuration.training.batch_size,
+            per_device_eval_batch_size=self.training_configuration.training.batch_size,
+            learning_rate=self.training_configuration.training.learning_rate,
+            weight_decay=self.training_configuration.training.weight_decay,
+            warmup_steps=self.training_configuration.training.warmup_steps,
+            logging_steps=self.training_configuration.training.logging_steps,
             evaluation_strategy="steps",
-            eval_steps=self.config.training.eval_steps,
-            save_steps=self.config.training.save_steps,
+            eval_steps=self.training_configuration.training.eval_steps,
+            save_steps=self.training_configuration.training.save_steps,
             load_best_model_at_end=True,
             metric_for_best_model="eval_loss",
             greater_is_better=False,
             push_to_hub=False,
-            report_to=["mlflow"] if self.config.training.use_mlflow else None,
+            report_to=["mlflow"] if self.training_configuration.training.use_mlflow else None,
         )
 
     def train(self):
         """Main training loop."""
-        logger.info(f"Starting training for model family: {self.model_family}")
+        logger.info(f"Starting training for model family: {self.healthcare_model_family}")
 
         # Load datasets
         datasets = self.load_datasets()
@@ -171,23 +170,23 @@ class NovitasTrainer:
         training_args = self.setup_training_arguments()
 
         # Data collator
-        data_collator = DataCollatorWithPadding(tokenizer=self.tokenizer)
+        data_collator = DataCollatorWithPadding(tokenizer=self.healthcare_tokenizer)
 
         # Initialize trainer
         trainer = Trainer(
-            model=self.model,
+            model=self.healthcare_model,
             args=training_args,
             train_dataset=train_dataset,
             eval_dataset=val_dataset,
-            tokenizer=self.tokenizer,
+            tokenizer=self.healthcare_tokenizer,
             data_collator=data_collator,
         )
 
         # Start training
         logger.info("Starting training...")
-        with mlflow.start_run(run_name=f"{self.model_family}-training"):
+        with mlflow.start_run(run_name=f"{self.healthcare_model_family}-training"):
             # Log parameters
-            mlflow.log_params(OmegaConf.to_container(self.config, resolve=True))
+            mlflow.log_params(OmegaConf.to_container(self.training_configuration, resolve=True))
 
             # Train the model
             trainer.train()
@@ -201,12 +200,12 @@ class NovitasTrainer:
 
             # Save the model
             trainer.save_model()
-            self.tokenizer.save_pretrained(self.output_dir)
+            self.healthcare_tokenizer.save_pretrained(self.model_output_directory)
 
             # Log model artifacts
-            mlflow.log_artifacts(str(self.output_dir), "model")
+            mlflow.log_artifacts(str(self.model_output_directory), "model")
 
-        logger.info(f"Training completed. Model saved to: {self.output_dir}")
+        logger.info(f"Training completed. Model saved to: {self.model_output_directory}")
 
 
 @hydra.main(version_base=None, config_path="../experiments", config_name="config")

@@ -11,17 +11,16 @@ This API provides endpoints for:
 import logging
 import os
 from contextlib import asynccontextmanager
-from typing import Dict, List, Optional
+from typing import Dict, List
 
 import mlflow
 import uvicorn
 from dotenv import load_dotenv
-from fastapi import Depends, FastAPI, HTTPException, status
+from fastapi import FastAPI, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, Field
 
-from api.routers import chat, health, models, query
+# from api.routers import chat, health, models, query  # TODO: Implement routers
 
 # Load environment variables
 load_dotenv()
@@ -37,8 +36,8 @@ class Settings:
     app_name: str = "Novitas Healthcare API"
     app_version: str = "1.0.0"
     debug: bool = os.getenv("DEBUG", "false").lower() == "true"
-    cors_origins: List[str] = os.getenv("CORS_ORIGINS", "http://localhost:3000").split(",")
-    mlflow_tracking_uri: str = os.getenv("MLFLOW_TRACKING_URI", "http://localhost:5000")
+    cors_allowed_origins: List[str] = os.getenv("CORS_ORIGINS", "http://localhost:3000").split(",")
+    mlflow_experiment_tracking_uri: str = os.getenv("MLFLOW_TRACKING_URI", "http://localhost:5000")
 
 
 settings = Settings()
@@ -51,7 +50,7 @@ async def lifespan(app: FastAPI):
     logger.info("Starting Novitas Healthcare API...")
 
     # Initialize MLflow
-    mlflow.set_tracking_uri(settings.mlflow_tracking_uri)
+    mlflow.set_tracking_uri(settings.mlflow_experiment_tracking_uri)
 
     # Load models (this would be done here in production)
     logger.info("Loading healthcare models...")
@@ -75,43 +74,43 @@ app = FastAPI(
 # Add CORS middleware
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=settings.cors_origins,
+    allow_origins=settings.cors_allowed_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-# Include routers
-app.include_router(query.router, prefix="/api/v1", tags=["query"])
-app.include_router(chat.router, prefix="/api/v1", tags=["chat"])
-app.include_router(health.router, prefix="/api/v1", tags=["health"])
-app.include_router(models.router, prefix="/api/v1", tags=["models"])
+# Include routers (TODO: Implement routers)
+# app.include_router(query.router, prefix="/api/v1", tags=["query"])
+# app.include_router(chat.router, prefix="/api/v1", tags=["chat"])
+# app.include_router(health.router, prefix="/api/v1", tags=["health"])
+# app.include_router(models.router, prefix="/api/v1", tags=["models"])
 
 
 @app.get("/")
-async def root():
+async def healthcare_api_root():
     """Root endpoint."""
     return {"message": "Novitas Healthcare API", "version": settings.app_version, "status": "healthy"}
 
 
 @app.get("/health")
-async def health_check():
+async def api_health_check():
     """Health check endpoint."""
     return {"status": "healthy", "version": settings.app_version, "mlflow_connected": mlflow.get_tracking_uri() is not None}
 
 
 @app.exception_handler(Exception)
-async def global_exception_handler(request, exc):
+async def global_exception_handler(http_request, exception):
     """Global exception handler."""
-    logger.error(f"Unhandled exception: {exc}")
+    logger.error(f"Unhandled exception: {exception}")
     return JSONResponse(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, content={"detail": "Internal server error"})
 
 
 if __name__ == "__main__":
     uvicorn.run(
-        "main:app",
-        host=os.getenv("API_HOST", "0.0.0.0"),
-        port=int(os.getenv("API_PORT", "8000")),
+        "api.main:app",
+        host=os.getenv("API_HOST", os.getenv("HEALTHCARE_API_HOST", "0.0.0.0")),
+        port=int(os.getenv("API_PORT", os.getenv("HEALTHCARE_API_PORT", "8000"))),
         reload=settings.debug,
-        workers=int(os.getenv("API_WORKERS", "1")),
+        workers=int(os.getenv("API_WORKERS", os.getenv("HEALTHCARE_API_WORKERS", "1"))),
     )

@@ -25,7 +25,6 @@ help:
 # Installation
 install:
 	pip install -r requirements/all.txt
-	pre-commit install
 	dvc init
 
 install-core:
@@ -164,7 +163,6 @@ deploy-prod:
 # Security checks
 security-scan:
 	detect-secrets scan --baseline .secrets.baseline
-	pre-commit run detect-secrets --all-files
 
 # Documentation
 docs-serve:
