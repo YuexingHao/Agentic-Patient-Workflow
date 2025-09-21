@@ -19,6 +19,16 @@ from dotenv import load_dotenv
 from omegaconf import DictConfig, OmegaConf
 from transformers import AutoModelForSequenceClassification, AutoTokenizer, DataCollatorWithPadding, Trainer, TrainingArguments
 
+try:
+    import wandb  # type: ignore
+except Exception:  # pragma: no cover
+    wandb = None
+
+try:
+    from openai import OpenAI  # type: ignore
+except Exception:  # pragma: no cover
+    OpenAI = None
+
 # Load environment variables
 load_dotenv()
 
@@ -132,6 +142,12 @@ class NovitasTrainer:
 
     def setup_training_arguments(self) -> TrainingArguments:
         """Set up training arguments."""
+        report_to_targets = []
+        if self.training_configuration.training.get("use_mlflow", False):
+            report_to_targets.append("mlflow")
+        if self.training_configuration.training.get("use_wandb", False):
+            report_to_targets.append("wandb")
+
         return TrainingArguments(
             output_dir=str(self.model_output_directory),
             num_train_epochs=self.training_configuration.training.epochs,
@@ -148,12 +164,114 @@ class NovitasTrainer:
             metric_for_best_model="eval_loss",
             greater_is_better=False,
             push_to_hub=False,
-            report_to=["mlflow"] if self.training_configuration.training.use_mlflow else None,
+            report_to=report_to_targets or None,
         )
+
+    def run_openai_fine_tune(self) -> None:
+        """Run OpenAI fine-tuning job and persist resulting model id."""
+        if OpenAI is None:
+            raise RuntimeError("OpenAI SDK not installed. Please `pip install openai`.")
+
+        api_key = os.getenv("OPENAI_API_KEY")
+        if not api_key:
+            raise RuntimeError("OPENAI_API_KEY is not set in environment.")
+
+        base_model = self.training_configuration.openai.base_model
+        training_category = self.training_configuration.openai.training_category
+        suffix = self.training_configuration.openai.get("suffix", "novitas")
+        poll_seconds = int(self.training_configuration.openai.get("poll_seconds", 10))
+
+        train_path = Path(f"datasets/{training_category}/train/train.jsonl")
+        val_path = Path(f"datasets/{training_category}/validation/validation.jsonl")
+
+        if not train_path.exists():
+            raise FileNotFoundError(
+                f"Training data not found for OpenAI fine-tune: {train_path}. "
+                "Expected JSONL in OpenAI fine-tuning format (chat messages or prompt/completion)."
+            )
+
+        client = OpenAI(api_key=api_key)
+
+        logger.info("Uploading training file to OpenAI: %s", train_path)
+        train_file = client.files.create(file=open(str(train_path), "rb"), purpose="fine-tune")
+
+        val_file_id = None
+        if val_path.exists():
+            logger.info("Uploading validation file to OpenAI: %s", val_path)
+            val_file = client.files.create(file=open(str(val_path), "rb"), purpose="fine-tune")
+            val_file_id = val_file.id
+
+        logger.info("Creating OpenAI fine-tuning job on base model '%s'...", base_model)
+        job = client.fine_tuning.jobs.create(
+            training_file=train_file.id,
+            validation_file=val_file_id,
+            model=base_model,
+            suffix=suffix,
+        )
+
+        job_id = job.id
+        logger.info("Fine-tuning job created: %s", job_id)
+
+        # Optionally log to W&B
+        if self.training_configuration.training.get("use_wandb", False) and wandb is not None:
+            try:
+                wandb.log({"openai_ft_job_id": job_id, "openai_base_model": base_model})
+            except Exception:  # pragma: no cover
+                pass
+
+        # Poll for completion
+        import time
+
+        status = job.status
+        while status in ("queued", "running"):
+            logger.info("Fine-tune job status: %s", status)
+            time.sleep(poll_seconds)
+            job = client.fine_tuning.jobs.retrieve(job_id)
+            status = job.status
+
+        if status != "succeeded":
+            logger.error("Fine-tune job failed with status: %s", status)
+            raise RuntimeError(f"OpenAI fine-tune failed: status={status}")
+
+        fine_tuned_model = job.fine_tuned_model
+        logger.info("Fine-tune succeeded. Model id: %s", fine_tuned_model)
+
+        # Persist model id for downstream inference
+        out_dir = Path("models/openai")
+        out_dir.mkdir(parents=True, exist_ok=True)
+        (out_dir / "model_id.txt").write_text(fine_tuned_model + "\n", encoding="utf-8")
+
+        if self.training_configuration.training.get("use_wandb", False) and wandb is not None:
+            try:
+                wandb.log({"openai_fine_tuned_model": fine_tuned_model})
+            except Exception:  # pragma: no cover
+                pass
 
     def train(self):
         """Main training loop."""
         logger.info(f"Starting training for model family: {self.healthcare_model_family}")
+
+        # If OpenAI fine-tuning is enabled, run it and return
+        if getattr(self.training_configuration, "openai", None) and self.training_configuration.openai.get("enabled", False):
+            logger.info("OpenAI fine-tuning enabled in config. Launching hosted fine-tune.")
+            # Optional W&B run init
+            if self.training_configuration.training.get("use_wandb", False) and wandb is not None:
+                try:
+                    wandb_project = os.getenv("WANDB_PROJECT", "novitas-healthcare")
+                    wandb_entity = os.getenv("WANDB_ENTITY")
+                    wandb_run_name = f"openai-ft-{self.training_configuration.openai.base_model}"
+                    wandb.init(project=wandb_project, entity=wandb_entity, name=wandb_run_name, config=OmegaConf.to_container(self.training_configuration, resolve=True))
+                except Exception:  # pragma: no cover
+                    pass
+
+            self.run_openai_fine_tune()
+
+            if self.training_configuration.training.get("use_wandb", False) and wandb is not None:
+                try:
+                    wandb.finish()
+                except Exception:  # pragma: no cover
+                    pass
+            return
 
         # Load datasets
         datasets = self.load_datasets()
@@ -184,6 +302,22 @@ class NovitasTrainer:
 
         # Start training
         logger.info("Starting training...")
+        # Optional: initialize Weights & Biases
+        if self.training_configuration.training.get("use_wandb", False) and wandb is not None:
+            try:
+                wandb_project = os.getenv("WANDB_PROJECT", "novitas-healthcare")
+                wandb_entity = os.getenv("WANDB_ENTITY")
+                wandb_run_name = f"{self.healthcare_model_family}-training"
+                wandb.init(
+                    project=wandb_project,
+                    entity=wandb_entity,
+                    name=wandb_run_name,
+                    config=OmegaConf.to_container(self.training_configuration, resolve=True),
+                )
+                # Watch model gradients/parameters
+                wandb.watch(self.healthcare_model, log="gradients", log_freq=self.training_configuration.training.logging_steps)
+            except Exception as e:  # pragma: no cover
+                logger.warning(f"W&B initialization failed: {e}")
         with mlflow.start_run(run_name=f"{self.healthcare_model_family}-training"):
             # Log parameters
             mlflow.log_params(OmegaConf.to_container(self.training_configuration, resolve=True))
@@ -197,6 +331,12 @@ class NovitasTrainer:
 
             # Log metrics
             mlflow.log_metrics(eval_results)
+            # Also log to W&B if enabled
+            if self.training_configuration.training.get("use_wandb", False) and wandb is not None:
+                try:
+                    wandb.log(eval_results)
+                except Exception as e:  # pragma: no cover
+                    logger.warning(f"W&B metric logging failed: {e}")
 
             # Save the model
             trainer.save_model()
@@ -206,6 +346,12 @@ class NovitasTrainer:
             mlflow.log_artifacts(str(self.model_output_directory), "model")
 
         logger.info(f"Training completed. Model saved to: {self.model_output_directory}")
+        # Close W&B run if opened
+        if self.training_configuration.training.get("use_wandb", False) and wandb is not None:
+            try:
+                wandb.finish()
+            except Exception:  # pragma: no cover
+                pass
 
 
 @hydra.main(version_base=None, config_path="../experiments", config_name="config")

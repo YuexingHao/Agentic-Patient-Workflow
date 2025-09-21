@@ -23,6 +23,7 @@ training:
   eval_steps: 50
   save_steps: 100
   use_mlflow: true
+  use_wandb: true
 
 # Data configuration
 data:
@@ -41,3 +42,11 @@ hardware:
 logging:
   level: 'INFO'
   format: '%(asctime)s - %(name)s - %(levelname)s - %(message)s'
+
+# OpenAI fine-tuning configuration
+openai:
+  enabled: true
+  base_model: 'gpt-4o-mini'
+  training_category: 'symptom-data'
+  suffix: 'novitas-health'
+  poll_seconds: 10

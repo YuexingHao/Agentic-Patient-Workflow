@@ -4,7 +4,6 @@ numpy>=1.24.0
 pyarrow>=14.0.0
 sentence-transformers>=2.2.0
 openai>=1.3.0
-anthropic>=0.7.0
 
 # Vector Storage
 psycopg2-binary>=2.9.0

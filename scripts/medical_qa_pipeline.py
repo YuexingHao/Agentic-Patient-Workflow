@@ -26,8 +26,18 @@ class MedicalQAPipeline:
             openai_api_key: Your OpenAI API key
             model_family: Model family to use (gpt-light or bert-small)
         """
-        # Initialize OpenAI client
+        # Initialize OpenAI client and model id
         self.openai_client = OpenAI(api_key=openai_api_key) if OpenAI else None
+        # Prefer explicit env override; else consume model id produced by training; else fallback base
+        self.fine_tuned_model_id = os.getenv("OPENAI_MODEL_ID")
+        if not self.fine_tuned_model_id:
+            model_id_file = Path("models/openai/model_id.txt")
+            if model_id_file.exists():
+                try:
+                    self.fine_tuned_model_id = model_id_file.read_text().strip()
+                except Exception:
+                    self.fine_tuned_model_id = None
+        self.base_model_id = os.getenv("OPENAI_BASE_MODEL", "gpt-4o-mini")
         
         # Initialize Novitas healthcare model
         self.model_family = model_family
@@ -50,8 +60,9 @@ class MedicalQAPipeline:
             return "OpenAI client not available. Please install openai package."
             
         try:
+            model_to_use = self.fine_tuned_model_id or self.base_model_id
             response = self.openai_client.chat.completions.create(
-                model="gpt-3.5-turbo",
+                model=model_to_use,
                 messages=[
                     {"role": "system", "content": "You are a helpful medical assistant. Provide general medical information and advice, but always recommend consulting healthcare professionals for specific medical concerns."},
                     {"role": "user", "content": user_question}
