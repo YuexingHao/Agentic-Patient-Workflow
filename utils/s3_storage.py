@@ -53,12 +53,12 @@ class S3Storage:
 
         # Get bucket names from parameters or environment
         self.raw_bucket = raw_bucket or os.getenv("AWS_S3_RAW_BUCKET")
-        self.processed_bucket = processed_bucket or os.getenv("AWS_S3_PROCESSED_BUCKET")
+        self.processed_bucket = processed_bucket or os.getenv("AWS_S3_CURATED_BUCKET")
 
         if not self.raw_bucket or not self.processed_bucket:
             raise ValueError(
                 "S3 bucket names must be provided via parameters or environment variables "
-                "(AWS_S3_RAW_BUCKET and AWS_S3_PROCESSED_BUCKET)"
+                "(AWS_S3_RAW_BUCKET and AWS_S3_CURATED_BUCKET)"
             )
 
         # Initialize S3 client

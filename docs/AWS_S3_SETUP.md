@@ -231,7 +231,7 @@ AWS_REGION=us-east-1
 
 # S3 Bucket Configuration
 AWS_S3_RAW_BUCKET=novitas-data-raw-your-username
-AWS_S3_PROCESSED_BUCKET=novitas-data-processed-your-username
+AWS_S3_CURATED_BUCKET=novitas-data-processed-your-username
 ```
 
 **Important**: 

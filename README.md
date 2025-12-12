@@ -138,7 +138,7 @@ make pipeline cat=symptom-data
    # AWS_SECRET_ACCESS_KEY=your-secret-access-key
    # AWS_REGION=us-east-1
    # AWS_S3_RAW_BUCKET=your-raw-bucket-name
-   # AWS_S3_PROCESSED_BUCKET=your-processed-bucket-name
+   # AWS_S3_CURATED_BUCKET=your-processed-bucket-name
    ```
 
 3. **Configure dataset processing** in `config/dataset_configs.yaml`:
