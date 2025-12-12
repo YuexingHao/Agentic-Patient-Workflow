@@ -27,18 +27,21 @@ novitas-data/
 │
 ├── pipelines/                 # Data processing pipelines
 │   ├── base_ingestion.py     # Base class for data ingestion
-│   ├── ingest_<category>.py  # Category-specific ingestion
-│   ├── clean_<category>.py   # Data cleaning pipeline
-│   └── standardize_<category>.py  # Data standardization pipeline
+│   ├── ingest_data.py        # Generic data ingestion pipeline
+│   ├── classify_data.py      # Data classification pipeline
+│   ├── clean_data.py         # Generic data cleaning pipeline
+│   └── standardize_data.py   # Generic data standardization pipeline
 │
-├── data/                      # Processed data
-│   └── <category>/
-│       ├── raw/              # Raw ingested data
-│       ├── cleaned/          # Cleaned data
-│       └── standardized/     # Standardized data
+├── data/                      # Local data (optional, for temporary operations)
+│   └── <category>/           # Note: Actual data is stored in S3
+│       ├── raw/              # Temporary raw data (if needed)
+│       ├── cleaned/          # Temporary cleaned data (if needed)
+│       └── standardized/     # Temporary standardized data (if needed)
 │
 ├── scripts/                   # Utility scripts
-│   └── phi_detector.py       # PHI detection utility
+│   ├── phi_detector.py       # PHI detection utility
+│   ├── upload_tool.py        # CLI tool for uploading files
+│   └── version_manager.py   # Dataset version management
 │
 ├── tests/                     # pytest unit & integration tests
 ├── docs/                      # Documentation
@@ -53,9 +56,10 @@ novitas-data/
 
 | Stage                        | Description                                                                                  | Output                                |
 | ---------------------------- | -------------------------------------------------------------------------------------------- | ------------------------------------- |
-| **ingest\_<category>**       | Load data from various sources (CSV, JSON, Parquet, Excel, PDF, API), save under `data/<cat>/raw/`; write provenance metadata. | Raw data + `meta.json`                |
-| **clean\_<category>**        | Clean and normalize data: text normalization, duplicate removal, missing value handling, optional PHI detection. | Cleaned data in `data/<cat>/cleaned/` |
-| **standardize\_<category>**  | Apply schema validation, field mapping, and data quality checks. Output in standardized format (JSONL, Parquet, CSV). | Standardized data in `data/<cat>/standardized/` |
+| **ingest**                   | Load data from various sources (CSV, JSON, Parquet, Excel, PDF, API), save to S3 raw bucket; write provenance metadata. | Raw data in S3 + `meta.json`         |
+| **classify**                 | Automatically classify data based on content, filename patterns, and configuration. | Classification metadata in S3         |
+| **clean**                    | Clean and normalize data: text normalization, duplicate removal, missing value handling, optional PHI detection. | Cleaned data in S3                    |
+| **standardize**              | Apply schema validation, field mapping, and data quality checks. Output in standardized format (JSONL, Parquet, CSV). | Standardized data in S3               |
 
 ---
 
@@ -65,6 +69,7 @@ novitas-data/
 - **Multiple Format Support**: CSV, JSON, Parquet, Excel, PDF, API endpoints
 - **Base Ingestion Class**: Reusable base class for common functionality
 - **Metadata Tracking**: Automatic metadata generation for ingested data
+- **S3 Storage**: All data stored in AWS S3 buckets (raw and processed)
 
 ### Data Cleaning
 - **Text Normalization**: Whitespace normalization, control character removal
@@ -82,6 +87,7 @@ novitas-data/
 - **YAML-based Configuration**: Easy-to-edit configuration files
 - **Per-Dataset Configuration**: Category-specific settings
 - **Configurable Rules**: Customizable cleaning and standardization rules
+- **Automatic Config Loading**: Pipelines automatically load settings from `dataset_configs.yaml`
 
 ---
 
@@ -164,18 +170,18 @@ make pipeline cat=symptom-data
 
 ```bash
 # Installation (for local development)
-make install          # Install core + data dependencies (recommended)
-make install-core    # Install core dependencies only
-make install-data    # Install data processing dependencies
-make install-dev     # Install development tools (optional)
-make install-cloud   # Install cloud storage libraries (optional)
-make install-security # Install security tools (optional)
+make install          # Install core + data + cloud dependencies (recommended)
+# Or install manually:
+# pip install -r requirements/core.txt -r requirements/data.txt -r requirements/cloud.txt
+# pip install -r requirements/dev.txt  # Optional: for development tools
 
 # Data Pipeline
 make ingest cat=<category>      # Ingest data for a category
-make clean cat=<category>        # Clean data for a category
-make standardize cat=<category>  # Standardize data for a category
-make pipeline cat=<category>     # Run full pipeline
+make classify cat=<category>    # Classify ingested data
+make clean cat=<category>       # Clean data for a category
+make standardize cat=<category> # Standardize data for a category
+make pipeline cat=<category>    # Run full pipeline (ingest → classify → clean → standardize)
+make upload cat=<category> file=<path>  # Upload a file directly
 
 # Development
 make test                # Run tests
@@ -205,9 +211,10 @@ make clean-cache         # Clean cache and temporary files
 ### Pipelines
 
 - `pipelines/base_ingestion.py` - Base ingestion class
-- `pipelines/ingest_<category>.py` - Category-specific ingestion
-- `pipelines/clean_<category>.py` - Data cleaning
-- `pipelines/standardize_<category>.py` - Data standardization
+- `pipelines/ingest_data.py` - Generic ingestion pipeline (works with any category)
+- `pipelines/classify_data.py` - Data classification pipeline
+- `pipelines/clean_data.py` - Generic cleaning pipeline (works with any category)
+- `pipelines/standardize_data.py` - Generic standardization pipeline (works with any category)
 
 ### Data Storage
 
@@ -245,20 +252,41 @@ make format  # Format code
 
 ### Adding a New Dataset Category
 
-1. Create ingestion pipeline: `pipelines/ingest_<category>.py`
-2. Create cleaning pipeline: `pipelines/clean_<category>.py`
-3. Create standardization pipeline: `pipelines/standardize_<category>.py`
-4. Add configuration to `config/dataset_configs.yaml`
-5. Add pipeline scripts to `pipelines/`
+The pipelines are generic and work with any category. To add a new dataset category:
+
+1. Add configuration to `config/dataset_configs.yaml`:
+   ```yaml
+   datasets:
+     your-category:
+       description: "Description of your dataset"
+       cleaning:
+         rules:
+           remove_duplicates: true
+       standardization:
+         schema:
+           field_name:
+             type: str
+             required: true
+   ```
+
+2. Use the existing generic pipelines:
+   ```bash
+   make ingest cat=your-category
+   make classify cat=your-category
+   make clean cat=your-category
+   make standardize cat=your-category
+   ```
+
+3. (Optional) For custom ingestion logic, extend `BaseIngestionPipeline` in a new file or modify `ingest_data.py`
 
 ---
 
 ## Requirements
 
-- **Core**: python-dotenv, pyyaml, click, rich, tqdm
+- **Core**: python-dotenv, pyyaml, click
 - **Data Processing**: pandas, numpy, pyarrow
-- **File Formats**: openpyxl, pdfplumber, requests
-- **Validation**: jsonschema, pydantic
+- **File Formats**: openpyxl (required for Excel), pdfplumber (optional for PDF), requests (optional for API)
+- **Cloud Storage**: boto3 (AWS S3)
 - **Data Versioning**: Semantic versioning via version_manager.py
 
 See `requirements/` directory for detailed dependency lists.

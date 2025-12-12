@@ -128,10 +128,12 @@ python scripts/version_manager.py symptom-data --current
 
 ### Data Pipeline Flow (4-Stage Pipeline)
 The system follows a structured pipeline per dataset category:
-1. **ingest_<category>**: Raw data ingestion with provenance tracking and metadata generation
-2. **classify_<category>**: Automatic classification based on content, filename patterns, and configuration
-3. **clean_<category>**: Data cleaning, normalization, duplicate removal, and PHI detection (optional)
-4. **standardize_<category>**: Schema validation, field mapping, and data quality checks
+1. **ingest**: Raw data ingestion with provenance tracking and metadata generation (generic pipeline)
+2. **classify**: Automatic classification based on content, filename patterns, and configuration
+3. **clean**: Data cleaning, normalization, duplicate removal, and PHI detection (optional, generic pipeline)
+4. **standardize**: Schema validation, field mapping, and data quality checks (generic pipeline)
+
+All pipelines are generic and work with any category via configuration in `dataset_configs.yaml`.
 
 ### Classification System
 Three-level classification structure:
@@ -141,15 +143,17 @@ Three-level classification structure:
 
 ### Directory Structure
 ```
-data/                      # Processed data
-├── <category>/           # symptom-data, medication-info, etc.
-│   ├── raw/              # Raw ingested data
-│   ├── cleaned/          # Cleaned data
-│   ├── standardized/     # Standardized data
-│   └── metadata/         # Metadata and versioning info
-│       ├── meta.json     # Main metadata file
-│       ├── classifications.json  # Classification results
-│       └── versions.json # Version history
+# Note: Actual data is stored in AWS S3 buckets
+# Local data/ directory is only for temporary operations
+
+S3 Structure:
+s3://<raw-bucket>/<category>/raw/          # Raw ingested data
+s3://<processed-bucket>/<category>/cleaned/ # Cleaned data
+s3://<processed-bucket>/<category>/standardized/ # Standardized data
+s3://<processed-bucket>/<category>/metadata/    # Metadata and versioning
+    ├── meta.json              # Main metadata file
+    ├── classifications.json   # Classification results
+    └── versions.json          # Version history
 
 config/                    # Configuration
 ├── dataset_configs.yaml  # Dataset-specific configurations
@@ -157,10 +161,10 @@ config/                    # Configuration
 
 pipelines/                 # Data processing pipelines
 ├── base_ingestion.py     # Base ingestion class
-├── classify_data.py      # Classification pipeline
-├── ingest_<category>.py  # Category-specific ingestion
-├── clean_<category>.py   # Data cleaning
-└── standardize_<category>.py  # Data standardization
+├── ingest_data.py        # Generic ingestion pipeline
+├── classify_data.py      # Data classification pipeline
+├── clean_data.py         # Generic cleaning pipeline
+└── standardize_data.py   # Generic standardization pipeline
 
 scripts/                   # Utility scripts
 ├── phi_detector.py       # PHI detection utility
@@ -198,11 +202,11 @@ Main config: `config/dataset_configs.yaml`
 
 ### Requirements Structure
 Modular requirements system in `requirements/`:
-- `core.txt`: Essential dependencies (dotenv, pyyaml, click, rich, tqdm)
-- `data.txt`: Data processing (pandas, numpy, pyarrow)
-- `dev.txt`: Testing, linting, formatting tools
-- `security.txt`: PHI detection, secrets scanning
-- `cloud.txt`: Cloud storage (AWS, GCS, Azure) - optional
+- `core.txt`: Essential dependencies (dotenv, pyyaml, click)
+- `data.txt`: Data processing (pandas, numpy, pyarrow, openpyxl) + optional (pdfplumber, requests)
+- `dev.txt`: Testing, linting, formatting tools (pytest, black, isort, flake8)
+- `security.txt`: Currently unused (custom PHI detector implemented)
+- `cloud.txt`: Cloud storage (boto3 for AWS S3) - other cloud providers not implemented
 
 ## Testing Strategy
 
@@ -216,7 +220,7 @@ pytest tests/ -v         # Verbose test output
 
 ### Data Versioning
 - Semantic versioning (major.minor.patch) via `scripts/version_manager.py`
-- Version metadata stored in `data/<category>/metadata/versions.json`
+- Version metadata stored in S3: `s3://<processed-bucket>/<category>/metadata/versions.json`
 - Automatic version creation on ingestion/upload (configurable)
 
 ### Classification Workflow
@@ -225,16 +229,14 @@ pytest tests/ -v         # Verbose test output
   - File extensions
   - Content analysis (keyword matching)
   - Configuration overrides
-- Results saved to `data/<category>/metadata/classifications.json`
+- Results saved to S3: `s3://<processed-bucket>/<category>/metadata/classifications.json`
 - Classification summary added to main metadata file
 
 ### Working with Categories
 When adding new healthcare categories:
-1. Create ingestion pipeline: `pipelines/ingest_<category>.py`
-2. Create cleaning pipeline: `pipelines/clean_<category>.py`
-3. Create standardization pipeline: `pipelines/standardize_<category>.py`
-4. Add configuration to `config/dataset_configs.yaml`
-5. Update Makefile if needed
+1. Add configuration to `config/dataset_configs.yaml`
+2. Use existing generic pipelines (no new files needed)
+3. (Optional) Extend `BaseIngestionPipeline` for custom ingestion logic
 
 ## Code Style Guidelines
 
@@ -248,4 +250,4 @@ When adding new healthcare categories:
 - Always run `make format lint` before committing
 - Check classification patterns in `pipelines/classify_data.py` when adding new data types
 - Review `config/dataset_configs.yaml` for configuration examples
-- Check metadata files in `data/<category>/metadata/` to understand data structure
+- Check metadata files in S3: `s3://<processed-bucket>/<category>/metadata/` to understand data structure
