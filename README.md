@@ -99,17 +99,14 @@ novitas-data/
 git clone <repository-url>
 cd novitas-data
 
-# Install core dependencies (for local development)
-pip install -r requirements/all.txt
+# Install all dependencies including cloud storage (required for S3)
+pip install -r requirements/core.txt -r requirements/data.txt -r requirements/cloud.txt
 
-# Or install manually:
-pip install -r requirements/core.txt -r requirements/data.txt
+# Or install everything:
+pip install -r requirements/all.txt
 ```
 
-**Note**: The default installation includes only core and data processing dependencies. For local development, you typically don't need cloud storage or security tools. If you need them later, you can install:
-- `pip install -r requirements/dev.txt` - Development tools (linting, testing)
-- `pip install -r requirements/security.txt` - Security tools (PHI detection)
-- `pip install -r requirements/cloud.txt` - Cloud storage (AWS, GCS, Azure)
+**Note**: This pipeline uses AWS S3 for data storage. You must configure AWS credentials and S3 buckets before running the pipeline. See [AWS S3 Setup Guide](docs/AWS_S3_SETUP.md) for complete setup instructions.
 
 ### Basic Usage
 
@@ -129,14 +126,22 @@ make pipeline cat=symptom-data
 
 ### Configuration
 
-1. Copy `.env.example` to `.env` (optional for local development):
+1. **Set up AWS S3** (Required):
+   - Follow the [AWS S3 Setup Guide](docs/AWS_S3_SETUP.md) to create AWS account and S3 buckets
+   - Create two S3 buckets: one for raw data and one for processed data
+
+2. **Configure environment variables**:
    ```bash
-   cp .env.example .env
-   # The default settings work for local development
-   # Only edit if you need custom logging or user info
+   cp env.example .env
+   # Edit .env and add your AWS credentials and bucket names:
+   # AWS_ACCESS_KEY_ID=your-access-key-id
+   # AWS_SECRET_ACCESS_KEY=your-secret-access-key
+   # AWS_REGION=us-east-1
+   # AWS_S3_RAW_BUCKET=your-raw-bucket-name
+   # AWS_S3_PROCESSED_BUCKET=your-processed-bucket-name
    ```
 
-2. Configure dataset processing in `config/dataset_configs.yaml`:
+3. **Configure dataset processing** in `config/dataset_configs.yaml`:
    ```yaml
    datasets:
      symptom-data:
@@ -183,6 +188,7 @@ make clean-cache         # Clean cache and temporary files
 
 ## Documentation
 
+- [AWS S3 Setup Guide](docs/AWS_S3_SETUP.md) - **Start here**: Complete guide to setting up AWS account and S3 buckets
 - [Data Ingestion Tutorial](docs/DATA_INGESTION_TUTORIAL.md) - Guide to ingesting data from various sources
 - [Data Cleaning Guide](docs/DATA_CLEANING_GUIDE.md) - Data cleaning pipeline documentation
 - [Data Standardization Guide](docs/DATA_STANDARDIZATION_GUIDE.md) - Schema validation and standardization
@@ -203,11 +209,14 @@ make clean-cache         # Clean cache and temporary files
 - `pipelines/clean_<category>.py` - Data cleaning
 - `pipelines/standardize_<category>.py` - Data standardization
 
-### Data
+### Data Storage
 
-- `data/<category>/raw/` - Raw ingested data
-- `data/<category>/cleaned/` - Cleaned data
-- `data/<category>/standardized/` - Standardized output data
+All data is stored in AWS S3 buckets:
+- **Raw data**: Stored in `s3://<raw-bucket>/<category>/raw/`
+- **Processed data**: Stored in `s3://<processed-bucket>/<category>/cleaned/` and `standardized/`
+- **Metadata**: Stored in `s3://<processed-bucket>/<category>/metadata/`
+
+The local `data/` directory is only used for temporary operations if needed.
 
 ---
 

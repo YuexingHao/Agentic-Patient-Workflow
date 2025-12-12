@@ -12,6 +12,8 @@ import re
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Union
 
+from utils.s3_storage import S3Storage
+
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
@@ -115,8 +117,7 @@ def clean_json_data(data: Union[Dict, List], source_file: str) -> List[Dict]:
 
 
 def run(
-    input_dir: str = "data/symptom-data/raw",
-    output_dir: str = "data/symptom-data/cleaned",
+    category: str = "symptom-data",
     remove_duplicates: bool = True,
     enable_phi_detection: bool = False,
     cleaning_rules: Optional[Dict[str, Any]] = None,
@@ -125,16 +126,12 @@ def run(
     Run the cleaning pipeline.
 
     Args:
-        input_dir: Input directory containing raw data
-        output_dir: Output directory for cleaned data
+        category: Dataset category (e.g., 'symptom-data')
         remove_duplicates: Whether to remove duplicate records
         enable_phi_detection: Whether to enable PHI detection (requires scripts/phi_detector.py)
         cleaning_rules: Optional dictionary of cleaning rules to apply
     """
-    input_path = Path(input_dir)
-    output_path = Path(output_dir)
-    output_path.mkdir(parents=True, exist_ok=True)
-
+    s3_storage = S3Storage()
     all_cleaned_records = []
 
     # Apply cleaning rules if provided
@@ -145,14 +142,23 @@ def run(
             "handle_missing_values": "none",
         }
 
-    # Process all JSON files in the input directory
-    for json_file in sorted(input_path.glob("*.json")):
+    # List all JSON files in S3 raw bucket
+    raw_files = s3_storage.list_files(category, "raw")
+    json_files = [f for f in raw_files if f.endswith(".json")]
+
+    if not json_files:
+        logger.warning(f"No JSON files found in S3 for category {category}")
+        return
+
+    # Process all JSON files from S3
+    for json_filename in sorted(json_files):
         try:
-            data = json.loads(json_file.read_text(encoding="utf-8"))
-            logger.info(f"Processing file: {json_file.name}")
+            # Download file from S3
+            data = s3_storage.download_data(category, "raw", json_filename)
+            logger.info(f"Processing file: {json_filename}")
 
             # Clean the data
-            cleaned_records = clean_json_data(data, json_file.name)
+            cleaned_records = clean_json_data(data, json_filename)
 
             # Apply additional cleaning based on rules
             if cleaning_rules.get("normalize_whitespace", False):
@@ -165,23 +171,31 @@ def run(
             if enable_phi_detection:
                 try:
                     from scripts.phi_detector import PHIDetector
+                    import tempfile
 
+                    # Download file temporarily for PHI detection
+                    with tempfile.NamedTemporaryFile(mode='w', suffix='.json', delete=False) as tmp_file:
+                        tmp_path = Path(tmp_file.name)
+                        json.dump(data, tmp_file, indent=2)
+                    
                     phi_detector = PHIDetector()
-                    phi_findings = phi_detector.scan_file(str(json_file))
+                    phi_findings = phi_detector.scan_file(str(tmp_path))
+                    tmp_path.unlink()  # Clean up
+                    
                     if phi_findings:
-                        logger.warning(f"PHI patterns detected in {json_file.name}: {len(phi_findings)} findings. Review recommended.")
+                        logger.warning(f"PHI patterns detected in {json_filename}: {len(phi_findings)} findings. Review recommended.")
                 except ImportError:
                     logger.warning("PHI detector not available. Install required dependencies.")
                 except Exception as e:
-                    logger.warning(f"PHI detection failed for {json_file.name}: {e}")
+                    logger.warning(f"PHI detection failed for {json_filename}: {e}")
 
             all_cleaned_records.extend(cleaned_records)
 
         except json.JSONDecodeError as e:
-            logger.warning(f"Skipping invalid JSON file {json_file.name}: {e}")
+            logger.warning(f"Skipping invalid JSON file {json_filename}: {e}")
             continue
         except Exception as e:
-            logger.error(f"Error processing {json_file.name}: {e}")
+            logger.error(f"Error processing {json_filename}: {e}")
             continue
 
     # Remove duplicates if requested
@@ -192,30 +206,27 @@ def run(
         if removed_count > 0:
             logger.info(f"Removed {removed_count} duplicate records")
 
-    # Write cleaned data to JSONL file
-    output_file = output_path / "cleaned_data.jsonl"
-    with output_file.open("w", encoding="utf-8") as f:
-        for record in all_cleaned_records:
-            f.write(json.dumps(record, ensure_ascii=False) + "\n")
-
-    logger.info(f"Wrote {len(all_cleaned_records)} cleaned records to {output_file}")
+    # Write cleaned data to JSONL format and upload to S3
+    import io
+    jsonl_content = "\n".join(json.dumps(record, ensure_ascii=False) for record in all_cleaned_records)
+    s3_storage.upload_data(jsonl_content, category, "cleaned", "cleaned_data.jsonl")
+    logger.info(f"Wrote {len(all_cleaned_records)} cleaned records to S3")
 
     # Also create a summary
     summary = {
         "total_records": len(all_cleaned_records),
-        "source_files": len(list(input_path.glob("*.json"))),
-        "output_file": str(output_file),
+        "source_files": len(json_files),
+        "output_file": f"s3://{s3_storage.processed_bucket}/{category}/cleaned/cleaned_data.jsonl",
         "cleaning_rules_applied": cleaning_rules,
         "duplicates_removed": remove_duplicates,
         "phi_detection_enabled": enable_phi_detection,
     }
-    summary_file = output_path / "cleaning_summary.json"
-    with summary_file.open("w", encoding="utf-8") as f:
-        json.dump(summary, f, indent=2)
-
-    logger.info(f"Created cleaning summary: {summary_file}")
+    s3_storage.upload_data(summary, category, "metadata", "cleaning_summary.json")
+    logger.info(f"Created cleaning summary in S3")
 
 
 if __name__ == "__main__":
-    run()
+    import sys
+    category = sys.argv[1] if len(sys.argv) > 1 else "symptom-data"
+    run(category=category)
 

@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 import pandas as pd
+from utils.s3_storage import S3Storage
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -171,8 +172,7 @@ def run_quality_checks(data: List[Dict]) -> Dict[str, Any]:
 
 
 def run(
-    input_dir: str = "data/symptom-data/cleaned",
-    output_dir: str = "data/symptom-data/standardized",
+    category: str = "symptom-data",
     schema: Optional[Dict] = None,
     field_mapping: Optional[Dict] = None,
     output_format: str = "jsonl",
@@ -181,15 +181,12 @@ def run(
     Run the standardization pipeline.
 
     Args:
-        input_dir: Input directory containing cleaned data
-        output_dir: Output directory for standardized data
+        category: Dataset category (e.g., 'symptom-data')
         schema: Schema definition (uses default if None)
         field_mapping: Field mapping (uses default if None)
         output_format: Output format ('jsonl', 'parquet', 'csv')
     """
-    input_path = Path(input_dir)
-    output_path = Path(output_dir)
-    output_path.mkdir(parents=True, exist_ok=True)
+    s3_storage = S3Storage()
 
     # Use default schema and mapping if not provided
     if schema is None:
@@ -197,23 +194,31 @@ def run(
     if field_mapping is None:
         field_mapping = SYMPTOM_FIELD_MAPPING
 
-    # Load cleaned data
-    cleaned_file = input_path / "cleaned_data.jsonl"
-    if not cleaned_file.exists():
-        logger.error(f"Cleaned data file not found: {cleaned_file}")
+    # Load cleaned data from S3
+    if not s3_storage.file_exists(category, "cleaned", "cleaned_data.jsonl"):
+        logger.error(f"Cleaned data file not found in S3 for category {category}")
         return
 
+    cleaned_data = s3_storage.download_data(category, "cleaned", "cleaned_data.jsonl")
+    
+    # Parse JSONL content
     all_records = []
-    with cleaned_file.open("r", encoding="utf-8") as f:
-        for line in f:
-            try:
-                record = json.loads(line.strip())
-                all_records.append(record)
-            except json.JSONDecodeError as e:
-                logger.warning(f"Skipping invalid JSON line: {e}")
-                continue
+    if isinstance(cleaned_data, str):
+        for line in cleaned_data.strip().split("\n"):
+            if line.strip():
+                try:
+                    record = json.loads(line.strip())
+                    all_records.append(record)
+                except json.JSONDecodeError as e:
+                    logger.warning(f"Skipping invalid JSON line: {e}")
+                    continue
+    elif isinstance(cleaned_data, list):
+        all_records = cleaned_data
+    else:
+        logger.error("Unexpected data format from S3")
+        return
 
-    logger.info(f"Loaded {len(all_records)} records from {cleaned_file}")
+    logger.info(f"Loaded {len(all_records)} records from S3")
 
     # Standardize records
     standardized_records = []
@@ -228,40 +233,47 @@ def run(
     quality_results = run_quality_checks(standardized_records)
     logger.info(f"Quality check results: {quality_results}")
 
-    # Save standardized data
+    # Save standardized data to S3
+    import tempfile
     if output_format == "jsonl":
-        output_file = output_path / "standardized_data.jsonl"
-        with output_file.open("w", encoding="utf-8") as f:
-            for record in standardized_records:
-                f.write(json.dumps(record, ensure_ascii=False) + "\n")
+        jsonl_content = "\n".join(json.dumps(record, ensure_ascii=False) for record in standardized_records)
+        s3_storage.upload_data(jsonl_content, category, "standardized", "standardized_data.jsonl")
+        output_s3_path = f"s3://{s3_storage.processed_bucket}/{category}/standardized/standardized_data.jsonl"
     elif output_format == "parquet":
-        output_file = output_path / "standardized_data.parquet"
         df = pd.DataFrame(standardized_records)
-        df.to_parquet(output_file, index=False)
+        with tempfile.NamedTemporaryFile(suffix='.parquet', delete=False) as tmp_file:
+            tmp_path = Path(tmp_file.name)
+            df.to_parquet(tmp_path, index=False)
+            s3_storage.upload_file(tmp_path, category, "standardized", "standardized_data.parquet")
+            tmp_path.unlink()
+        output_s3_path = f"s3://{s3_storage.processed_bucket}/{category}/standardized/standardized_data.parquet"
     elif output_format == "csv":
-        output_file = output_path / "standardized_data.csv"
         df = pd.DataFrame(standardized_records)
-        df.to_csv(output_file, index=False)
+        with tempfile.NamedTemporaryFile(suffix='.csv', delete=False) as tmp_file:
+            tmp_path = Path(tmp_file.name)
+            df.to_csv(tmp_path, index=False)
+            s3_storage.upload_file(tmp_path, category, "standardized", "standardized_data.csv")
+            tmp_path.unlink()
+        output_s3_path = f"s3://{s3_storage.processed_bucket}/{category}/standardized/standardized_data.csv"
     else:
         raise ValueError(f"Unsupported output format: {output_format}")
 
-    logger.info(f"Wrote {len(standardized_records)} standardized records to {output_file}")
+    logger.info(f"Wrote {len(standardized_records)} standardized records to S3: {output_s3_path}")
 
-    # Save quality report
+    # Save quality report to S3
     quality_report = {
         "total_input_records": len(all_records),
         "total_output_records": len(standardized_records),
         "quality_checks": quality_results,
-        "output_file": str(output_file),
+        "output_file": output_s3_path,
         "output_format": output_format,
     }
-    report_file = output_path / "standardization_report.json"
-    with report_file.open("w", encoding="utf-8") as f:
-        json.dump(quality_report, f, indent=2)
-
-    logger.info(f"Created standardization report: {report_file}")
+    s3_storage.upload_data(quality_report, category, "metadata", "standardization_report.json")
+    logger.info(f"Created standardization report in S3")
 
 
 if __name__ == "__main__":
-    run()
+    import sys
+    category = sys.argv[1] if len(sys.argv) > 1 else "symptom-data"
+    run(category=category)
 

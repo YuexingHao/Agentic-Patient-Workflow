@@ -10,6 +10,7 @@ This pipeline ingests symptom-related data from various sources including:
 """
 
 import logging
+from typing import Dict
 
 from dotenv import load_dotenv
 

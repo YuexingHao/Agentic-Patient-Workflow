@@ -9,6 +9,7 @@ and formats (CSV, JSON, Parquet, Excel, PDF, API endpoints).
 import json
 import logging
 import os
+import tempfile
 from abc import ABC, abstractmethod
 from datetime import datetime
 from pathlib import Path
@@ -19,6 +20,7 @@ from dotenv import load_dotenv
 
 from config.config_loader import ConfigLoader
 from scripts.version_manager import VersionManager
+from utils.s3_storage import S3Storage
 
 # Load environment variables
 load_dotenv()
@@ -37,11 +39,12 @@ class BaseIngestionPipeline(ABC):
 
         Args:
             category: Dataset category (e.g., 'symptom-data', 'medication-info')
-            output_directory: Base output directory for data
+            output_directory: Base output directory for data (kept for compatibility, but data goes to S3)
             config_loader: Optional ConfigLoader instance
         """
         self.category = category
         self.output_directory = Path(output_directory) / category
+        # Keep local directories for temporary operations if needed
         self.output_directory.mkdir(parents=True, exist_ok=True)
         self.raw_data_directory = self.output_directory / "raw"
         self.raw_data_directory.mkdir(exist_ok=True)
@@ -53,6 +56,8 @@ class BaseIngestionPipeline(ABC):
         except ValueError:
             logger.warning(f"Configuration not found for category '{category}', using defaults")
             self.dataset_config = {}
+        # Initialize S3 storage
+        self.s3_storage = S3Storage()
         self.version_manager = VersionManager(category, output_directory)
 
     def load_csv(self, file_path: Union[str, Path]) -> pd.DataFrame:
@@ -109,9 +114,9 @@ class BaseIngestionPipeline(ABC):
         data: Union[pd.DataFrame, Dict, List, str],
         filename: str,
         format: str = "json",
-    ) -> Path:
+    ) -> str:
         """
-        Save data to a file in the raw data directory.
+        Save data to S3 in the raw data bucket.
 
         Args:
             data: Data to save (DataFrame, dict, list, or string)
@@ -119,39 +124,40 @@ class BaseIngestionPipeline(ABC):
             format: Output format ('json', 'csv', 'parquet', 'txt')
 
         Returns:
-            Path to saved file
+            S3 key path of saved file
         """
-        output_path = self.raw_data_directory / filename
-
-        if format == "json":
-            if isinstance(data, pd.DataFrame):
-                data.to_json(output_path, orient="records", indent=2)
-            elif isinstance(data, (dict, list)):
-                with open(output_path, "w", encoding="utf-8") as f:
-                    json.dump(data, f, indent=2)
+        # For DataFrames, we need to save to a temporary file first, then upload
+        if isinstance(data, pd.DataFrame):
+            with tempfile.NamedTemporaryFile(mode='w', suffix=f'.{format}', delete=False) as tmp_file:
+                tmp_path = Path(tmp_file.name)
+                if format == "json":
+                    data.to_json(tmp_path, orient="records", indent=2)
+                elif format == "csv":
+                    data.to_csv(tmp_path, index=False)
+                elif format == "parquet":
+                    data.to_parquet(tmp_path, index=False)
+                else:
+                    raise ValueError(f"Unsupported format for DataFrame: {format}")
+                
+                # Upload to S3
+                s3_key = self.s3_storage.upload_file(tmp_path, self.category, "raw", filename)
+                tmp_path.unlink()  # Clean up temp file
+                logger.info(f"Saved data to S3: s3://{self.s3_storage.raw_bucket}/{s3_key}")
+                return s3_key
+        elif isinstance(data, (dict, list)):
+            # Upload directly as JSON
+            s3_key = self.s3_storage.upload_data(data, self.category, "raw", filename)
+            logger.info(f"Saved data to S3: s3://{self.s3_storage.raw_bucket}/{s3_key}")
+            return s3_key
+        elif isinstance(data, str):
+            if format == "txt":
+                s3_key = self.s3_storage.upload_data(data, self.category, "raw", filename)
+                logger.info(f"Saved data to S3: s3://{self.s3_storage.raw_bucket}/{s3_key}")
+                return s3_key
             else:
-                raise ValueError(f"Cannot save {type(data)} as JSON")
-        elif format == "csv":
-            if isinstance(data, pd.DataFrame):
-                data.to_csv(output_path, index=False)
-            else:
-                raise ValueError("CSV format requires pandas DataFrame")
-        elif format == "parquet":
-            if isinstance(data, pd.DataFrame):
-                data.to_parquet(output_path, index=False)
-            else:
-                raise ValueError("Parquet format requires pandas DataFrame")
-        elif format == "txt":
-            if isinstance(data, str):
-                with open(output_path, "w", encoding="utf-8") as f:
-                    f.write(data)
-            else:
-                raise ValueError("TXT format requires string data")
+                raise ValueError(f"Cannot save string as {format}")
         else:
-            raise ValueError(f"Unsupported format: {format}")
-
-        logger.info(f"Saved data to {output_path}")
-        return output_path
+            raise ValueError(f"Cannot save {type(data)} as {format}")
 
     def create_metadata(
         self,
@@ -209,19 +215,30 @@ class BaseIngestionPipeline(ABC):
                 "transformations": ["ingested"],
                 "lineage": [],
             },
+            "storage": {
+                "type": "s3",
+                "raw_bucket": self.s3_storage.raw_bucket,
+                "processed_bucket": self.s3_storage.processed_bucket,
+            },
         }
 
-        metadata_file_path = self.output_directory / "meta.json"
-        with open(metadata_file_path, "w", encoding="utf-8") as metadata_file:
-            json.dump(metadata, metadata_file, indent=2)
-
-        logger.info(f"Created metadata file: {metadata_file_path}")
+        # Upload metadata to S3
+        metadata_s3_key = self.s3_storage.upload_data(metadata, self.category, "metadata", "meta.json")
+        logger.info(f"Created metadata file in S3: s3://{self.s3_storage.processed_bucket}/{metadata_s3_key}")
 
     def _detect_file_formats(self, ingested_files: Dict[str, str]) -> List[str]:
         """Detect file formats from ingested files."""
         formats = set()
         for file_path in ingested_files.values():
-            path = Path(file_path)
+            # Handle both local paths and S3 keys
+            if isinstance(file_path, str):
+                if file_path.startswith("s3://") or "/" in file_path:
+                    # Extract filename from S3 key or path
+                    path = Path(file_path.split("/")[-1])
+                else:
+                    path = Path(file_path)
+            else:
+                path = Path(file_path)
             if path.suffix:
                 formats.add(path.suffix.lstrip(".").lower())
         return sorted(list(formats))

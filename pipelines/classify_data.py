@@ -16,6 +16,7 @@ from typing import Any, Dict, List, Optional
 from dotenv import load_dotenv
 
 from config.config_loader import ConfigLoader
+from utils.s3_storage import S3Storage
 
 # Load environment variables
 load_dotenv()
@@ -309,51 +310,68 @@ class DataClassificationPipeline:
 
         Args:
             category: Dataset category name
-            data_directory: Base data directory
+            data_directory: Base data directory (kept for compatibility, but data is in S3)
         """
         self.category = category
         self.data_directory = Path(data_directory) / category
+        # Keep local directories for temporary operations if needed
         self.raw_data_directory = self.data_directory / "raw"
+        self.raw_data_directory.mkdir(parents=True, exist_ok=True)
         self.metadata_directory = self.data_directory / "metadata"
         self.metadata_directory.mkdir(parents=True, exist_ok=True)
         self.classifier = DataClassifier(category)
+        self.s3_storage = S3Storage()
 
     def run(self) -> None:
         """Run the classification pipeline."""
         logger.info(f"Starting classification pipeline for {self.category}...")
 
-        if not self.raw_data_directory.exists():
-            logger.warning(f"Raw data directory does not exist: {self.raw_data_directory}")
+        # List files in S3 raw bucket
+        raw_files = self.s3_storage.list_files(self.category, "raw")
+        if not raw_files:
+            logger.warning(f"No files found in S3 for category {self.category}")
             return
 
-        # Classify all files in raw directory
-        classifications = self.classifier.classify_directory(self.raw_data_directory)
+        # Classify all files from S3
+        classifications = {}
+        for filename in raw_files:
+            try:
+                # Download file temporarily for classification
+                import tempfile
+                with tempfile.NamedTemporaryFile(delete=False) as tmp_file:
+                    tmp_path = Path(tmp_file.name)
+                    self.s3_storage.download_file(self.category, "raw", filename, tmp_path)
+                    
+                    # Read preview for content-based classification
+                    content_preview = self.classifier._read_file_preview(tmp_path)
+                    classification = self.classifier.classify_file(tmp_path, content_preview)
+                    classifications[filename] = classification
+                    
+                    tmp_path.unlink()  # Clean up
+            except Exception as e:
+                logger.warning(f"Failed to classify {filename}: {e}")
+                classifications[filename] = self.classifier._get_default_classification()
 
         if not classifications:
-            logger.warning("No files found to classify")
+            logger.warning("No files were classified")
             return
 
-        # Save classification results
-        classification_file = self.metadata_directory / "classifications.json"
-        with open(classification_file, "w", encoding="utf-8") as f:
-            json.dump(classifications, f, indent=2)
-
+        # Save classification results to S3
+        self.s3_storage.upload_data(classifications, self.category, "metadata", "classifications.json")
         logger.info(f"Classified {len(classifications)} files")
-        logger.info(f"Classification results saved to {classification_file}")
+        logger.info(f"Classification results saved to S3")
 
         # Update main metadata file with classification summary
         self._update_metadata(classifications)
 
     def _update_metadata(self, classifications: Dict[str, Dict[str, Any]]) -> None:
         """Update the main metadata file with classification information."""
-        metadata_file = self.data_directory / "meta.json"
-        if not metadata_file.exists():
-            logger.warning(f"Metadata file not found: {metadata_file}")
+        # Load existing metadata from S3
+        if not self.s3_storage.file_exists(self.category, "metadata", "meta.json"):
+            logger.warning(f"Metadata file not found in S3 for category {self.category}")
             return
 
-        # Load existing metadata
-        with open(metadata_file, "r", encoding="utf-8") as f:
-            metadata = json.load(f)
+        metadata = self.s3_storage.download_data(self.category, "metadata", "meta.json")
 
         # Add classification summary
         if classifications:
@@ -371,11 +389,9 @@ class DataClassificationPipeline:
             }
             metadata["classification_date"] = datetime.now().isoformat()
 
-        # Save updated metadata
-        with open(metadata_file, "w", encoding="utf-8") as f:
-            json.dump(metadata, f, indent=2)
-
-        logger.info(f"Updated metadata file: {metadata_file}")
+        # Save updated metadata to S3
+        self.s3_storage.upload_data(metadata, self.category, "metadata", "meta.json")
+        logger.info(f"Updated metadata file in S3")
 
 
 def main():

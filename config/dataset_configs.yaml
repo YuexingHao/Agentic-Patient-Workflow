@@ -20,7 +20,7 @@ datasets:
     
     source:
       type: json
-      path: data/symptom-data/raw
+      path: s3://novitas-data-raw/symptom-data/raw  # S3 path for raw data
       files:
         - icd10_symptoms.json
         - common_symptoms.json
@@ -61,7 +61,7 @@ datasets:
     
     output:
       format: jsonl  # Options: jsonl, parquet, csv
-      path: data/symptom-data/standardized
+      path: s3://novitas-data-processed/symptom-data/standardized  # S3 path for processed data
       filename: standardized_data
 
   # Example configuration for additional dataset categories

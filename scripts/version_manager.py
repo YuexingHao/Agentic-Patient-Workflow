@@ -14,6 +14,8 @@ from typing import Dict, List, Optional, Tuple
 
 from dotenv import load_dotenv
 
+from utils.s3_storage import S3Storage
+
 # Load environment variables
 load_dotenv()
 
@@ -33,13 +35,15 @@ class VersionManager:
 
         Args:
             category: Dataset category name
-            data_directory: Base data directory
+            data_directory: Base data directory (kept for compatibility, but data is in S3)
         """
         self.category = category
         self.data_directory = Path(data_directory) / category
+        # Keep local directories for temporary operations if needed
         self.metadata_directory = self.data_directory / "metadata"
         self.metadata_directory.mkdir(parents=True, exist_ok=True)
         self.versions_file = self.metadata_directory / "versions.json"
+        self.s3_storage = S3Storage()
 
     def get_current_version(self) -> Optional[str]:
         """
@@ -207,21 +211,18 @@ class VersionManager:
         return sorted(versions, key=version_key)
 
     def _load_versions(self) -> Dict[str, Dict]:
-        """Load versions from file."""
-        if not self.versions_file.exists():
-            return {}
-
+        """Load versions from S3."""
         try:
-            with open(self.versions_file, "r", encoding="utf-8") as f:
-                return json.load(f)
+            if self.s3_storage.file_exists(self.category, "metadata", "versions.json"):
+                return self.s3_storage.download_data(self.category, "metadata", "versions.json")
+            return {}
         except Exception as e:
-            logger.warning(f"Failed to load versions file: {e}")
+            logger.warning(f"Failed to load versions from S3: {e}")
             return {}
 
     def _save_versions(self, versions: Dict[str, Dict]) -> None:
-        """Save versions to file."""
-        with open(self.versions_file, "w", encoding="utf-8") as f:
-            json.dump(versions, f, indent=2)
+        """Save versions to S3."""
+        self.s3_storage.upload_data(versions, self.category, "metadata", "versions.json")
 
     def _get_user_info(self) -> str:
         """Get user information for version metadata."""

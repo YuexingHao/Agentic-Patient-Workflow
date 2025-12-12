@@ -20,7 +20,7 @@ help:
 
 # Installation
 install:
-	pip install -r requirements/core.txt -r requirements/data.txt
+	pip install -r requirements/core.txt -r requirements/data.txt -r requirements/cloud.txt
 
 # Code quality
 test:
@@ -51,18 +51,18 @@ classify:
 
 clean:
 	@test -n "$(cat)" || (echo "Usage: make clean cat=<category>"; exit 1)
-	python pipelines/clean_$(cat).py
+	python pipelines/clean_$(cat).py $(cat)
 
 standardize:
 	@test -n "$(cat)" || (echo "Usage: make standardize cat=<category>"; exit 1)
-	python pipelines/standardize_$(cat).py
+	python pipelines/standardize_$(cat).py $(cat)
 
 pipeline:
 	@test -n "$(cat)" || (echo "Usage: make pipeline cat=<category>"; exit 1)
 	python pipelines/ingest_$(cat).py && \
 	python pipelines/classify_data.py $(cat) && \
-	python pipelines/clean_$(cat).py && \
-	python pipelines/standardize_$(cat).py
+	python pipelines/clean_$(cat).py $(cat) && \
+	python pipelines/standardize_$(cat).py $(cat)
 
 # Upload
 upload:

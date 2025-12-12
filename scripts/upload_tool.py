@@ -19,6 +19,7 @@ from dotenv import load_dotenv
 from config.config_loader import ConfigLoader
 from pipelines.base_ingestion import BaseIngestionPipeline
 from pipelines.classify_data import DataClassifier
+from utils.s3_storage import S3Storage
 
 
 class UploadIngestionPipeline(BaseIngestionPipeline):
@@ -145,7 +146,7 @@ class UploadTool:
 
         Args:
             category: Dataset category name
-            output_directory: Base output directory
+            output_directory: Base output directory (kept for compatibility, but data goes to S3)
         """
         self.category = category
         self.output_directory = Path(output_directory)
@@ -153,6 +154,7 @@ class UploadTool:
         self.validator = UploadValidator(category, self.config_loader)
         self.classifier = DataClassifier(category, self.config_loader)
         self.pipeline = UploadIngestionPipeline(category, output_directory, self.config_loader)
+        self.s3_storage = S3Storage()
 
     def upload_file(
         self,
@@ -196,16 +198,16 @@ class UploadTool:
             file_classification = self.classifier.classify_file(file_path)
             classification = file_classification
 
-        # Copy file to raw data directory
-        destination = self.pipeline.raw_data_directory / file_path.name
-        shutil.copy2(file_path, destination)
-        logger.info(f"Copied file to: {destination}")
+        # Upload file to S3 raw bucket
+        s3_key = self.s3_storage.upload_file(file_path, self.category, "raw", file_path.name)
+        logger.info(f"Uploaded file to S3: s3://{self.s3_storage.raw_bucket}/{s3_key}")
 
         # Create metadata entry
         from datetime import datetime
 
         result = {
-            "file": str(destination),
+            "file": f"s3://{self.s3_storage.raw_bucket}/{s3_key}",
+            "s3_key": s3_key,
             "original_path": str(file_path),
             "size_bytes": file_path.stat().st_size,
             "classification": classification or {},
@@ -267,8 +269,17 @@ class UploadTool:
             logger.warning("No files were uploaded")
             return
 
-        # Create ingested_files dict for metadata
-        ingested_files = {Path(r["file"]).name: r["file"] for r in upload_results if "error" not in r}
+        # Create ingested_files dict for metadata (use S3 keys)
+        ingested_files = {}
+        for r in upload_results:
+            if "error" not in r:
+                # Extract filename from S3 key or file path
+                if "s3_key" in r:
+                    filename = r["s3_key"].split("/")[-1]
+                    ingested_files[filename] = r["file"]  # Full S3 path
+                else:
+                    filename = Path(r["file"]).name
+                    ingested_files[filename] = r["file"]
 
         if ingested_files:
             # Get classification from first successful upload (if available)
