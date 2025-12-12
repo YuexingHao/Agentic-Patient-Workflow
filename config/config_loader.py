@@ -126,6 +126,32 @@ class ConfigLoader:
         dataset_config = self.get_dataset_config(category)
         return dataset_config.get("output", {})
 
+    def get_classification_config(self, category: str) -> Dict[str, Any]:
+        """
+        Get classification configuration for a specific dataset category.
+
+        Args:
+            category: Dataset category name
+
+        Returns:
+            Dictionary containing classification configuration
+        """
+        dataset_config = self.get_dataset_config(category)
+        return dataset_config.get("classification", {})
+
+    def get_versioning_config(self, category: str) -> Dict[str, Any]:
+        """
+        Get versioning configuration for a specific dataset category.
+
+        Args:
+            category: Dataset category name
+
+        Returns:
+            Dictionary containing versioning configuration
+        """
+        dataset_config = self.get_dataset_config(category)
+        return dataset_config.get("versioning", {})
+
     def list_datasets(self) -> list[str]:
         """
         List all available dataset categories.

@@ -8,6 +8,7 @@ and formats (CSV, JSON, Parquet, Excel, PDF, API endpoints).
 
 import json
 import logging
+import os
 from abc import ABC, abstractmethod
 from datetime import datetime
 from pathlib import Path
@@ -15,6 +16,9 @@ from typing import Any, Dict, List, Optional, Union
 
 import pandas as pd
 from dotenv import load_dotenv
+
+from config.config_loader import ConfigLoader
+from scripts.version_manager import VersionManager
 
 # Load environment variables
 load_dotenv()
@@ -27,19 +31,29 @@ logger = logging.getLogger(__name__)
 class BaseIngestionPipeline(ABC):
     """Base class for data ingestion pipelines."""
 
-    def __init__(self, category: str, output_directory: str = "data"):
+    def __init__(self, category: str, output_directory: str = "data", config_loader: Optional[ConfigLoader] = None):
         """
         Initialize the ingestion pipeline.
 
         Args:
             category: Dataset category (e.g., 'symptom-data', 'medication-info')
             output_directory: Base output directory for data
+            config_loader: Optional ConfigLoader instance
         """
         self.category = category
         self.output_directory = Path(output_directory) / category
         self.output_directory.mkdir(parents=True, exist_ok=True)
         self.raw_data_directory = self.output_directory / "raw"
         self.raw_data_directory.mkdir(exist_ok=True)
+        self.metadata_directory = self.output_directory / "metadata"
+        self.metadata_directory.mkdir(exist_ok=True)
+        self.config_loader = config_loader or ConfigLoader()
+        try:
+            self.dataset_config = self.config_loader.get_dataset_config(category)
+        except ValueError:
+            logger.warning(f"Configuration not found for category '{category}', using defaults")
+            self.dataset_config = {}
+        self.version_manager = VersionManager(category, output_directory)
 
     def load_csv(self, file_path: Union[str, Path]) -> pd.DataFrame:
         """Load data from a CSV file."""
@@ -139,22 +153,62 @@ class BaseIngestionPipeline(ABC):
         logger.info(f"Saved data to {output_path}")
         return output_path
 
-    def create_metadata(self, ingested_files: Dict[str, str], description: str = "") -> None:
+    def create_metadata(
+        self,
+        ingested_files: Dict[str, str],
+        description: str = "",
+        version: Optional[str] = None,
+        classification: Optional[Dict[str, Any]] = None,
+    ) -> None:
         """
-        Create metadata file for ingested data.
+        Create metadata file for ingested data with enhanced schema.
 
         Args:
             ingested_files: Dictionary mapping source names to file paths
             description: Description of the dataset
+            version: Optional version string (e.g., "1.0.0")
+            classification: Optional classification metadata
         """
+        # Get classification from config if not provided (simplified schema)
+        if classification is None:
+            classification_config = self.dataset_config.get("classification", {})
+            classification = {
+                "primary_type": classification_config.get("primary_type", "unstructured_text"),
+                "secondary_type": classification_config.get("secondary_type", "unknown"),
+                "content_category": classification_config.get("content_category", "general"),
+            }
+
+        # Get version info
+        version_config = self.dataset_config.get("versioning", {})
+        version_scheme = version_config.get("version_scheme", "hash_based")
+
+        # Get user info for provenance
+        uploaded_by = os.getenv("USER") or os.getenv("USERNAME") or "unknown"
+        uploaded_by_email = os.getenv("USER_EMAIL", "")
+
         metadata = {
             "ingestion_date": datetime.now().isoformat(),
             "pipeline_version": "2.0.0",
             "category": self.category,
+            "version": version or "0.0.0",
+            "version_scheme": version_scheme,
             "data_sources": list(ingested_files.keys()),
             "files": ingested_files,
             "total_sources": len(ingested_files),
-            "description": description or f"Data ingestion for {self.category}",
+            "description": description or self.dataset_config.get("description", f"Data ingestion for {self.category}"),
+            "classification": classification,
+            "upload_info": {
+                "uploaded_at": datetime.now().isoformat(),
+                "uploaded_by": uploaded_by,
+                "uploaded_by_email": uploaded_by_email,
+                "upload_method": os.getenv("UPLOAD_METHOD", "pipeline"),
+            },
+            "provenance": {
+                "source": "pipeline_ingestion",
+                "original_format": self._detect_file_formats(ingested_files),
+                "transformations": ["ingested"],
+                "lineage": [],
+            },
         }
 
         metadata_file_path = self.output_directory / "meta.json"
@@ -162,6 +216,60 @@ class BaseIngestionPipeline(ABC):
             json.dump(metadata, metadata_file, indent=2)
 
         logger.info(f"Created metadata file: {metadata_file_path}")
+
+    def _detect_file_formats(self, ingested_files: Dict[str, str]) -> List[str]:
+        """Detect file formats from ingested files."""
+        formats = set()
+        for file_path in ingested_files.values():
+            path = Path(file_path)
+            if path.suffix:
+                formats.add(path.suffix.lstrip(".").lower())
+        return sorted(list(formats))
+
+    def process_uploaded_files(self, uploaded_files: Dict[str, str], classification: Optional[Dict[str, Any]] = None) -> None:
+        """
+        Process files that were uploaded via upload tool.
+
+        Args:
+            uploaded_files: Dictionary mapping source names to file paths
+            classification: Optional classification metadata
+        """
+        logger.info(f"Processing {len(uploaded_files)} uploaded file(s) for {self.category}...")
+
+        # Get or create version
+        version_config = self.dataset_config.get("versioning", {})
+        auto_increment = version_config.get("auto_increment", "minor")
+        current_version = self.version_manager.get_current_version()
+        
+        if current_version is None:
+            version = self.version_manager.create_version(
+                version_type=auto_increment,
+                change_summary="Initial data upload",
+            )
+        else:
+            # Create new version for upload
+            version = self.version_manager.create_version(
+                version_type=auto_increment,
+                change_summary=f"Uploaded {len(uploaded_files)} file(s)",
+            )
+
+        # Use provided classification or get from config
+        if classification is None:
+            classification_config = self.dataset_config.get("classification", {})
+            classification = {
+                "primary_type": classification_config.get("primary_type", "unstructured_text"),
+                "secondary_type": classification_config.get("secondary_type", "unknown"),
+                "content_category": classification_config.get("content_category", "general"),
+            } if classification_config else None
+
+        # Create metadata
+        self.create_metadata(
+            uploaded_files,
+            version=version,
+            classification=classification,
+        )
+
+        logger.info(f"Successfully processed uploaded files. Version: {version}")
 
     @abstractmethod
     def ingest(self) -> Dict[str, str]:
@@ -182,8 +290,36 @@ class BaseIngestionPipeline(ABC):
             logger.warning("No data was ingested")
             return
 
-        # Create metadata
-        self.create_metadata(ingested_files)
+        # Get or create version
+        version_config = self.dataset_config.get("versioning", {})
+        auto_increment = version_config.get("auto_increment", "minor")
+        current_version = self.version_manager.get_current_version()
+        
+        if current_version is None:
+            # Create initial version
+            version = self.version_manager.create_version(
+                version_type=auto_increment,
+                change_summary="Initial data ingestion",
+            )
+        else:
+            # Use existing version or create new one based on config
+            version = current_version
+
+        # Get classification from config (simplified - only primary_type, secondary_type, content_category)
+        classification_config = self.dataset_config.get("classification", {})
+        classification = {
+            "primary_type": classification_config.get("primary_type", "unstructured_text"),
+            "secondary_type": classification_config.get("secondary_type", "unknown"),
+            "content_category": classification_config.get("content_category", "general"),
+        } if classification_config else None
+
+        # Create metadata with version and classification
+        self.create_metadata(
+            ingested_files,
+            version=version,
+            classification=classification,
+        )
 
         logger.info(f"{self.category} data ingestion pipeline completed successfully!")
+        logger.info(f"Version: {version}")
 

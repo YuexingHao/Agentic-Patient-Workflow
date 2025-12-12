@@ -12,11 +12,14 @@ help:
 	@echo "  lint        - Run linting"
 	@echo "  format      - Format code"
 	@echo "  clean-cache - Clean cache and temporary files"
+	@echo "  upload      - Upload data files (usage: make upload cat=<category> file=<path> or dir=<path>)"
 	@echo "  ingest      - Ingest data for a category (usage: make ingest cat=<category>)"
+	@echo "  classify    - Classify data for a category (usage: make classify cat=<category>)"
 	@echo "  clean       - Clean data for a category (usage: make clean cat=<category>)"
 	@echo "  standardize - Standardize data for a category (usage: make standardize cat=<category>)"
 	@echo "  pipeline    - Run full pipeline for a category (usage: make pipeline cat=<category>)"
 	@echo "  repro       - Run DVC pipeline stage (usage: make repro stage=<stage>)"
+	@echo "  version     - Version management (usage: make version cat=<category> action=<create|list|current>)"
 
 # Installation
 install:
@@ -62,6 +65,26 @@ clean-cache:
 	rm -rf .coverage
 
 # Data operations
+upload:
+	@if [ -z "$(cat)" ]; then \
+		echo "Usage: make upload cat=<category> file=<path> [options]"; \
+		echo "  or: make upload cat=<category> dir=<path> [recursive=true]"; \
+		echo "Options:"; \
+		echo "  file=<path> - Single file to upload"; \
+		echo "  dir=<path> - Directory to upload"; \
+		echo "  recursive=true - Recurse into subdirectories"; \
+		echo "  metadata='{...}' - JSON metadata string"; \
+		exit 1; \
+	fi
+	@if [ -n "$(file)" ]; then \
+		python scripts/upload_tool.py --category $(cat) --file $(file) $(if $(metadata),--metadata '$(metadata)'); \
+	elif [ -n "$(dir)" ]; then \
+		python scripts/upload_tool.py --category $(cat) --directory $(dir) $(if $(recursive),--recursive); \
+	else \
+		echo "Error: Must specify either file=<path> or dir=<path>"; \
+		exit 1; \
+	fi
+
 ingest:
 	@if [ -z "$(cat)" ]; then \
 		echo "Usage: make ingest cat=<category>"; \
@@ -73,12 +96,20 @@ ingest:
 repro:
 	@if [ -z "$(stage)" ]; then \
 		echo "Usage: make repro stage=<stage>"; \
-		echo "Available stages: ingest_*, clean_*, standardize_*"; \
+		echo "Available stages: ingest_*, classify_*, clean_*, standardize_*"; \
 		exit 1; \
 	fi
 	dvc repro $(stage)
 
 # Data pipeline commands
+classify:
+	@if [ -z "$(cat)" ]; then \
+		echo "Usage: make classify cat=<category>"; \
+		echo "Available categories: symptom-data"; \
+		exit 1; \
+	fi
+	dvc repro classify_$(cat)
+
 clean:
 	@if [ -z "$(cat)" ]; then \
 		echo "Usage: make clean cat=<category>"; \
@@ -99,10 +130,30 @@ pipeline:
 	@if [ -z "$(cat)" ]; then \
 		echo "Usage: make pipeline cat=<category>"; \
 		echo "Available categories: symptom-data"; \
-		echo "Runs full pipeline: ingest → clean → standardize"; \
+		echo "Runs full pipeline: ingest → classify → clean → standardize"; \
 		exit 1; \
 	fi
 	dvc repro standardize_$(cat)
+
+# Version management
+version:
+	@if [ -z "$(cat)" ] || [ -z "$(action)" ]; then \
+		echo "Usage: make version cat=<category> action=<create|list|current>"; \
+		echo "  create: Create new version (use type=<major|minor|patch>)"; \
+		echo "  list: List all versions"; \
+		echo "  current: Show current version"; \
+		exit 1; \
+	fi
+	@if [ "$(action)" = "create" ]; then \
+		python scripts/version_manager.py $(cat) --create $(or $(type),minor) --summary "$(summary)"; \
+	elif [ "$(action)" = "list" ]; then \
+		python scripts/version_manager.py $(cat) --list; \
+	elif [ "$(action)" = "current" ]; then \
+		python scripts/version_manager.py $(cat) --current; \
+	else \
+		echo "Invalid action: $(action). Use create, list, or current"; \
+		exit 1; \
+	fi
 
 # DVC operations
 dvc-pull:

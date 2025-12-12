@@ -5,6 +5,19 @@ datasets:
   symptom-data:
     description: "Symptom-related healthcare data including ICD-10 codes, common symptoms, and clinical guidelines"
     
+    classification:
+      primary_type: "structured"  # structured, unstructured_text, semi_structured
+      secondary_type: "medical_dictionaries"  # medical_dictionaries, clinical_data, reference_data, medical_conversations, epidemiology_data
+      content_category: "codes"  # optional granular category
+      auto_classify: true  # Enable automatic classification
+    
+    upload:
+      max_file_size: "100MB"  # Maximum file size
+      allowed_formats: [csv, json, jsonl, txt, pdf]  # Allowed file formats
+      required_fields: []  # Required fields for structured data (empty = no validation)
+      phi_detection: false  # Enable PHI detection on upload (optional, required, disabled)
+      auto_classify: true  # Enable automatic classification on upload
+    
     source:
       type: json
       path: data/symptom-data/raw
@@ -12,6 +25,11 @@ datasets:
         - icd10_symptoms.json
         - common_symptoms.json
         - symptom_guidelines.json
+    
+    versioning:
+      version_scheme: "semantic"  # semantic, hash_based
+      auto_increment: "minor"  # major, minor, patch
+      require_review: false
     
     cleaning:
       enabled: true
