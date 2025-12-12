@@ -180,7 +180,7 @@ class BaseIngestionPipeline(ABC):
 
         # Get version info
         version_config = self.dataset_config.get("versioning", {})
-        version_scheme = version_config.get("version_scheme", "hash_based")
+        version_scheme = version_config.get("version_scheme", "semantic")
 
         # Get user info for provenance
         uploaded_by = os.getenv("USER") or os.getenv("USERNAME") or "unknown"

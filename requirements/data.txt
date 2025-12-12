@@ -13,5 +13,4 @@ jsonschema>=4.20.0
 pydantic>=2.5.0
 
 # Data Versioning
-dvc>=3.30.0
-# dvc-s3>=2.22.0  # Optional: uncomment if using S3 remote for DVC
+# DVC removed - using direct Python pipeline execution

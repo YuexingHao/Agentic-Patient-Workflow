@@ -3,7 +3,7 @@
 Data classification pipeline.
 
 Automatically classifies medical data based on content analysis, file patterns,
-and configuration. Supports rule-based and ML-based classification.
+and configuration. Uses rule-based classification with pattern matching.
 """
 
 import json

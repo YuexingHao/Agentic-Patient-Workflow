@@ -11,7 +11,7 @@ This repository provides a focused data cleaning and processing pipeline for hea
 | Term                 | Meaning                                                                                                 |
 | -------------------- | ------------------------------------------------------------------------------------------------------- |
 | **Dataset Category** | Logical topic / domain such as `symptom-data`, `medication-info`, `provider-directory`, `epidemiology`. |
-| **Data Version**     | Frozen snapshot of all inputs tracked with DVC for reproducibility.                                     |
+| **Data Version**     | Semantic version (major.minor.patch) tracked in metadata for reproducibility.                          |
 
 Everything in the repo—paths, pipeline stages, configurations—references **category** and **data version** for end-to-end traceability.
 
@@ -31,7 +31,7 @@ novitas-data/
 │   ├── clean_<category>.py   # Data cleaning pipeline
 │   └── standardize_<category>.py  # Data standardization pipeline
 │
-├── data/                      # Processed data (DVC-tracked)
+├── data/                      # Processed data
 │   └── <category>/
 │       ├── raw/              # Raw ingested data
 │       ├── cleaned/          # Cleaned data
@@ -42,7 +42,6 @@ novitas-data/
 │
 ├── tests/                     # pytest unit & integration tests
 ├── docs/                      # Documentation
-├── dvc.yaml                   # DVC pipeline orchestration
 ├── Makefile                   # Developer shortcuts
 ├── requirements/              # Python dependencies
 └── .env.example              # Environment configuration template
@@ -91,7 +90,6 @@ novitas-data/
 ### Prerequisites
 
 - Python 3.11+
-- DVC (for data versioning)
 - Git
 
 ### Installation
@@ -101,12 +99,17 @@ novitas-data/
 git clone <repository-url>
 cd novitas-data
 
-# Install dependencies
+# Install core dependencies (for local development)
 pip install -r requirements/all.txt
 
-# Initialize DVC (if not already initialized)
-dvc init
+# Or install manually:
+pip install -r requirements/core.txt -r requirements/data.txt
 ```
+
+**Note**: The default installation includes only core and data processing dependencies. For local development, you typically don't need cloud storage or security tools. If you need them later, you can install:
+- `pip install -r requirements/dev.txt` - Development tools (linting, testing)
+- `pip install -r requirements/security.txt` - Security tools (PHI detection)
+- `pip install -r requirements/cloud.txt` - Cloud storage (AWS, GCS, Azure)
 
 ### Basic Usage
 
@@ -120,19 +123,17 @@ make clean cat=symptom-data
 # Standardize cleaned data
 make standardize cat=symptom-data
 
-# Run full pipeline (ingest → clean → standardize)
+# Run full pipeline (ingest → classify → clean → standardize)
 make pipeline cat=symptom-data
-
-# Or use DVC directly
-dvc repro standardize_symptom-data
 ```
 
 ### Configuration
 
-1. Copy `.env.example` to `.env` and configure:
+1. Copy `.env.example` to `.env` (optional for local development):
    ```bash
    cp .env.example .env
-   # Edit .env with your settings
+   # The default settings work for local development
+   # Only edit if you need custom logging or user info
    ```
 
 2. Configure dataset processing in `config/dataset_configs.yaml`:
@@ -157,23 +158,19 @@ dvc repro standardize_symptom-data
 ## Available Commands
 
 ```bash
-# Installation
-make install          # Install all dependencies
+# Installation (for local development)
+make install          # Install core + data dependencies (recommended)
 make install-core    # Install core dependencies only
 make install-data    # Install data processing dependencies
-make install-dev     # Install development tools
+make install-dev     # Install development tools (optional)
+make install-cloud   # Install cloud storage libraries (optional)
+make install-security # Install security tools (optional)
 
 # Data Pipeline
 make ingest cat=<category>      # Ingest data for a category
 make clean cat=<category>        # Clean data for a category
 make standardize cat=<category>  # Standardize data for a category
 make pipeline cat=<category>     # Run full pipeline
-
-# DVC Operations
-make repro stage=<stage>  # Run specific DVC stage
-dvc pull                 # Pull data from remote
-dvc push                 # Push data to remote
-dvc status               # Check pipeline status
 
 # Development
 make test                # Run tests
@@ -184,34 +181,9 @@ make clean-cache         # Clean cache and temporary files
 
 ---
 
-## Data Versioning with DVC
-
-This project uses DVC (Data Version Control) for tracking data versions and pipeline reproducibility.
-
-### Basic DVC Commands
-
-```bash
-# Check pipeline status
-dvc status
-
-# Reproduce a specific stage
-dvc repro ingest_symptom-data
-
-# Pull data from remote storage
-dvc pull
-
-# Push data to remote storage
-dvc push
-```
-
-For more information, see [docs/DVC_EXPLANATION.md](docs/DVC_EXPLANATION.md).
-
----
-
 ## Documentation
 
 - [Data Ingestion Tutorial](docs/DATA_INGESTION_TUTORIAL.md) - Guide to ingesting data from various sources
-- [DVC Explanation](docs/DVC_EXPLANATION.md) - Understanding data versioning with DVC
 - [Data Cleaning Guide](docs/DATA_CLEANING_GUIDE.md) - Data cleaning pipeline documentation
 - [Data Standardization Guide](docs/DATA_STANDARDIZATION_GUIDE.md) - Schema validation and standardization
 
@@ -268,7 +240,7 @@ make format  # Format code
 2. Create cleaning pipeline: `pipelines/clean_<category>.py`
 3. Create standardization pipeline: `pipelines/standardize_<category>.py`
 4. Add configuration to `config/dataset_configs.yaml`
-5. Add DVC stages to `dvc.yaml`
+5. Add pipeline scripts to `pipelines/`
 
 ---
 
@@ -278,7 +250,7 @@ make format  # Format code
 - **Data Processing**: pandas, numpy, pyarrow
 - **File Formats**: openpyxl, pdfplumber, requests
 - **Validation**: jsonschema, pydantic
-- **Data Versioning**: dvc (dvc-s3 optional for S3 remote)
+- **Data Versioning**: Semantic versioning via version_manager.py
 
 See `requirements/` directory for detailed dependency lists.
 

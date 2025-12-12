@@ -1,6 +1,16 @@
 # Include all requirement files
+# For local development, you typically only need core and data
 -r core.txt
 -r data.txt
--r dev.txt
--r security.txt
--r cloud.txt
+
+# Optional: Development tools (linting, testing, formatting)
+# Uncomment if you need these:
+# -r dev.txt
+
+# Optional: Security tools (PHI detection, secret scanning)
+# Uncomment if you need these:
+# -r security.txt
+
+# Optional: Cloud storage (AWS S3, Google Cloud Storage, Azure)
+# Uncomment if you need cloud storage:
+# -r cloud.txt

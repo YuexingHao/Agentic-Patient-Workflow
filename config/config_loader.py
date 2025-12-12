@@ -163,35 +163,6 @@ class ConfigLoader:
         return list(config.get("datasets", {}).keys())
 
 
-def load_config(config_file: Optional[str] = None) -> Dict[str, Any]:
-    """
-    Convenience function to load configuration.
-
-    Args:
-        config_file: Optional path to configuration file
-
-    Returns:
-        Configuration dictionary
-    """
-    loader = ConfigLoader(config_file)
-    return loader.load()
-
-
-def get_dataset_config(category: str, config_file: Optional[str] = None) -> Dict[str, Any]:
-    """
-    Convenience function to get dataset configuration.
-
-    Args:
-        category: Dataset category name
-        config_file: Optional path to configuration file
-
-    Returns:
-        Dataset configuration dictionary
-    """
-    loader = ConfigLoader(config_file)
-    return loader.get_dataset_config(category)
-
-
 if __name__ == "__main__":
     # Example usage
     loader = ConfigLoader()

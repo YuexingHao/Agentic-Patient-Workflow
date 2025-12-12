@@ -18,23 +18,38 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Novitas Model-Ops & Knowledge-Base Repository is a healthcare AI platform providing the intelligence layer for the Novitas Health Concierge web application. It manages the complete machine learning lifecycle from data ingestion through model deployment, with a focus on healthcare data across multiple categories (medication-info, symptom-data, provider-directory, epidemiology).
+Novitas Data Processing Pipeline is a healthcare data management system focused on data ingestion, cleaning, standardization, and classification. It provides a structured pipeline for processing healthcare datasets across multiple categories (symptom-data, medication-info, provider-directory, epidemiology) with configurable cleaning rules, schema validation, and data quality checks.
 
 ## Key Architecture Concepts
 
-- **Dataset Categories**: Logical domains like `medication-info`, `symptom-data`, `provider-directory`, `epidemiology`
-- **Model Families**: Codebase groups that train models (e.g., `bert-small`, `gpt-light`)
-- **Model Variants**: Concrete checkpoints like `medication-bert-small-v2.3`
-- **Data Versions**: DVC-tracked snapshots of all inputs used to generate model variants
+- **Dataset Categories**: Logical domains like `symptom-data`, `medication-info`, `provider-directory`, `epidemiology`
+- **Data Versions**: Semantic versioning (major.minor.patch) tracked in metadata for reproducibility
+- **Classification System**: Three-level classification (Primary Type, Secondary Type, Content Category)
+- **Pipeline Stages**: ingest → classify → clean → standardize
 
 ## Quick Reference Commands
 
 ```bash
-# Essential commands for rapid development
-pytest -m "not slow"                       # Run only fast tests
-python training/train.py --config-name=bert-small --lr=3e-5  # Direct training with overrides
-dvc repro split_symptom-data               # Run single DVC stage
-make api                                   # Start API on :8000 with auto-reload
+# Data Pipeline Operations
+make ingest cat=symptom-data          # Ingest data for a category
+make classify cat=symptom-data        # Classify ingested data
+make clean cat=symptom-data            # Clean data
+make standardize cat=symptom-data      # Standardize data
+make pipeline cat=symptom-data        # Run full pipeline
+
+# Upload Operations
+make upload cat=symptom-data file=path/to/file.json  # Upload a file
+
+# Version Management
+make version cat=symptom-data action=create type=minor summary="Description"
+make version cat=symptom-data action=list
+make version cat=symptom-data action=current
+
+# Development
+make test                # Run tests
+make lint                # Run linting
+make format              # Format code
+make clean-cache         # Clean cache files
 ```
 
 ## Development Commands
@@ -42,232 +57,195 @@ make api                                   # Start API on :8000 with auto-reload
 ### Environment Setup
 ```bash
 # Install dependencies (modular requirements system)
-make install          # All dependencies
+make install          # Core + data dependencies (recommended)
 make install-core     # Core dependencies only
-make install-ml       # ML dependencies only
-make install-api      # API dependencies only
-make install-dev      # Development tools
-
-# Start development services
-make dev-up           # Starts pgvector, qdrant, mlflow, redis, minio, prometheus, grafana
-make dev-down         # Stops all services
+make install-data     # Data processing dependencies
+make install-dev      # Development tools (optional)
+make install-cloud    # Cloud storage libraries (optional)
+make install-security # Security tools (optional)
 ```
 
 ### Testing & Quality
 ```bash
-# Run tests with coverage
+# Run tests
 make test             # pytest with coverage report
 
 # Code quality checks
-make lint             # flake8 + mypy
+make lint             # flake8
 make format           # black + isort
-make security-scan    # detect-secrets + PHI detection
 
 # Clean up
-make clean            # Remove pyc, cache, coverage files
+make clean-cache      # Remove pyc, cache, coverage files
 ```
 
 ### Data Pipeline Operations
 ```bash
 # Data ingestion (per category)
-make ingest cat=symptom-data                    # Available: medication-info, symptom-data, provider-directory, epidemiology
+make ingest cat=symptom-data
 make ingest cat=medication-info
 
-# DVC pipeline stages
-make repro stage=split_symptom-data             # Run specific stage
-make repro stage=embed_medication-info
-dvc repro                                       # Run entire pipeline
-dvc status                                      # Check pipeline status
+# Classification
+make classify cat=symptom-data
 
-# DVC data management
-dvc pull                                        # Pull remote data
-dvc push                                        # Push data to remote
+# Data cleaning
+make clean cat=symptom-data
+
+# Data standardization
+make standardize cat=symptom-data
+
+# Full pipeline (ingest → classify → clean → standardize)
+make pipeline cat=symptom-data
 ```
 
-### Model Training & Evaluation
+### Upload Operations
 ```bash
-# Training (per model family)
-make train family=bert-small                    # Specialized small models
-make train family=gpt-light                     # General large models
+# Upload single file
+make upload cat=symptom-data file=path/to/file.json
 
-# Direct training with Hydra configs
-python training/train.py experiment=bert-small lr=3e-5
-python training/train.py experiment=gpt-light
-
-# Evaluation
-make eval family=bert-small
-python evaluation/eval.py model_family=bert-small
-
-# MLflow UI for experiment tracking
-make mlflow-ui                                  # Access at http://localhost:5000
+# Upload via CLI tool
+python scripts/upload_tool.py --category symptom-data --file path/to/file.json
+python scripts/upload_tool.py --category symptom-data --directory path/to/dir --recursive
 ```
 
-### API Development
+### Version Management
 ```bash
-# Start local API server
-make api              # Runs on http://localhost:8000
+# Create new version
+make version cat=symptom-data action=create type=minor summary="Description"
 
-# Database operations
-make db-migrate       # Run Alembic migrations
-make db-seed          # Seed database with test data
-```
+# List all versions
+make version cat=symptom-data action=list
 
-### Container Operations
-```bash
-# Build images
-make build-api        # FastAPI service image
-make build-training   # Training environment image
+# Show current version
+make version cat=symptom-data action=current
 
-# Utility commands
-make logs             # View container logs
-make shell            # Access API container shell
+# Via Python script
+python scripts/version_manager.py symptom-data --create minor --summary "Description"
+python scripts/version_manager.py symptom-data --list
+python scripts/version_manager.py symptom-data --current
 ```
 
 ## Core Architecture
 
-### Data Pipeline Flow (7-Stage DVC Pipeline)
-The system follows a structured DVC pipeline per dataset category:
-1. **ingest_<category>**: Raw data ingestion with provenance tracking
-2. **chunk_clean_<category>**: Text processing, cleaning, PHI redaction  
-3. **embed_<category>**: Vector embedding generation (pgvector/Qdrant)
-4. **split_<category>**: Deterministic train/val/test splits
-5. **train_<model_family>**: Hydra-driven fine-tuning
-6. **evaluate_<model_family>**: Metrics + safety/bias/PHI checks
-7. **register_<model_family>**: MLflow registry + Docker image build
+### Data Pipeline Flow (4-Stage Pipeline)
+The system follows a structured pipeline per dataset category:
+1. **ingest_<category>**: Raw data ingestion with provenance tracking and metadata generation
+2. **classify_<category>**: Automatic classification based on content, filename patterns, and configuration
+3. **clean_<category>**: Data cleaning, normalization, duplicate removal, and PHI detection (optional)
+4. **standardize_<category>**: Schema validation, field mapping, and data quality checks
 
-### Model Architecture Strategy
-- **Small Specialized Models** (`bert-small`): Category-specific models for medication-info and symptom-data
-- **Large General Models** (`gpt-light`): Multi-category models trained on all healthcare domains
+### Classification System
+Three-level classification structure:
+- **Primary Type**: `structured`, `unstructured_text`, `semi_structured`
+- **Secondary Type**: `medical_dictionaries`, `clinical_data`, `reference_data`, `medical_conversations`, `epidemiology_data`
+- **Content Category**: Granular subcategories (16 total) - see `docs/MEDICAL_DATA_CLASSIFICATIONS.md`
 
-### API Architecture
-- **Hybrid Search**: BM25 keyword + vector similarity
-- **Dynamic Routing**: Auto-detects query category → selects appropriate dataset/model
-- **Key Endpoints**: 
-  - `/query?category=auto` (retrieval with citations)
-  - `/chat` (streaming inference)
-- **Authentication**: Auth0 JWT with role-based category access
-
-### Directory Structure Logic
+### Directory Structure
 ```
-data/              # Raw and interim data (DVC-tracked)
-├── <category>/    # medication-info, symptom-data, etc.
-│   ├── raw/       # Original ingested data
-│   └── interim/   # Processed, cleaned chunks
+data/                      # Processed data
+├── <category>/           # symptom-data, medication-info, etc.
+│   ├── raw/              # Raw ingested data
+│   ├── cleaned/          # Cleaned data
+│   ├── standardized/     # Standardized data
+│   └── metadata/         # Metadata and versioning info
+│       ├── meta.json     # Main metadata file
+│       ├── classifications.json  # Classification results
+│       └── versions.json # Version history
 
-datasets/          # Ready-to-train splits
-├── <category>/    # Arrow/Parquet format
-│   ├── train/
-│   ├── val/
-│   └── test/
+config/                    # Configuration
+├── dataset_configs.yaml  # Dataset-specific configurations
+└── config_loader.py      # Configuration loader utility
 
-models/            # Trained model checkpoints
-├── <category>/    # For specialized models
-│   └── <family>/ 
-└── general-health/ # For multi-category models
-    └── <family>/
+pipelines/                 # Data processing pipelines
+├── base_ingestion.py     # Base ingestion class
+├── classify_data.py      # Classification pipeline
+├── ingest_<category>.py  # Category-specific ingestion
+├── clean_<category>.py   # Data cleaning
+└── standardize_<category>.py  # Data standardization
+
+scripts/                   # Utility scripts
+├── phi_detector.py       # PHI detection utility
+├── upload_tool.py        # CLI upload tool
+└── version_manager.py    # Version management utility
 ```
 
 ## Security & Compliance
 
 ### PHI Protection
-- Encrypted at rest (S3 SSE-KMS, Postgres TDE, Qdrant TLS/AES)
-- De-identification via Microsoft Presidio (regex + ML)
-- Custom PHI detector in pre-commit hooks (`scripts/phi_detector.py`)
-- Evaluation pipeline includes HIPAA compliance checks
+- PHI detection via `scripts/phi_detector.py` (optional, configurable per dataset)
+- Patterns for SSN, MRN, Patient IDs, Credit Cards
+- Pre-commit hooks can enforce PHI scanning
 
 ### Development Practices
-- Pre-commit hooks enforce security scanning and PHI detection
 - All secrets via environment variables (see `env.example`)
-- OIDC-based GitHub Actions with least-privilege cloud roles
-- Audit logging: Postgres + MLflow events (7-year retention)
+- Audit logging via metadata tracking
+- Data provenance tracking in metadata files
 
 ## Configuration Management
 
 ### Environment Variables
 Copy `env.example` to `.env` and configure:
-- MLflow tracking URI, AWS credentials
-- Database connections, vector store settings
-- API authentication, CORS origins
+- `USER_EMAIL`: User email for provenance tracking
+- `UPLOAD_METHOD`: Upload method tracking (default: "pipeline")
+- Logging configuration
 
-### Hydra Configuration
-- Main config: `experiments/config.yaml`
-- Override with CLI args: `python training/train.py experiment=gpt-light lr=1e-4`
-- Supports automatic device detection, mixed precision training
+### Dataset Configuration
+Main config: `config/dataset_configs.yaml`
+- Classification settings (primary_type, secondary_type, content_category)
+- Upload validation rules (file size, formats, required fields)
+- Cleaning rules (normalize_whitespace, remove_duplicates, PHI detection)
+- Standardization schema and field mappings
+- Versioning configuration (semantic versioning, auto-increment)
 
 ### Requirements Structure
 Modular requirements system in `requirements/`:
-- `core.txt`: Essential dependencies
-- `ml.txt`: PyTorch, transformers, datasets
-- `api.txt`: FastAPI, uvicorn
-- `data.txt`: DVC, pandas, data processing
+- `core.txt`: Essential dependencies (dotenv, pyyaml, click, rich, tqdm)
+- `data.txt`: Data processing (pandas, numpy, pyarrow)
 - `dev.txt`: Testing, linting, formatting tools
 - `security.txt`: PHI detection, secrets scanning
+- `cloud.txt`: Cloud storage (AWS, GCS, Azure) - optional
 
 ## Testing Strategy
 
 ### Test Execution
 ```bash
-pytest tests/ -v --cov=. --cov-report=html    # Full test suite with coverage
-pytest tests/unit/                             # Unit tests only  
-pytest tests/integration/                      # Integration tests only
-pytest -m "not slow"                          # Skip slow tests (recommended for development)
-pytest -k "test_function_name"                # Run specific test
+make test                 # Run all tests
+pytest tests/ -v         # Verbose test output
 ```
-
-### CI/CD Pipeline
-- **ci.yml**: Pre-commit checks, unit tests, light DVC smoke tests
-- **nightly_train.yml**: Full GPU training pipeline with staging deployment
-- Manual production promotion via GitHub Release or chat-ops
-
-## Monitoring & Observability
-
-### Development Services (docker-compose)
-- **PostgreSQL** (pgvector): `:5432` - Vector storage + metadata
-- **Qdrant**: `:6333` - Production vector database
-- **MLflow**: `:5000` - Experiment tracking + model registry
-- **Redis**: `:6379` - Caching + session storage
-- **MinIO**: `:9000` - S3-compatible local storage
-- **Prometheus**: `:9090` - Metrics collection
-- **Grafana**: `:3000` - Metrics visualization (admin/admin)
 
 ## Project-Specific Patterns
 
-### Data Versioning with DVC
-- DVC tracks all data transformations with Git-LFS backend
-- Deterministic hash-based splitting prevents data leakage
-- Provenance metadata stored in `data/<category>/meta.json`
-- Use `dvc.yaml` to understand pipeline dependencies between stages
+### Data Versioning
+- Semantic versioning (major.minor.patch) via `scripts/version_manager.py`
+- Version metadata stored in `data/<category>/metadata/versions.json`
+- Automatic version creation on ingestion/upload (configurable)
 
-### Model Deployment Flow
-- Models registered in MLflow transition through staging → production
-- Docker images built automatically on successful training
-- Kubernetes manifests provided in `infra/` directory
-- Manual production promotion required for safety
-
-### Healthcare Domain Considerations
-- Task-specific metrics (EM/F1/Rouge) + domain safety checks
-- Toxicity, bias, and hallucination detection in evaluation pipeline
-- HIPAA-compliant audit logging and data retention policies
-- PHI detection runs in pre-commit hooks via `scripts/phi_detector.py`
+### Classification Workflow
+- Automatic classification based on:
+  - Filename patterns
+  - File extensions
+  - Content analysis (keyword matching)
+  - Configuration overrides
+- Results saved to `data/<category>/metadata/classifications.json`
+- Classification summary added to main metadata file
 
 ### Working with Categories
 When adding new healthcare categories:
-1. Create data ingestion pipeline in `pipelines/ingest_<category>.py`
-2. Add corresponding DVC stages to `dvc.yaml`
-3. Update model training configs in `experiments/`
-4. Configure vector store collections for the new category
+1. Create ingestion pipeline: `pipelines/ingest_<category>.py`
+2. Create cleaning pipeline: `pipelines/clean_<category>.py`
+3. Create standardization pipeline: `pipelines/standardize_<category>.py`
+4. Add configuration to `config/dataset_configs.yaml`
+5. Update Makefile if needed
 
 ## Code Style Guidelines
 
 ### Variable Naming
-- Use descriptive, full-word variable names instead of abbreviations
-- Prefer `healthcare_category` over `cat`, `model_family_name` over `family`
-- Use `dataset_directory_path` instead of `dataset_path`
-- Choose `evaluation_metrics` over `eval_results`
+- Use descriptive, full-word variable names
+- Prefer `category` over `cat` in code (though Makefile uses `cat` for brevity)
+- Use `dataset_config` instead of `config`
+- Choose `classification` over `class`
 
 ### Development Workflow Tips
 - Always run `make format lint` before committing
-- Use `pytest -m "not slow"` for faster iteration during development
-- Check `dvc status` before running pipeline stages to understand dependencies
-- Monitor MLflow UI during training to track experiment progress
-- Copy `env.example` to `.env` and configure for local development
+- Check classification patterns in `pipelines/classify_data.py` when adding new data types
+- Review `config/dataset_configs.yaml` for configuration examples
+- Check metadata files in `data/<category>/metadata/` to understand data structure

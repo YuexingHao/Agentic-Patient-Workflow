@@ -6,7 +6,6 @@ Supports single file uploads, directory uploads, and batch processing
 with automatic classification and validation.
 """
 
-import argparse
 import json
 import logging
 import os

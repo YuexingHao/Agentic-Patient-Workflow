@@ -3,7 +3,7 @@
 Data cleaning pipeline for symptom-data.
 
 Reads raw data files and produces cleaned data in data/symptom-data/cleaned.
-Removes chunking logic (ML-specific) and focuses on data cleaning and validation.
+Performs data cleaning, normalization, duplicate removal, and validation.
 """
 
 import json
@@ -11,8 +11,6 @@ import logging
 import re
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Union
-
-import pandas as pd
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -72,75 +70,6 @@ class DataCleaner:
                 seen.add(item_str)
                 unique_data.append(item)
         return unique_data
-
-    @staticmethod
-    def validate_data_types(data: Dict, schema: Optional[Dict[str, type]] = None) -> Dict:
-        """
-        Validate and convert data types according to schema.
-
-        Args:
-            data: Dictionary to validate
-            schema: Optional schema mapping field names to expected types
-
-        Returns:
-            Dictionary with validated/converted types
-        """
-        if schema is None:
-            return data
-
-        validated = {}
-        for key, expected_type in schema.items():
-            if key in data:
-                value = data[key]
-                try:
-                    if expected_type == int:
-                        validated[key] = int(value)
-                    elif expected_type == float:
-                        validated[key] = float(value)
-                    elif expected_type == str:
-                        validated[key] = str(value)
-                    elif expected_type == bool:
-                        validated[key] = bool(value)
-                    else:
-                        validated[key] = value
-                except (ValueError, TypeError):
-                    logger.warning(f"Could not convert {key}={value} to {expected_type.__name__}")
-                    validated[key] = value
-            else:
-                validated[key] = None
-
-        return validated
-
-    @staticmethod
-    def handle_missing_values(data: Union[Dict, List], fill_strategy: str = "none") -> Union[Dict, List]:
-        """
-        Handle missing values in data.
-
-        Args:
-            data: Dictionary or list to process
-            fill_strategy: Strategy for handling missing values ('none', 'empty_string', 'remove')
-
-        Returns:
-            Data with missing values handled
-        """
-        if isinstance(data, dict):
-            cleaned = {}
-            for key, value in data.items():
-                if value is None or value == "":
-                    if fill_strategy == "empty_string":
-                        cleaned[key] = ""
-                    elif fill_strategy == "remove":
-                        continue  # Skip this key
-                    else:
-                        cleaned[key] = None
-                else:
-                    cleaned[key] = value
-            return cleaned
-        elif isinstance(data, list):
-            if fill_strategy == "remove":
-                return [item for item in data if item is not None and item != ""]
-            return data
-        return data
 
 
 def clean_json_data(data: Union[Dict, List], source_file: str) -> List[Dict]:

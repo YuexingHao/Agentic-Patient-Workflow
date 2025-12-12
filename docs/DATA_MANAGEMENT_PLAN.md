@@ -17,7 +17,7 @@
 - [x] Enhance metadata schema in `BaseIngestionPipeline`
 - [x] Add version metadata tracking
 - [x] Create version management utility `scripts/version_manager.py`
-- [x] Update DVC pipeline to include classification stage
+- [x] Update pipeline to include classification stage
 
 **Deliverables:**
 - ✅ Classification system (5 secondary types, 16 content categories)
@@ -50,7 +50,7 @@
 - [ ] Implement semantic versioning system (enhancements)
 - [ ] Create version management scripts (enhancements)
 - [ ] Set up tiered storage (hot/warm/cold)
-- [ ] Configure DVC remotes (local + cloud)
+- [ ] Configure cloud storage remotes (S3, Azure, GCS)
 - [ ] Build version comparison tools
 
 **Deliverables:**
@@ -143,24 +143,24 @@ classification:
 - Cold Storage: Rarely accessed (S3 Glacier)
 
 **Implementation:**
-- [ ] Configure DVC remotes (local, S3 staging, S3 production)
+- [ ] Configure cloud storage remotes (S3 staging, S3 production)
 - [ ] Set up lifecycle policies for tiered storage
 - [ ] Create storage migration scripts
 
 ---
 
-## Upload Workflow (TODO)
+## Upload Workflow ✅ COMPLETE
 
 **Upload Methods:**
-- [ ] CLI upload tool
-- [ ] API upload endpoint
-- [ ] Batch upload script
+- [x] CLI upload tool (`scripts/upload_tool.py`)
+- [ ] API upload endpoint (Phase 5)
+- [ ] Batch upload script (Phase 5)
 
 **Upload Pipeline:**
-1. Upload Validation
-2. Automatic Classification
-3. Ingestion Processing
-4. Storage & Versioning
+1. Upload Validation ✅
+2. Automatic Classification ✅
+3. Ingestion Processing ✅
+4. Storage & Versioning ✅
 
 ---
 
@@ -211,7 +211,7 @@ classification:
 
 **Current:**
 - Python 3.11+
-- DVC for data versioning
+- Semantic versioning via version_manager.py
 - YAML configuration
 - Rule-based classification
 

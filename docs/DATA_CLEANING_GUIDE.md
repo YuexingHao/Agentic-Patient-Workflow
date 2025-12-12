@@ -50,8 +50,8 @@ Raw Data (data/<category>/raw/)
 # Clean data for a category
 make clean cat=symptom-data
 
-# Or use DVC directly
-dvc repro clean_symptom-data
+# Or run directly
+python pipelines/clean_symptom_data.py
 ```
 
 ### Python API
@@ -156,7 +156,7 @@ WARNING: PHI patterns detected in icd10_symptoms.json: 2 findings. Review recomm
 2. **Use appropriate missing value strategy** - Choose based on your use case
 3. **Enable duplicate removal** - Unless you need to preserve all records
 4. **Check cleaning summary** - Review the summary to understand what was cleaned
-5. **Version control cleaned data** - Use DVC to track cleaned data versions
+5. **Version control cleaned data** - Use version_manager.py to track cleaned data versions
 
 ## Troubleshooting
 

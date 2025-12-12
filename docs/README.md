@@ -6,7 +6,6 @@ This directory contains documentation for the Novitas Data Processing Pipeline.
 
 - **[Data Ingestion Tutorial](DATA_INGESTION_TUTORIAL.md)** - Comprehensive guide to ingesting data from various sources (CSV, JSON, Parquet, Excel, PDF, API endpoints)
 
-- **[DVC Explanation](DVC_EXPLANATION.md)** - Understanding data versioning with DVC and how to use it in this project
 
 - **[Data Cleaning Guide](DATA_CLEANING_GUIDE.md)** - Guide to the data cleaning pipeline, including text normalization, duplicate removal, and PHI detection
 

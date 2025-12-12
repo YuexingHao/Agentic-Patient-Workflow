@@ -46,8 +46,8 @@ Cleaned Data (data/<category>/cleaned/)
 # Standardize data for a category
 make standardize cat=symptom-data
 
-# Or use DVC directly
-dvc repro standardize_symptom-data
+# Or run directly
+python pipelines/standardize_symptom_data.py
 ```
 
 ### Python API
@@ -230,7 +230,7 @@ The pipeline automatically runs quality checks:
    - JSONL: Good for streaming, line-by-line processing
    - Parquet: Best for analytics, large datasets
    - CSV: Simple, human-readable format
-5. **Version control standardized data** - Use DVC to track versions
+5. **Version control standardized data** - Use version_manager.py to track versions
 
 ## Troubleshooting
 

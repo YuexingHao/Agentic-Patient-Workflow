@@ -132,22 +132,18 @@ datasets:
       path: data/your-category/standardized
 ```
 
-### E. Add DVC Stage
+### E. Run the Pipeline
 
-Add ingestion stage to `dvc.yaml`:
+Run the ingestion pipeline directly:
 
-```yaml
-stages:
-  ingest_your-category:
-    cmd: python pipelines/ingest_your_category.py
-    deps:
-      - pipelines/ingest_your_category.py
-      - pipelines/base_ingestion.py
-    outs:
-      - data/your-category/raw:
-          persist: true
-      - data/your-category/meta.json:
-          persist: true
+```bash
+python pipelines/ingest_your_category.py
+```
+
+Or use the Makefile:
+
+```bash
+make ingest cat=your-category
 ```
 
 ## Step 4: Running the Ingestion Pipeline
@@ -158,13 +154,7 @@ stages:
 make ingest cat=your-category
 ```
 
-### Using DVC
-
-```bash
-dvc repro ingest_your-category
-```
-
-### Using Python
+### Using Python Directly
 
 ```python
 from pipelines.ingest_your_category import YourCategoryIngestionPipeline
@@ -269,7 +259,7 @@ def ingest(self) -> Dict[str, str]:
 2. **Track Sources**: Always include source information in metadata
 3. **Handle Errors**: Implement error handling for API calls and file operations
 4. **Validate Data**: Check data quality during ingestion when possible
-5. **Version Control**: Use DVC to track data versions
+5. **Version Control**: Use version_manager.py to track data versions
 6. **Document Sources**: Document where data comes from and any licenses/restrictions
 
 ## Troubleshooting

@@ -9,10 +9,7 @@ This pipeline ingests symptom-related data from various sources including:
 - ICD-10 codes and descriptions
 """
 
-import json
 import logging
-from pathlib import Path
-from typing import Dict
 
 from dotenv import load_dotenv
 
