@@ -9,9 +9,8 @@ with automatic classification and validation.
 import json
 import logging
 import os
-import shutil
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 import click
 from dotenv import load_dotenv
@@ -23,10 +22,22 @@ from utils.s3_storage import S3Storage
 
 
 class UploadIngestionPipeline(BaseIngestionPipeline):
-    """Concrete implementation for upload processing."""
+    """
+    Concrete implementation for upload processing.
+    
+    Note: The ingest() method is intentionally a stub and not used.
+    Upload processing uses process_uploaded_files() instead, which is
+    called from the UploadTool.process_upload() method.
+    """
     
     def ingest(self) -> Dict[str, str]:
-        """Stub implementation - not used for uploads."""
+        """
+        Stub implementation - not used for uploads.
+        
+        This method is required by BaseIngestionPipeline but is never called
+        during upload processing. The upload flow uses process_uploaded_files()
+        instead, which handles uploaded files directly.
+        """
         return {}
 
 # Load environment variables
@@ -161,7 +172,7 @@ class UploadTool:
         file_path: Path,
         metadata: Optional[Dict] = None,
         classification: Optional[Dict] = None,
-    ) -> Dict[str, any]:
+    ) -> Dict[str, Any]:
         """
         Upload a single file.
 

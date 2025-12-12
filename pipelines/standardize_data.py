@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """
-Data standardization pipeline for symptom-data.
+Generic data standardization pipeline.
 
-Reads cleaned data and produces standardized data with schema validation,
-field mapping, and data quality checks.
+Reads cleaned data from S3 and produces standardized data with schema validation,
+field mapping, and data quality checks. Works with any dataset category.
 """
 
 import json
@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 import pandas as pd
+from config.config_loader import ConfigLoader
 from utils.s3_storage import S3Storage
 
 logging.basicConfig(level=logging.INFO)
@@ -85,22 +86,6 @@ class SchemaValidator:
         return mapped_record
 
 
-# Standard schema for symptom data
-SYMPTOM_DATA_SCHEMA = {
-    "symptom": {"type": str, "required": True, "min_length": 1},
-    "description": {"type": str, "required": False},
-    "source_file": {"type": str, "required": True},
-}
-
-# Field mapping for symptom data
-SYMPTOM_FIELD_MAPPING = {
-    "symptom": "symptom_name",
-    "description": "description",
-    "common_causes": "causes",
-    "severity_levels": "severity",
-}
-
-
 def standardize_record(record: Dict, schema: Dict, field_mapping: Optional[Dict] = None) -> Optional[Dict]:
     """
     Standardize a single record.
@@ -172,27 +157,63 @@ def run_quality_checks(data: List[Dict]) -> Dict[str, Any]:
 
 
 def run(
-    category: str = "symptom-data",
+    category: str,
     schema: Optional[Dict] = None,
     field_mapping: Optional[Dict] = None,
-    output_format: str = "jsonl",
+    output_format: Optional[str] = None,
 ) -> None:
     """
     Run the standardization pipeline.
 
     Args:
-        category: Dataset category (e.g., 'symptom-data')
-        schema: Schema definition (uses default if None)
-        field_mapping: Field mapping (uses default if None)
-        output_format: Output format ('jsonl', 'parquet', 'csv')
+        category: Dataset category (e.g., 'symptom-data', 'medication-info')
+        schema: Schema definition (defaults to config if None)
+        field_mapping: Field mapping (defaults to config if None)
+        output_format: Output format ('jsonl', 'parquet', 'csv') (defaults to config if None)
     """
     s3_storage = S3Storage()
+    config_loader = ConfigLoader()
 
-    # Use default schema and mapping if not provided
+    # Load configuration for this category
+    try:
+        dataset_config = config_loader.get_dataset_config(category)
+        standardization_config = dataset_config.get("standardization", {})
+        output_config = dataset_config.get("output", {})
+    except ValueError:
+        logger.warning(f"Configuration not found for category '{category}', using defaults")
+        standardization_config = {}
+        output_config = {}
+
+    # Use provided schema or load from config
     if schema is None:
-        schema = SYMPTOM_DATA_SCHEMA
+        try:
+            schema = config_loader.get_standardization_schema(category)
+            # Convert string type names to actual types
+            if schema:
+                type_map = {"str": str, "int": int, "float": float, "bool": bool}
+                for field_name, field_spec in schema.items():
+                    if isinstance(field_spec, dict) and "type" in field_spec:
+                        type_name = field_spec["type"]
+                        if isinstance(type_name, str) and type_name in type_map:
+                            field_spec["type"] = type_map[type_name]
+        except (ValueError, KeyError):
+            schema = None
+        
+        if not schema:
+            logger.warning(f"No schema found in config for category '{category}'. Skipping validation.")
+
+    # Use provided field_mapping or load from config
     if field_mapping is None:
-        field_mapping = SYMPTOM_FIELD_MAPPING
+        try:
+            field_mapping = config_loader.get_field_mapping(category)
+            if not field_mapping:
+                field_mapping = None
+        except (ValueError, KeyError):
+            field_mapping = None
+
+    # Use provided output_format or load from config
+    if output_format is None:
+        output_format = output_config.get("format", "jsonl")
 
     # Load cleaned data from S3
     if not s3_storage.file_exists(category, "cleaned", "cleaned_data.jsonl"):
@@ -220,14 +241,19 @@ def run(
 
     logger.info(f"Loaded {len(all_records)} records from S3")
 
-    # Standardize records
-    standardized_records = []
-    for record in all_records:
-        standardized = standardize_record(record, schema, field_mapping)
-        if standardized:
-            standardized_records.append(standardized)
+    # If no schema provided, skip validation but still process records
+    if schema is None:
+        logger.warning(f"No schema provided for category {category}. Skipping validation.")
+        standardized_records = all_records
+    else:
+        # Standardize records
+        standardized_records = []
+        for record in all_records:
+            standardized = standardize_record(record, schema, field_mapping)
+            if standardized:
+                standardized_records.append(standardized)
 
-    logger.info(f"Standardized {len(standardized_records)} records (removed {len(all_records) - len(standardized_records)} invalid records)")
+        logger.info(f"Standardized {len(standardized_records)} records (removed {len(all_records) - len(standardized_records)} invalid records)")
 
     # Run quality checks
     quality_results = run_quality_checks(standardized_records)
@@ -274,6 +300,9 @@ def run(
 
 if __name__ == "__main__":
     import sys
-    category = sys.argv[1] if len(sys.argv) > 1 else "symptom-data"
+    if len(sys.argv) < 2:
+        logger.error("Usage: python pipelines/standardize_data.py <category>")
+        sys.exit(1)
+    category = sys.argv[1]
     run(category=category)
 

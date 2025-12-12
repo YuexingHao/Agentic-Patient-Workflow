@@ -4,7 +4,7 @@ This guide explains how to use the data cleaning pipeline to clean and normalize
 
 ## Overview
 
-The data cleaning pipeline (`pipelines/clean_<category>.py`) processes raw ingested data and produces cleaned data ready for standardization. It removes duplicates, normalizes text, handles missing values, and optionally detects PHI patterns.
+The data cleaning pipeline (`pipelines/clean_data.py`) processes raw ingested data and produces cleaned data ready for standardization. It removes duplicates, normalizes text, handles missing values, and optionally detects PHI patterns.
 
 ## Pipeline Flow
 
@@ -51,21 +51,20 @@ Raw Data (data/<category>/raw/)
 make clean cat=symptom-data
 
 # Or run directly
-python pipelines/clean_symptom_data.py
+python pipelines/clean_data.py symptom-data
 ```
 
 ### Python API
 
 ```python
-from pipelines.clean_symptom_data import run
+from pipelines.clean_data import run
 
 # Basic usage
-run()
+run(category="symptom-data")
 
 # With custom options
 run(
-    input_dir="data/symptom-data/raw",
-    output_dir="data/symptom-data/cleaned",
+    category="symptom-data",
     remove_duplicates=True,
     enable_phi_detection=True,
     cleaning_rules={
@@ -115,7 +114,7 @@ The cleaning pipeline produces:
 The `DataCleaner` utility class provides static methods for cleaning operations:
 
 ```python
-from pipelines.clean_symptom_data import DataCleaner
+from pipelines.clean_data import DataCleaner
 
 # Clean text
 cleaned = DataCleaner.clean_text("  messy   text  ")

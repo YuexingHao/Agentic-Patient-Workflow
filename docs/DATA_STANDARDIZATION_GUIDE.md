@@ -4,7 +4,7 @@ This guide explains how to use the data standardization pipeline to validate sch
 
 ## Overview
 
-The data standardization pipeline (`pipelines/standardize_<category>.py`) takes cleaned data and applies schema validation, field mapping, and data quality checks to produce standardized output in your chosen format (JSONL, Parquet, or CSV).
+The data standardization pipeline (`pipelines/standardize_data.py`) takes cleaned data and applies schema validation, field mapping, and data quality checks to produce standardized output in your chosen format (JSONL, Parquet, or CSV).
 
 ## Pipeline Flow
 
@@ -47,21 +47,20 @@ Cleaned Data (data/<category>/cleaned/)
 make standardize cat=symptom-data
 
 # Or run directly
-python pipelines/standardize_symptom_data.py
+python pipelines/standardize_data.py symptom-data
 ```
 
 ### Python API
 
 ```python
-from pipelines.standardize_symptom_data import run
+from pipelines.standardize_data import run
 
 # Basic usage
-run()
+run(category="symptom-data")
 
 # With custom options
 run(
-    input_dir="data/symptom-data/cleaned",
-    output_dir="data/symptom-data/standardized",
+    category="symptom-data",
     schema={
         "symptom_name": {"type": str, "required": True, "min_length": 1},
         "description": {"type": str, "required": False},
@@ -203,7 +202,7 @@ The standardization pipeline produces:
 The `SchemaValidator` utility class provides validation methods:
 
 ```python
-from pipelines.standardize_symptom_data import SchemaValidator
+from pipelines.standardize_data import SchemaValidator
 
 # Validate a record
 is_valid, errors = SchemaValidator.validate_record(record, schema)

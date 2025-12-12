@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """
-Data cleaning pipeline for symptom-data.
+Generic data cleaning pipeline.
 
-Reads raw data files and produces cleaned data in data/symptom-data/cleaned.
+Reads raw data files from S3 and produces cleaned data.
 Performs data cleaning, normalization, duplicate removal, and validation.
+Works with any dataset category.
 """
 
 import json
@@ -12,6 +13,7 @@ import re
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Union
 
+from config.config_loader import ConfigLoader
 from utils.s3_storage import S3Storage
 
 logging.basicConfig(level=logging.INFO)
@@ -117,30 +119,49 @@ def clean_json_data(data: Union[Dict, List], source_file: str) -> List[Dict]:
 
 
 def run(
-    category: str = "symptom-data",
-    remove_duplicates: bool = True,
-    enable_phi_detection: bool = False,
+    category: str,
+    remove_duplicates: Optional[bool] = None,
+    enable_phi_detection: Optional[bool] = None,
     cleaning_rules: Optional[Dict[str, Any]] = None,
 ) -> None:
     """
     Run the cleaning pipeline.
 
     Args:
-        category: Dataset category (e.g., 'symptom-data')
-        remove_duplicates: Whether to remove duplicate records
-        enable_phi_detection: Whether to enable PHI detection (requires scripts/phi_detector.py)
-        cleaning_rules: Optional dictionary of cleaning rules to apply
+        category: Dataset category (e.g., 'symptom-data', 'medication-info')
+        remove_duplicates: Whether to remove duplicate records (defaults to config if None)
+        enable_phi_detection: Whether to enable PHI detection (defaults to config if None)
+        cleaning_rules: Optional dictionary of cleaning rules to apply (defaults to config if None)
     """
     s3_storage = S3Storage()
+    config_loader = ConfigLoader()
     all_cleaned_records = []
 
-    # Apply cleaning rules if provided
+    # Load configuration for this category
+    try:
+        dataset_config = config_loader.get_dataset_config(category)
+        cleaning_config = dataset_config.get("cleaning", {})
+        config_rules = cleaning_config.get("rules", {})
+    except ValueError:
+        logger.warning(f"Configuration not found for category '{category}', using defaults")
+        config_rules = {}
+
+    # Use provided cleaning rules or load from config
     if cleaning_rules is None:
-        cleaning_rules = {
-            "normalize_whitespace": True,
-            "remove_control_chars": True,
-            "handle_missing_values": "none",
-        }
+        cleaning_rules = config_rules.copy()
+        # Set defaults if not in config
+        if "normalize_whitespace" not in cleaning_rules:
+            cleaning_rules["normalize_whitespace"] = True
+        if "remove_control_chars" not in cleaning_rules:
+            cleaning_rules["remove_control_chars"] = True
+        if "handle_missing_values" not in cleaning_rules:
+            cleaning_rules["handle_missing_values"] = "none"
+
+    # Use provided flags or load from config
+    if remove_duplicates is None:
+        remove_duplicates = cleaning_rules.get("remove_duplicates", True)
+    if enable_phi_detection is None:
+        enable_phi_detection = cleaning_rules.get("enable_phi_detection", False)
 
     # List all JSON files in S3 raw bucket
     raw_files = s3_storage.list_files(category, "raw")
@@ -207,7 +228,6 @@ def run(
             logger.info(f"Removed {removed_count} duplicate records")
 
     # Write cleaned data to JSONL format and upload to S3
-    import io
     jsonl_content = "\n".join(json.dumps(record, ensure_ascii=False) for record in all_cleaned_records)
     s3_storage.upload_data(jsonl_content, category, "cleaned", "cleaned_data.jsonl")
     logger.info(f"Wrote {len(all_cleaned_records)} cleaned records to S3")
@@ -227,6 +247,9 @@ def run(
 
 if __name__ == "__main__":
     import sys
-    category = sys.argv[1] if len(sys.argv) > 1 else "symptom-data"
+    if len(sys.argv) < 2:
+        logger.error("Usage: python pipelines/clean_data.py <category>")
+        sys.exit(1)
+    category = sys.argv[1]
     run(category=category)
 

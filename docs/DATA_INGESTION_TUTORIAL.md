@@ -60,7 +60,7 @@ Start with one category. For this example, we'll use **symptom-data** (already i
 
 ### B. Create the Ingestion Script
 
-Create `pipelines/ingest_<category>.py` that extends `BaseIngestionPipeline`:
+You can extend `BaseIngestionPipeline` in `pipelines/ingest_data.py` or create a category-specific implementation:
 
 ```python
 from pipelines.base_ingestion import BaseIngestionPipeline
@@ -134,16 +134,16 @@ datasets:
 
 ### E. Run the Pipeline
 
-Run the ingestion pipeline directly:
-
-```bash
-python pipelines/ingest_your_category.py
-```
-
-Or use the Makefile:
+Run the ingestion pipeline using the Makefile:
 
 ```bash
 make ingest cat=your-category
+```
+
+Or run directly:
+
+```bash
+python pipelines/ingest_data.py your-category
 ```
 
 ## Step 4: Running the Ingestion Pipeline
@@ -157,9 +157,9 @@ make ingest cat=your-category
 ### Using Python Directly
 
 ```python
-from pipelines.ingest_your_category import YourCategoryIngestionPipeline
+from pipelines.ingest_data import GenericIngestionPipeline
 
-pipeline = YourCategoryIngestionPipeline()
+pipeline = GenericIngestionPipeline(category="your-category")
 pipeline.run()
 ```
 

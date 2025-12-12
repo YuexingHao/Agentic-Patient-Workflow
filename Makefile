@@ -43,7 +43,7 @@ clean-cache:
 # Data pipeline commands
 ingest:
 	@test -n "$(cat)" || (echo "Usage: make ingest cat=<category>"; exit 1)
-	python pipelines/ingest_$(cat).py
+	python pipelines/ingest_data.py $(cat)
 
 classify:
 	@test -n "$(cat)" || (echo "Usage: make classify cat=<category>"; exit 1)
@@ -51,18 +51,18 @@ classify:
 
 clean:
 	@test -n "$(cat)" || (echo "Usage: make clean cat=<category>"; exit 1)
-	python pipelines/clean_$(cat).py $(cat)
+	python pipelines/clean_data.py $(cat)
 
 standardize:
 	@test -n "$(cat)" || (echo "Usage: make standardize cat=<category>"; exit 1)
-	python pipelines/standardize_$(cat).py $(cat)
+	python pipelines/standardize_data.py $(cat)
 
 pipeline:
 	@test -n "$(cat)" || (echo "Usage: make pipeline cat=<category>"; exit 1)
-	python pipelines/ingest_$(cat).py && \
+	python pipelines/ingest_data.py $(cat) && \
 	python pipelines/classify_data.py $(cat) && \
-	python pipelines/clean_$(cat).py $(cat) && \
-	python pipelines/standardize_$(cat).py $(cat)
+	python pipelines/clean_data.py $(cat) && \
+	python pipelines/standardize_data.py $(cat)
 
 # Upload
 upload:

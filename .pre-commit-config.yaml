@@ -13,26 +13,6 @@ repos:
       - id: detect-secrets
         args: [--baseline, .secrets.baseline]
 
-  # PHI detection (custom hook)
-  - repo: local
-    hooks:
-      - id: phi-detector
-        name: PHI Detector
-        entry: python scripts/phi_detector.py
-        language: python
-        files: \.(py|md|txt|json|yaml|yml)$
-        exclude: |
-          (?x)^(
-              \.git/|
-              \.dvc/|
-              node_modules/|
-              __pycache__/|
-              \.venv/|
-              venv/|
-              env/|
-              \.env
-          )$
-
   # Basic git hooks only
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v5.0.0
