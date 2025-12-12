@@ -11,11 +11,12 @@ This pipeline ingests symptom-related data from various sources including:
 
 import json
 import logging
-from datetime import datetime
 from pathlib import Path
-from typing import Any, Dict, List
+from typing import Dict
 
 from dotenv import load_dotenv
+
+from pipelines.base_ingestion import BaseIngestionPipeline
 
 # Load environment variables
 load_dotenv()
@@ -25,16 +26,14 @@ logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 
-class SymptomDataIngestionPipeline:
+class SymptomDataIngestionPipeline(BaseIngestionPipeline):
     """Pipeline for ingesting symptom-related healthcare data."""
 
-    def __init__(self, symptom_data_output_directory: str = "data/symptom-data"):
-        self.symptom_data_output_directory = Path(symptom_data_output_directory)
-        self.symptom_data_output_directory.mkdir(parents=True, exist_ok=True)
-        self.raw_data_directory = self.symptom_data_output_directory / "raw"
-        self.raw_data_directory.mkdir(exist_ok=True)
+    def __init__(self, output_directory: str = "data"):
+        """Initialize the symptom data ingestion pipeline."""
+        super().__init__(category="symptom-data", output_directory=output_directory)
 
-    def ingest_icd10_symptoms(self) -> Dict[str, Any]:
+    def ingest_icd10_symptoms(self) -> Dict[str, str]:
         """Ingest ICD-10 symptom codes and descriptions."""
         logger.info("Ingesting ICD-10 symptom data...")
 
@@ -54,14 +53,10 @@ class SymptomDataIngestionPipeline:
         }
 
         # Save ICD-10 data to JSON file
-        icd10_symptoms_file_path = self.raw_data_directory / "icd10_symptoms.json"
-        with open(icd10_symptoms_file_path, "w") as healthcare_data_file:
-            json.dump(icd10_data, healthcare_data_file, indent=2)
+        file_path = self.save_data(icd10_data, "icd10_symptoms.json", format="json")
+        return {"icd10_symptoms": str(file_path)}
 
-        logger.info(f"Saved ICD-10 data to {icd10_symptoms_file_path}")
-        return {"icd10_symptoms": str(icd10_symptoms_file_path)}
-
-    def ingest_common_symptoms(self) -> Dict[str, Any]:
+    def ingest_common_symptoms(self) -> Dict[str, str]:
         """Ingest common symptom descriptions and presentations."""
         logger.info("Ingesting common symptoms data...")
 
@@ -87,14 +82,10 @@ class SymptomDataIngestionPipeline:
         ]
 
         # Save common symptoms data to JSON file
-        common_symptoms_file_path = self.raw_data_directory / "common_symptoms.json"
-        with open(common_symptoms_file_path, "w") as symptoms_data_file:
-            json.dump(common_symptoms, symptoms_data_file, indent=2)
+        file_path = self.save_data(common_symptoms, "common_symptoms.json", format="json")
+        return {"common_symptoms": str(file_path)}
 
-        logger.info(f"Saved common symptoms data to {common_symptoms_file_path}")
-        return {"common_symptoms": str(common_symptoms_file_path)}
-
-    def ingest_symptom_guidelines(self) -> Dict[str, Any]:
+    def ingest_symptom_guidelines(self) -> Dict[str, str]:
         """Ingest clinical guidelines for symptom assessment."""
         logger.info("Ingesting symptom assessment guidelines...")
 
@@ -124,52 +115,25 @@ class SymptomDataIngestionPipeline:
         }
 
         # Save clinical guidelines data to JSON file
-        clinical_guidelines_file_path = self.raw_data_directory / "symptom_guidelines.json"
-        with open(clinical_guidelines_file_path, "w") as guidelines_data_file:
-            json.dump(guidelines, guidelines_data_file, indent=2)
+        file_path = self.save_data(guidelines, "symptom_guidelines.json", format="json")
+        return {"symptom_guidelines": str(file_path)}
 
-        logger.info(f"Saved symptom guidelines to {clinical_guidelines_file_path}")
-        return {"symptom_guidelines": str(clinical_guidelines_file_path)}
-
-    def create_metadata(self, ingested_healthcare_files: Dict[str, str]) -> None:
-        """Create metadata file for ingested data."""
-        metadata = {
-            "ingestion_date": datetime.now().isoformat(),
-            "pipeline_version": "1.0.0",
-            "data_sources": list(ingested_healthcare_files.keys()),
-            "files": ingested_healthcare_files,
-            "total_records": sum(len(ingested_healthcare_files) for _ in ingested_healthcare_files),
-            "category": "symptom-data",
-            "description": "Symptom-related healthcare data including ICD-10 codes, common symptoms, and clinical guidelines",
-        }
-
-        metadata_file_path = self.symptom_data_output_directory / "meta.json"
-        with open(metadata_file_path, "w") as metadata_file:
-            json.dump(metadata, metadata_file, indent=2)
-
-        logger.info(f"Created metadata file: {metadata_file_path}")
-
-    def run(self) -> None:
-        """Run the complete ingestion pipeline."""
-        logger.info("Starting symptom data ingestion pipeline...")
-
-        ingested_healthcare_files = {}
+    def ingest(self) -> Dict[str, str]:
+        """Perform the actual data ingestion."""
+        ingested_files = {}
 
         # Ingest different types of symptom data
-        ingested_healthcare_files.update(self.ingest_icd10_symptoms())
-        ingested_healthcare_files.update(self.ingest_common_symptoms())
-        ingested_healthcare_files.update(self.ingest_symptom_guidelines())
+        ingested_files.update(self.ingest_icd10_symptoms())
+        ingested_files.update(self.ingest_common_symptoms())
+        ingested_files.update(self.ingest_symptom_guidelines())
 
-        # Create metadata
-        self.create_metadata(ingested_healthcare_files)
-
-        logger.info("Symptom data ingestion pipeline completed successfully!")
+        return ingested_files
 
 
 def main():
     """Main entry point for the symptom data ingestion pipeline."""
-    symptom_ingestion_pipeline = SymptomDataIngestionPipeline()
-    symptom_ingestion_pipeline.run()
+    pipeline = SymptomDataIngestionPipeline()
+    pipeline.run()
 
 
 if __name__ == "__main__":

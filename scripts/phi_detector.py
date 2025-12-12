@@ -10,7 +10,7 @@ Scans files for critical PHI patterns:
 
 Usage:
     python scripts/phi_detector.py data/symptom-data/raw/*.json
-    python scripts/phi_detector.py api/main.py training/train.py
+    python scripts/phi_detector.py pipelines/*.py
 """
 
 import re

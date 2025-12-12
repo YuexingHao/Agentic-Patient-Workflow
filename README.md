@@ -1,177 +1,292 @@
-# Novitas Model-Ops & Knowledge-Base Repository
+# Novitas Data Processing Pipeline
 
-This repository powers the **intelligence layer** for the Novitas Health Concierge web-application. It owns every phase of the machine-learning lifecycle—from ingestion of heterogeneous healthcare data, through training and evaluation of proprietary language models, to secure retrieval and runtime serving.
+This repository provides a focused data cleaning and processing pipeline for healthcare datasets. It ingests data from various sources, cleans and standardizes the structure, and outputs processed data in standardized formats.
 
-> **Scope**: multi-category datasets (e.g., _medication-info_, _symptom-data_, _provider-directory_, _epidemiology_), multiple model families (small specialised, large general), complete MLOps, security, compliance, and CI/CD.
+> **Scope**: Multi-category dataset processing (e.g., _symptom-data_, _medication-info_, _provider-directory_, _epidemiology_) with configurable cleaning rules, schema validation, and data quality checks.
 
 ---
 
-## 1 Core Concepts
+## Core Concepts
 
 | Term                 | Meaning                                                                                                 |
 | -------------------- | ------------------------------------------------------------------------------------------------------- |
-| **Dataset Category** | Logical topic / domain such as `medication-info`, `symptom-data`, `provider-directory`, `epidemiology`. |
-| **Model Family**     | Codebase that trains one or more models on one or several categories (e.g. `bert-small`, `gpt-light`).  |
-| **Model Variant**    | Concrete checkpoint: `medication-bert-small-v2.3`, `health-gpt-light-v1.1`.                             |
-| **Data Version**     | Frozen snapshot of all inputs that generated a model variant (tracked with DVC/Git-LFS).                |
+| **Dataset Category** | Logical topic / domain such as `symptom-data`, `medication-info`, `provider-directory`, `epidemiology`. |
+| **Data Version**     | Frozen snapshot of all inputs tracked with DVC for reproducibility.                                     |
 
-Everything in the repo—paths, experiment tags, CI jobs—references **category**, **model family**, **variant**, and **data version** for end-to-end traceability.
+Everything in the repo—paths, pipeline stages, configurations—references **category** and **data version** for end-to-end traceability.
 
 ---
 
-## 2 Repository Layout (top-level)
+## Repository Layout
 
 ```
-├── data/                     # raw & interim data (DVC-tracked; one subdir per category)
-│   ├── medication-info/      # example category
-│   ├── symptom-data/         # example category
-│   ├── provider-directory/   # example category
-│   └── epidemiology/         # example category
+novitas-data/
+├── config/                    # Dataset configurations
+│   ├── dataset_configs.yaml  # Configuration for each dataset category
+│   └── config_loader.py      # Configuration loader utility
 │
-├── datasets/                 # processed, ready-to-train splits
-│   └── <category>/v<hash>/   # train.arrow  val.arrow  test.arrow  + README
+├── pipelines/                 # Data processing pipelines
+│   ├── base_ingestion.py     # Base class for data ingestion
+│   ├── ingest_<category>.py  # Category-specific ingestion
+│   ├── clean_<category>.py   # Data cleaning pipeline
+│   └── standardize_<category>.py  # Data standardization pipeline
 │
-├── models/
-│   ├── medication-info/      # specialised small models
-│   │   └── bert-small/
-│   ├── symptom-data/
-│   │   └── bert-small/
-│   └── general-health/       # large / general models
-│       └── gpt-light/
+├── data/                      # Processed data (DVC-tracked)
+│   └── <category>/
+│       ├── raw/              # Raw ingested data
+│       ├── cleaned/          # Cleaned data
+│       └── standardized/     # Standardized data
 │
-├── experiments/              # Hydra configs + results YAML / MLflow links
-├── pipelines/                # ingestion → cleaning → embedding → split stages
-│   ├── ingest_<category>.py
-│   ├── chunk_clean_<category>.py
-│   └── embed_<category>.py
+├── scripts/                   # Utility scripts
+│   └── phi_detector.py       # PHI detection utility
 │
-├── training/                 # generic training harness
-│   ├── train.py
-│   └── modules/              # custom layers / adapters
-│
-├── evaluation/               # metrics & safety checks
-│   ├── eval.py
-│   └── metrics/
-│
-├── registry/                 # thin MLflow wrapper for promotion
-├── api/                      # FastAPI retrieval & inference service
-│   ├── main.py
-│   └── routers/
-│
-├── infra/                    # Terraform / Pulumi / Helm charts
-├── docker/                   # container images (CUDA, API)
-├── tests/                    # pytest units & integration
-├── .github/workflows/        # CI / CD pipelines
-│   ├── ci.yml
-│   └── nightly_train.yml
-│
-├── dvc.yaml                  # single DAG orchestrating all categories & stages
-├── Makefile                  # developer shortcuts
-├── scripts/                  # CLI wrappers
-├── .env.example              # sample secrets
-└── .pre-commit-config.yaml
+├── tests/                     # pytest unit & integration tests
+├── docs/                      # Documentation
+├── dvc.yaml                   # DVC pipeline orchestration
+├── Makefile                   # Developer shortcuts
+├── requirements/              # Python dependencies
+└── .env.example              # Environment configuration template
 ```
 
 ---
 
-## 3 Data & Pipeline Stages (DVC)
+## Pipeline Stages
 
 | Stage                        | Description                                                                                  | Output                                |
 | ---------------------------- | -------------------------------------------------------------------------------------------- | ------------------------------------- |
-| **ingest\_<category>**       | Pull raw PDFs/CSVs/APIs, save under `data/<cat>/raw/`; write provenance metadata.            | Raw data + `meta.json`                |
-| **chunk*clean*<category>**   | Token-aware chunking, text cleaning, optional PHI redaction.                                 | Clean chunks in `data/<cat>/interim/` |
-| **embed\_<category>**        | Generate vector embeddings (backend selectable per cat); push to vector store with metadata. | Vectors in Postgres-pgvector / Qdrant |
-| **split\_<category>**        | Deterministic hash split into train/val/test; unit-tests ensure no leakage.                  | Arrow/Parquet files in `datasets/`    |
-| **train\_<model_family>**    | Hydra-driven fine-tuning (PyTorch/Transformers).                                             | Checkpoint, metrics.json              |
-| **evaluate\_<model_family>** | Task metrics (EM/F1/Rouge) + safety/bias/PHI checks.                                         | eval_metrics.json                     |
-| **register\_<model_family>** | On pass, push to MLflow Registry, tag staging/prod; trigger inference-API build.             | Registry entry, Docker image          |
+| **ingest\_<category>**       | Load data from various sources (CSV, JSON, Parquet, Excel, PDF, API), save under `data/<cat>/raw/`; write provenance metadata. | Raw data + `meta.json`                |
+| **clean\_<category>**        | Clean and normalize data: text normalization, duplicate removal, missing value handling, optional PHI detection. | Cleaned data in `data/<cat>/cleaned/` |
+| **standardize\_<category>**  | Apply schema validation, field mapping, and data quality checks. Output in standardized format (JSONL, Parquet, CSV). | Standardized data in `data/<cat>/standardized/` |
 
 ---
 
-## 4 Retrieval & Inference API
+## Features
 
-- **Hybrid Search**: BM25 keyword + vector similarity.
-- **Dynamic Routing**: Auto-detect query category → choose dataset & model.
-- **Endpoints**
-  - `GET /query?category=auto` → context chunks + citations
-  - `POST /chat` (stream) → full answer using selected model
-- **Auth**: Valid Auth0 JWT required; role determines category access.
+### Data Ingestion
+- **Multiple Format Support**: CSV, JSON, Parquet, Excel, PDF, API endpoints
+- **Base Ingestion Class**: Reusable base class for common functionality
+- **Metadata Tracking**: Automatic metadata generation for ingested data
 
----
+### Data Cleaning
+- **Text Normalization**: Whitespace normalization, control character removal
+- **Duplicate Detection**: Automatic duplicate record removal
+- **Missing Value Handling**: Configurable strategies for missing data
+- **PHI Detection**: Optional PHI pattern detection for healthcare data
 
-## 5 Security, Compliance & Safety
+### Data Standardization
+- **Schema Validation**: Validate data against defined schemas
+- **Field Mapping**: Transform field names to standardized format
+- **Data Quality Checks**: Comprehensive quality reporting
+- **Multiple Output Formats**: JSONL, Parquet, CSV
 
-- PHI encrypted at rest (S3 SSE-KMS, Postgres TDE, Qdrant TLS/AES).
-- De-identification utilities (Microsoft Presidio regex + ML)
-- Pre-commit hooks: `detect-secrets`, `lint-phi`.
-- Evaluation stage runs toxicity, bias, hallucination, HIPAA checks—pipeline fails on violations.
-- Audit logs: Postgres table + MLflow events. Artifacts retained 7 years.
-- GitHub Actions use OIDC to assume least-privilege cloud roles; no plain secrets in repo.
-
----
-
-## 6 Continuous Integration / Delivery
-
-### `ci.yml`
-
-1. `pre-commit run --all-files`
-2. `pytest -m unit`
-3. Restore light DVC cache → `dvc repro --targets split_symptom-data --pull` (fast smoke)
-
-### `nightly_train.yml`
-
-- Matrix over `category` × `model_family`.
-- GPU runner reproduces `train_*` & downstream stages.
-- On success: model → MLflow, image build, deploy to **staging**.
-- Manual promotion to **production** via GitHub Release or chat-ops `/promote`.
+### Configuration Management
+- **YAML-based Configuration**: Easy-to-edit configuration files
+- **Per-Dataset Configuration**: Category-specific settings
+- **Configurable Rules**: Customizable cleaning and standardization rules
 
 ---
 
-## 7 Developer Quick Start
+## Quick Start
+
+### Prerequisites
+
+- Python 3.11+
+- DVC (for data versioning)
+- Git
+
+### Installation
 
 ```bash
-# Clone and set up
-brew install dvc pre-commit
-pip install -r requirements.txt
-pre-commit install
+# Clone the repository
+git clone <repository-url>
+cd novitas-data
 
-# Bring up local services
-make dev-up              # pgvector, qdrant, mlflow
+# Install dependencies
+pip install -r requirements/all.txt
 
-# Ingest and process one category (example)
+# Initialize DVC (if not already initialized)
+dvc init
+```
+
+### Basic Usage
+
+```bash
+# Ingest data for a category
 make ingest cat=symptom-data
-make repro stage=split_symptom-data
 
-# Train & Evaluate
-python training/train.py experiment=bert-small lr=3e-5
-python evaluation/eval.py ckpt=.../checkpoint.pt
+# Clean ingested data
+make clean cat=symptom-data
 
-# Serve locally
-make api                  # http://localhost:8000
+# Standardize cleaned data
+make standardize cat=symptom-data
+
+# Run full pipeline (ingest → clean → standardize)
+make pipeline cat=symptom-data
+
+# Or use DVC directly
+dvc repro standardize_symptom-data
+```
+
+### Configuration
+
+1. Copy `.env.example` to `.env` and configure:
+   ```bash
+   cp .env.example .env
+   # Edit .env with your settings
+   ```
+
+2. Configure dataset processing in `config/dataset_configs.yaml`:
+   ```yaml
+   datasets:
+     symptom-data:
+       cleaning:
+         rules:
+           remove_duplicates: true
+           enable_phi_detection: false
+       standardization:
+         schema:
+           symptom_name:
+             type: str
+             required: true
+       output:
+         format: jsonl
+   ```
+
+---
+
+## Available Commands
+
+```bash
+# Installation
+make install          # Install all dependencies
+make install-core    # Install core dependencies only
+make install-data    # Install data processing dependencies
+make install-dev     # Install development tools
+
+# Data Pipeline
+make ingest cat=<category>      # Ingest data for a category
+make clean cat=<category>        # Clean data for a category
+make standardize cat=<category>  # Standardize data for a category
+make pipeline cat=<category>     # Run full pipeline
+
+# DVC Operations
+make repro stage=<stage>  # Run specific DVC stage
+dvc pull                 # Pull data from remote
+dvc push                 # Push data to remote
+dvc status               # Check pipeline status
+
+# Development
+make test                # Run tests
+make lint                # Run linting
+make format              # Format code
+make clean-cache         # Clean cache and temporary files
 ```
 
 ---
 
-## 8 Decisions & Defaults
+## Data Versioning with DVC
 
-- **Vector store**: dev = Postgres-pgvector; prod = Qdrant.
-- **Experiment tracking & registry**: MLflow.
-- **Data versioning**: DVC + Git-LFS, remote on S3 (configurable).
-- **Containers**: CUDA 11.8 base, Alpine slim for API.
-- **Orchestration**: Kubernetes manifests provided; ECS task definition optional.
+This project uses DVC (Data Version Control) for tracking data versions and pipeline reproducibility.
 
-Override any of these defaults in `infra/` or `scripts/config.py`.
+### Basic DVC Commands
+
+```bash
+# Check pipeline status
+dvc status
+
+# Reproduce a specific stage
+dvc repro ingest_symptom-data
+
+# Pull data from remote storage
+dvc pull
+
+# Push data to remote storage
+dvc push
+```
+
+For more information, see [docs/DVC_EXPLANATION.md](docs/DVC_EXPLANATION.md).
 
 ---
 
-## 9 Roadmap
+## Documentation
 
-- [ ] Scaffold directory structure & placeholder scripts.
-- [ ] Add `docker-compose.yml` for dev services.
-- [ ] Implement sample ingestion + embed pipeline.
-- [ ] Provide toy dataset & baseline model for CI smoke.
-- [ ] Harden security hooks (PHI lint, OIDC roles).
-- [ ] Write full documentation in `docs/` with UML & sequence diagrams.
+- [Data Ingestion Tutorial](docs/DATA_INGESTION_TUTORIAL.md) - Guide to ingesting data from various sources
+- [DVC Explanation](docs/DVC_EXPLANATION.md) - Understanding data versioning with DVC
+- [Data Cleaning Guide](docs/DATA_CLEANING_GUIDE.md) - Data cleaning pipeline documentation
+- [Data Standardization Guide](docs/DATA_STANDARDIZATION_GUIDE.md) - Schema validation and standardization
+
+---
+
+## Project Structure
+
+### Configuration
+
+- `config/dataset_configs.yaml` - Dataset-specific configurations
+- `config/config_loader.py` - Configuration loader utility
+
+### Pipelines
+
+- `pipelines/base_ingestion.py` - Base ingestion class
+- `pipelines/ingest_<category>.py` - Category-specific ingestion
+- `pipelines/clean_<category>.py` - Data cleaning
+- `pipelines/standardize_<category>.py` - Data standardization
+
+### Data
+
+- `data/<category>/raw/` - Raw ingested data
+- `data/<category>/cleaned/` - Cleaned data
+- `data/<category>/standardized/` - Standardized output data
+
+---
+
+## Security & Compliance
+
+- **PHI Detection**: Optional PHI pattern detection using `scripts/phi_detector.py`
+- **Data Validation**: Schema validation ensures data quality
+- **Audit Logging**: Metadata tracking for data provenance
+
+---
+
+## Development
+
+### Running Tests
+
+```bash
+make test
+```
+
+### Code Quality
+
+```bash
+make lint    # Run linting
+make format  # Format code
+```
+
+### Adding a New Dataset Category
+
+1. Create ingestion pipeline: `pipelines/ingest_<category>.py`
+2. Create cleaning pipeline: `pipelines/clean_<category>.py`
+3. Create standardization pipeline: `pipelines/standardize_<category>.py`
+4. Add configuration to `config/dataset_configs.yaml`
+5. Add DVC stages to `dvc.yaml`
+
+---
+
+## Requirements
+
+- **Core**: python-dotenv, pyyaml, click, rich, tqdm
+- **Data Processing**: pandas, numpy, pyarrow
+- **File Formats**: openpyxl, pdfplumber, requests
+- **Validation**: jsonschema, pydantic
+- **Data Versioning**: dvc (dvc-s3 optional for S3 remote)
+
+See `requirements/` directory for detailed dependency lists.
+
+---
+
+## License
+
+[Add your license information here]
 
 ---
 

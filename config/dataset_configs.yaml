@@ -1,0 +1,69 @@
+# Dataset configuration for data processing pipelines
+# Each dataset category has its own configuration for ingestion, cleaning, and standardization
+
+datasets:
+  symptom-data:
+    description: "Symptom-related healthcare data including ICD-10 codes, common symptoms, and clinical guidelines"
+    
+    source:
+      type: json
+      path: data/symptom-data/raw
+      files:
+        - icd10_symptoms.json
+        - common_symptoms.json
+        - symptom_guidelines.json
+    
+    cleaning:
+      enabled: true
+      rules:
+        normalize_whitespace: true
+        remove_control_chars: true
+        handle_missing_values: "none"  # Options: "none", "empty_string", "remove"
+        remove_duplicates: true
+        enable_phi_detection: false  # Set to true to enable PHI detection
+    
+    standardization:
+      enabled: true
+      schema:
+        symptom_name:
+          type: str
+          required: true
+          min_length: 1
+        description:
+          type: str
+          required: false
+        source_file:
+          type: str
+          required: true
+      field_mapping:
+        symptom: symptom_name
+        description: description
+        common_causes: causes
+        severity_levels: severity
+    
+    output:
+      format: jsonl  # Options: jsonl, parquet, csv
+      path: data/symptom-data/standardized
+      filename: standardized_data
+
+  # Example configuration for additional dataset categories
+  # medication-info:
+  #   description: "Medication information and drug databases"
+  #   source:
+  #     type: csv
+  #     path: data/medication-info/raw
+  #   cleaning:
+  #     enabled: true
+  #     rules:
+  #       normalize_whitespace: true
+  #       remove_duplicates: true
+  #   standardization:
+  #     enabled: true
+  #     schema:
+  #       medication_name:
+  #         type: str
+  #         required: true
+  #   output:
+  #     format: parquet
+  #     path: data/medication-info/standardized
+

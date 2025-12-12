@@ -1,1 +1,1 @@
-"""Pipeline modules for data ingestion, processing, and model training."""
+"""Pipeline modules for data ingestion, cleaning, and standardization."""

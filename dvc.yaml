@@ -3,34 +3,26 @@ stages:
     cmd: python pipelines/ingest_symptom_data.py
     deps:
       - pipelines/ingest_symptom_data.py
-      - data/symptom-data/raw
+      - pipelines/base_ingestion.py
     outs:
       - data/symptom-data/raw:
           persist: true
       - data/symptom-data/meta.json:
           persist: true
-  chunk_clean_symptom-data:
-    cmd: python pipelines/chunk_clean_symptom_data.py
+  clean_symptom-data:
+    cmd: python pipelines/clean_symptom_data.py
     deps:
-      - pipelines/chunk_clean_symptom_data.py
+      - pipelines/clean_symptom_data.py
       - data/symptom-data/raw
       - data/symptom-data/meta.json
     outs:
-      - data/symptom-data/interim:
+      - data/symptom-data/cleaned:
           persist: true
-  embed_symptom-data:
-    cmd: python pipelines/embed_symptom_data.py
+  standardize_symptom-data:
+    cmd: python pipelines/standardize_symptom_data.py
     deps:
-      - pipelines/embed_symptom_data.py
-      - data/symptom-data/interim
+      - pipelines/standardize_symptom_data.py
+      - data/symptom-data/cleaned
     outs:
-      - vector_store/symptom-data:
-          persist: true
-  split_symptom-data:
-    cmd: python pipelines/split_symptom_data.py
-    deps:
-      - pipelines/split_symptom_data.py
-      - data/symptom-data/interim
-    outs:
-      - datasets/symptom-data:
+      - data/symptom-data/standardized:
           persist: true

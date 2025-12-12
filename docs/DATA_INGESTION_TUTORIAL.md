@@ -1,257 +1,307 @@
-# Tutorial: Adding Data to Your Novitas Model-Ops Repository
+# Data Ingestion Tutorial
 
-## **Step 1: Understand the Data Architecture**
+This tutorial explains how to ingest data from various sources into the Novitas data processing pipeline.
 
-Your repository is designed to handle **multiple healthcare data categories**:
+## Overview
 
-- **medication-info** - Drug information, dosages, interactions
+The ingestion pipeline loads data from multiple sources and formats, saves it to the raw data directory, and creates metadata for tracking. The pipeline supports CSV, JSON, Parquet, Excel, PDF files, and API endpoints.
+
+## Pipeline Flow
+
+```
+Data Source → Ingestion Pipeline → Raw Data (data/<category>/raw/) + Metadata
+```
+
+## Supported Data Sources
+
+### File Formats
+- **CSV**: Comma-separated values
+- **JSON**: JavaScript Object Notation
+- **Parquet**: Columnar storage format
+- **Excel**: .xlsx files
+- **PDF**: Text extraction from PDF documents
+
+### API Endpoints
+- REST APIs returning JSON
+- Requires `requests` library
+
+## Step 1: Understand the Data Architecture
+
+The repository handles **multiple healthcare data categories**:
+
 - **symptom-data** - Patient symptoms, ICD codes, clinical guidelines
-- **provider-directory** - Doctor/hospital information, specialties, ratings
-- **epidemiology** - Public health data, disease patterns, statistics
+- **medication-info** - Drug information, dosages, interactions
+- **provider-directory** - Doctor/hospital information, specialties
+- **epidemiology** - Public health data, disease patterns
 
-Each category follows the same pipeline: **Ingest → Clean → Embed → Split → Train**
+Each category follows the same pipeline: **Ingest → Clean → Standardize**
 
-## **Step 2: Choose Your Data Sources**
+## Step 2: Choose Your Data Sources
 
-### **Free/Public Sources:**
+### Free/Public Sources
 
 - **Medication Data**: FDA drug database, RxNorm, DrugBank
 - **Symptom Data**: ICD-10 codes, PubMed abstracts, clinical guidelines
 - **Provider Data**: CMS provider data, NPI registry
 - **Epidemiology**: CDC data, WHO statistics, public health reports
 
-### **Proprietary Sources:**
+### Proprietary Sources
 
 - **Medical Literature**: UpToDate, ClinicalKey, medical journals
 - **EHR Data**: De-identified patient records (requires HIPAA compliance)
 - **Insurance Claims**: Anonymized claims data
 - **Clinical Trials**: Trial results and protocols
 
-## **Step 3: Create Your First Data Pipeline**
+## Step 3: Create Your First Data Pipeline
 
-### **A. Choose a Category**
+### A. Choose a Category
 
-Start with one category. Let's say **medication-info**.
+Start with one category. For this example, we'll use **symptom-data** (already implemented).
 
-### **B. Create the Ingestion Script**
+### B. Create the Ingestion Script
 
-You'll need to create `pipelines/ingest_medication_info.py` (similar to the symptom-data example I created).
+Create `pipelines/ingest_<category>.py` that extends `BaseIngestionPipeline`:
 
-### **C. Define Your Data Schema**
+```python
+from pipelines.base_ingestion import BaseIngestionPipeline
+from typing import Dict
 
-Decide what fields you need:
+class YourCategoryIngestionPipeline(BaseIngestionPipeline):
+    """Pipeline for ingesting your category data."""
+    
+    def __init__(self, output_directory: str = "data"):
+        super().__init__(category="your-category", output_directory=output_directory)
+    
+    def ingest(self) -> Dict[str, str]:
+        """Perform the actual data ingestion."""
+        ingested_files = {}
+        
+        # Example: Load from CSV
+        df = self.load_csv("path/to/data.csv")
+        file_path = self.save_data(df, "data.csv", format="csv")
+        ingested_files["csv_source"] = str(file_path)
+        
+        # Example: Load from JSON
+        data = self.load_json("path/to/data.json")
+        file_path = self.save_data(data, "data.json", format="json")
+        ingested_files["json_source"] = str(file_path)
+        
+        # Example: Load from API
+        api_data = self.load_from_api("https://api.example.com/data")
+        file_path = self.save_data(api_data, "api_data.json", format="json")
+        ingested_files["api_source"] = str(file_path)
+        
+        return ingested_files
+```
+
+### C. Define Your Data Schema
+
+Decide what fields you need. This will be used in the standardization stage:
 
 ```json
 {
-  "drug_name": "string",
-  "generic_name": "string",
-  "dosage_forms": ["tablet", "liquid"],
-  "indications": ["text"],
-  "contraindications": ["text"],
-  "side_effects": ["text"],
-  "drug_interactions": ["text"],
-  "source": "string",
-  "last_updated": "date"
+  "field_name": "string",
+  "description": "text",
+  "category": "string"
 }
 ```
 
-## **Step 4: Implement the Ingestion Pipeline**
+### D. Add Configuration
 
-### **A. Data Source Integration**
+Add your category to `config/dataset_configs.yaml`:
+
+```yaml
+datasets:
+  your-category:
+    description: "Description of your dataset"
+    source:
+      type: csv  # or json, parquet, excel, pdf, api
+      path: data/your-category/raw
+    cleaning:
+      enabled: true
+      rules:
+        remove_duplicates: true
+    standardization:
+      enabled: true
+      schema:
+        field_name:
+          type: str
+          required: true
+    output:
+      format: jsonl
+      path: data/your-category/standardized
+```
+
+### E. Add DVC Stage
+
+Add ingestion stage to `dvc.yaml`:
+
+```yaml
+stages:
+  ingest_your-category:
+    cmd: python pipelines/ingest_your_category.py
+    deps:
+      - pipelines/ingest_your_category.py
+      - pipelines/base_ingestion.py
+    outs:
+      - data/your-category/raw:
+          persist: true
+      - data/your-category/meta.json:
+          persist: true
+```
+
+## Step 4: Running the Ingestion Pipeline
+
+### Using Make
+
+```bash
+make ingest cat=your-category
+```
+
+### Using DVC
+
+```bash
+dvc repro ingest_your-category
+```
+
+### Using Python
 
 ```python
-# Example: FDA API integration
-import requests
+from pipelines.ingest_your_category import YourCategoryIngestionPipeline
 
-def fetch_fda_drug_data():
-    url = "https://api.fda.gov/drug/label.json"
-    response = requests.get(url, params={"limit": 100})
-    return response.json()
+pipeline = YourCategoryIngestionPipeline()
+pipeline.run()
 ```
 
-### **B. Data Processing**
+## Step 5: Verify Ingestion
+
+Check the output:
+
+```bash
+# List ingested files
+ls -la data/your-category/raw/
+
+# Check metadata
+cat data/your-category/meta.json
+```
+
+The metadata file contains:
+- Ingestion date
+- Pipeline version
+- Data sources
+- File paths
+- Description
+
+## BaseIngestionPipeline Methods
+
+The base class provides methods for loading different data formats:
+
+### Loading Data
 
 ```python
-def process_drug_data(raw_data):
-    processed = []
-    for drug in raw_data['results']:
-        processed.append({
-            "drug_name": drug.get("openfda", {}).get("brand_name", [""])[0],
-            "generic_name": drug.get("openfda", {}).get("generic_name", [""])[0],
-            "indications": drug.get("indications_and_usage", [""]),
-            # ... other fields
-        })
-    return processed
+# CSV
+df = self.load_csv("data.csv")
+
+# JSON
+data = self.load_json("data.json")
+
+# Parquet
+df = self.load_parquet("data.parquet")
+
+# Excel
+df = self.load_excel("data.xlsx", sheet_name="Sheet1")
+
+# PDF (text extraction)
+text = self.load_pdf("document.pdf")
+
+# API
+data = self.load_from_api("https://api.example.com/data", headers={"Authorization": "Bearer token"})
 ```
 
-### **C. Save to Repository Structure**
+### Saving Data
 
 ```python
-# Save to data/medication-info/raw/
-# Create metadata.json with provenance info
+# Save as JSON
+file_path = self.save_data(data, "output.json", format="json")
+
+# Save as CSV (requires DataFrame)
+file_path = self.save_data(df, "output.csv", format="csv")
+
+# Save as Parquet (requires DataFrame)
+file_path = self.save_data(df, "output.parquet", format="parquet")
+
+# Save as text
+file_path = self.save_data(text, "output.txt", format="txt")
 ```
 
-## **Step 5: Run Your Pipeline**
+## Example: Ingesting from Multiple Sources
 
-```bash
-# 1. Start infrastructure
-make dev-up
-
-# 2. Run your ingestion
-make ingest cat=medication-info
-
-# 3. Check the data
-ls data/medication-info/raw/
-cat data/medication-info/meta.json
+```python
+def ingest(self) -> Dict[str, str]:
+    """Ingest from multiple sources."""
+    ingested_files = {}
+    
+    # 1. Load from CSV file
+    df = self.load_csv("external_data/medications.csv")
+    ingested_files["csv"] = str(self.save_data(df, "medications.csv", format="csv"))
+    
+    # 2. Load from JSON API
+    api_data = self.load_from_api(
+        "https://api.fda.gov/drug/label.json",
+        headers={"Accept": "application/json"}
+    )
+    ingested_files["api"] = str(self.save_data(api_data, "fda_labels.json", format="json"))
+    
+    # 3. Load from Excel
+    df = self.load_excel("external_data/clinical_trials.xlsx", sheet_name="Trials")
+    ingested_files["excel"] = str(self.save_data(df, "trials.csv", format="csv"))
+    
+    # 4. Extract text from PDF
+    text = self.load_pdf("external_data/guidelines.pdf")
+    ingested_files["pdf"] = str(self.save_data(text, "guidelines.txt", format="txt"))
+    
+    return ingested_files
 ```
 
-## **Step 6: Process and Clean the Data**
+## Best Practices
 
-### **A. Create Cleaning Pipeline**
+1. **Organize by Category**: Keep data organized by category in separate directories
+2. **Track Sources**: Always include source information in metadata
+3. **Handle Errors**: Implement error handling for API calls and file operations
+4. **Validate Data**: Check data quality during ingestion when possible
+5. **Version Control**: Use DVC to track data versions
+6. **Document Sources**: Document where data comes from and any licenses/restrictions
 
-Create `pipelines/chunk_clean_medication_info.py`:
+## Troubleshooting
 
-- Remove duplicates
-- Standardize text formatting
-- Extract key information
-- Handle missing data
+### Issue: File not found
+- Check file paths are correct
+- Verify files exist before loading
+- Use absolute paths if relative paths fail
 
-### **B. Run Cleaning**
+### Issue: API request fails
+- Check API endpoint URL
+- Verify authentication headers
+- Handle rate limiting
+- Check network connectivity
 
-```bash
-dvc repro chunk_clean_medication-info
-```
+### Issue: PDF extraction fails
+- Ensure `pdfplumber` is installed: `pip install pdfplumber`
+- Check PDF is not encrypted
+- Verify PDF contains extractable text
 
-## **Step 7: Generate Embeddings**
+### Issue: Excel loading fails
+- Ensure `openpyxl` is installed: `pip install openpyxl`
+- Check sheet name exists
+- Verify file format is .xlsx
 
-### **A. Create Embedding Pipeline**
+## Next Steps
 
-Create `pipelines/embed_medication_info.py`:
+After ingestion:
+1. **Clean the data**: See [Data Cleaning Guide](DATA_CLEANING_GUIDE.md)
+2. **Standardize the data**: See [Data Standardization Guide](DATA_STANDARDIZATION_GUIDE.md)
+3. **Review metadata**: Check `meta.json` for ingestion details
 
-- Convert text to vector embeddings
-- Store in vector database (pgvector/Qdrant)
-- Add metadata for retrieval
+## Configuration Reference
 
-### **B. Run Embedding**
-
-```bash
-dvc repro embed_medication-info
-```
-
-## **Step 8: Create Training Datasets**
-
-### **A. Create Split Pipeline**
-
-Create `pipelines/split_medication_info.py`:
-
-- Split data into train/validation/test
-- Ensure no data leakage
-- Create Arrow/Parquet files
-
-### **B. Run Split**
-
-```bash
-dvc repro split_medication-info
-```
-
-## **Step 9: Test Your Data Pipeline**
-
-```bash
-# Run the full pipeline
-dvc repro --targets split_medication-info
-
-# Check results
-ls datasets/medication-info/
-ls vector_store/medication-info/
-```
-
-## **Step 10: Add More Categories**
-
-Repeat the process for other categories:
-
-- **symptom-data** (I already created a sample)
-- **provider-directory**
-- **epidemiology**
-
-## **Step 11: Train Your First Model**
-
-```bash
-# Train on your data
-python training/train.py experiment=bert-small
-
-# Check results in MLflow
-# Open http://localhost:5000
-```
-
-## **Step 12: Test the API**
-
-```bash
-# Start the API
-make api
-
-# Test a query
-curl "http://localhost:8000/api/v1/query?q=What are the side effects of aspirin?"
-```
-
-## **Key Tips:**
-
-1. **Start Small**: Begin with one category and a small dataset
-2. **Validate Data**: Always check data quality and completeness
-3. **Document Sources**: Keep track of where data comes from
-4. **Version Control**: Use DVC to track data versions
-5. **Test Incrementally**: Test each pipeline stage before moving to the next
-
-## **Common Data Sources to Start With:**
-
-- **FDA Drug Database**: https://open.fda.gov/apis/
-- **ICD-10 Codes**: WHO classification system
-- **PubMed**: Medical literature abstracts
-- **CMS Provider Data**: Medicare provider information
-- **CDC Data**: Public health statistics
-
-## **Data Quality Checklist:**
-
-- [ ] Data is properly formatted and structured
-- [ ] No duplicate records
-- [ ] Missing values are handled appropriately
-- [ ] Text is cleaned and normalized
-- [ ] Metadata includes source and timestamp
-- [ ] Data is validated against schema
-- [ ] PHI/PII is properly handled
-- [ ] Data versioning is tracked
-
-## **Troubleshooting Common Issues:**
-
-### **DVC Issues:**
-
-```bash
-# If DVC cache is corrupted
-dvc gc --force
-
-# If remote is not configured
-dvc remote add -d myremote s3://your-bucket
-```
-
-### **Docker Issues:**
-
-```bash
-# If services won't start
-docker-compose down
-docker system prune -f
-docker-compose up -d
-```
-
-### **Data Pipeline Issues:**
-
-```bash
-# Check DVC pipeline status
-dvc status
-
-# Reproduce specific stage
-dvc repro --targets ingest_medication-info
-
-# Check logs
-dvc repro --targets ingest_medication-info --verbose
-```
-
-This gives you a complete workflow from raw data to trained models!
+See `config/dataset_configs.yaml` for configuration options and examples.
