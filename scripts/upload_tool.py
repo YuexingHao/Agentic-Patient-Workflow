@@ -24,27 +24,30 @@ from utils.s3_storage import S3Storage
 class UploadIngestionPipeline(BaseIngestionPipeline):
     """
     Concrete implementation for upload processing.
-    
+
     Note: The ingest() method is intentionally a stub and not used.
     Upload processing uses process_uploaded_files() instead, which is
     called from the UploadTool.process_upload() method.
     """
-    
+
     def ingest(self) -> Dict[str, str]:
         """
         Stub implementation - not used for uploads.
-        
+
         This method is required by BaseIngestionPipeline but is never called
         during upload processing. The upload flow uses process_uploaded_files()
         instead, which handles uploaded files directly.
         """
         return {}
 
+
 # Load environment variables
 load_dotenv()
 
 # Configure logging
-logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s")
+logging.basicConfig(
+    level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s"
+)
 logger = logging.getLogger(__name__)
 
 
@@ -75,7 +78,10 @@ class UploadValidator:
         file_size_mb = file_path.stat().st_size / (1024 * 1024)
 
         if file_size_mb > max_size_mb:
-            return False, f"File size {file_size_mb:.2f}MB exceeds maximum {max_size_mb}MB"
+            return (
+                False,
+                f"File size {file_size_mb:.2f}MB exceeds maximum {max_size_mb}MB",
+            )
 
         return True, None
 
@@ -86,11 +92,16 @@ class UploadValidator:
         Returns:
             (is_valid, error_message)
         """
-        allowed_formats = self.upload_config.get("allowed_formats", ["csv", "json", "jsonl", "txt", "pdf"])
+        allowed_formats = self.upload_config.get(
+            "allowed_formats", ["csv", "json", "jsonl", "txt", "pdf"]
+        )
         file_extension = file_path.suffix.lstrip(".").lower()
 
         if file_extension not in allowed_formats:
-            return False, f"File format '{file_extension}' not allowed. Allowed: {', '.join(allowed_formats)}"
+            return (
+                False,
+                f"File format '{file_extension}' not allowed. Allowed: {', '.join(allowed_formats)}",
+            )
 
         return True, None
 
@@ -125,7 +136,9 @@ class UploadValidator:
                 import pandas as pd
 
                 df = pd.read_csv(file_path, nrows=1)
-                missing = [field for field in required_fields if field not in df.columns]
+                missing = [
+                    field for field in required_fields if field not in df.columns
+                ]
                 if missing:
                     return False, f"Missing required fields: {', '.join(missing)}"
         except Exception as e:
@@ -164,7 +177,9 @@ class UploadTool:
         self.config_loader = ConfigLoader()
         self.validator = UploadValidator(category, self.config_loader)
         self.classifier = DataClassifier(category, self.config_loader)
-        self.pipeline = UploadIngestionPipeline(category, output_directory, self.config_loader)
+        self.pipeline = UploadIngestionPipeline(
+            category, output_directory, self.config_loader
+        )
         self.s3_storage = S3Storage()
 
     def upload_file(
@@ -204,13 +219,19 @@ class UploadTool:
             raise ValueError(f"Validation failed: {error}")
 
         # Classify file if auto_classify is enabled
-        auto_classify = self.config_loader.get_dataset_config(self.category).get("classification", {}).get("auto_classify", True)
+        auto_classify = (
+            self.config_loader.get_dataset_config(self.category)
+            .get("classification", {})
+            .get("auto_classify", True)
+        )
         if auto_classify and classification is None:
             file_classification = self.classifier.classify_file(file_path)
             classification = file_classification
 
         # Upload file to S3 raw bucket
-        s3_key = self.s3_storage.upload_file(file_path, self.category, "raw", file_path.name)
+        s3_key = self.s3_storage.upload_file(
+            file_path, self.category, "raw", file_path.name
+        )
         logger.info(f"Uploaded file to S3: s3://{self.s3_storage.raw_bucket}/{s3_key}")
 
         # Create metadata entry
@@ -301,26 +322,47 @@ class UploadTool:
                     break
 
             # Process uploaded files through pipeline
-            self.pipeline.process_uploaded_files(ingested_files, classification=classification)
+            self.pipeline.process_uploaded_files(
+                ingested_files, classification=classification
+            )
 
             logger.info(f"Successfully uploaded {len(ingested_files)} file(s)")
-            logger.info("Run classification pipeline: make classify cat={}".format(self.category))
+            logger.info(
+                "Run classification pipeline: make classify cat={}".format(
+                    self.category
+                )
+            )
 
 
 @click.command()
 @click.option("--category", "-c", required=True, help="Dataset category name")
-@click.option("--file", "-f", type=click.Path(exists=True), help="Single file to upload")
-@click.option("--directory", "-d", type=click.Path(exists=True), help="Directory to upload")
+@click.option(
+    "--file", "-f", type=click.Path(exists=True), help="Single file to upload"
+)
+@click.option(
+    "--directory", "-d", type=click.Path(exists=True), help="Directory to upload"
+)
 @click.option("--recursive", "-r", is_flag=True, help="Recurse into subdirectories")
 @click.option("--metadata", "-m", help="JSON metadata string")
-@click.option("--metadata-file", type=click.Path(exists=True), help="Path to JSON metadata file")
+@click.option(
+    "--metadata-file", type=click.Path(exists=True), help="Path to JSON metadata file"
+)
 @click.option("--classification", help="JSON classification override")
 @click.option("--output-dir", default="data", help="Output directory (default: data)")
-def main(category, file, directory, recursive, metadata, metadata_file, classification, output_dir):
+def main(
+    category,
+    file,
+    directory,
+    recursive,
+    metadata,
+    metadata_file,
+    classification,
+    output_dir,
+):
     """Upload medical data files to the pipeline."""
     # Set upload method for tracking
     os.environ["UPLOAD_METHOD"] = "cli_upload"
-    
+
     try:
         tool = UploadTool(category, output_dir)
 
@@ -339,10 +381,16 @@ def main(category, file, directory, recursive, metadata, metadata_file, classifi
 
         # Upload files
         if file:
-            result = tool.upload_file(Path(file), metadata=parsed_metadata, classification=parsed_classification)
+            result = tool.upload_file(
+                Path(file),
+                metadata=parsed_metadata,
+                classification=parsed_classification,
+            )
             results = [result]
         elif directory:
-            results = tool.upload_directory(Path(directory), recursive=recursive, metadata=parsed_metadata)
+            results = tool.upload_directory(
+                Path(directory), recursive=recursive, metadata=parsed_metadata
+            )
         else:
             click.echo("Error: Must specify either --file or --directory")
             return
@@ -350,7 +398,9 @@ def main(category, file, directory, recursive, metadata, metadata_file, classifi
         # Process uploads
         tool.process_upload(results)
 
-        click.echo(f"✅ Successfully uploaded {len([r for r in results if 'error' not in r])} file(s)")
+        click.echo(
+            f"✅ Successfully uploaded {len([r for r in results if 'error' not in r])} file(s)"
+        )
 
     except Exception as e:
         logger.error(f"Upload failed: {e}")
@@ -360,4 +410,3 @@ def main(category, file, directory, recursive, metadata, metadata_file, classifi
 
 if __name__ == "__main__":
     main()
-

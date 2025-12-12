@@ -67,7 +67,9 @@ class ConfigLoader:
 
         if category not in datasets:
             available = ", ".join(datasets.keys())
-            raise ValueError(f"Dataset category '{category}' not found. Available: {available}")
+            raise ValueError(
+                f"Dataset category '{category}' not found. Available: {available}"
+            )
 
         return datasets[category]
 
@@ -168,5 +170,6 @@ if __name__ == "__main__":
     loader = ConfigLoader()
     print("Available datasets:", loader.list_datasets())
     print("\nSymptom data config:")
-    print(yaml.dump(loader.get_dataset_config("symptom-data"), default_flow_style=False))
-
+    print(
+        yaml.dump(loader.get_dataset_config("symptom-data"), default_flow_style=False)
+    )

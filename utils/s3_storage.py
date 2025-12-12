@@ -10,7 +10,7 @@ import json
 import logging
 import os
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Union
+from typing import Dict, List, Optional, Union
 
 import boto3
 from botocore.exceptions import ClientError, NoCredentialsError
@@ -47,7 +47,9 @@ class S3Storage:
         """
         # Get credentials from parameters or environment
         self.aws_access_key_id = aws_access_key_id or os.getenv("AWS_ACCESS_KEY_ID")
-        self.aws_secret_access_key = aws_secret_access_key or os.getenv("AWS_SECRET_ACCESS_KEY")
+        self.aws_secret_access_key = aws_secret_access_key or os.getenv(
+            "AWS_SECRET_ACCESS_KEY"
+        )
         self.aws_region = aws_region or os.getenv("AWS_REGION", "us-east-1")
 
         # Get bucket names from parameters or environment
@@ -90,9 +92,13 @@ class S3Storage:
             except ClientError as e:
                 error_code = e.response.get("Error", {}).get("Code", "")
                 if error_code == "404":
-                    raise ValueError(f"Bucket '{bucket_name}' does not exist. Please create it first.")
+                    raise ValueError(
+                        f"Bucket '{bucket_name}' does not exist. Please create it first."
+                    )
                 elif error_code == "403":
-                    raise ValueError(f"Access denied to bucket '{bucket_name}'. Check your credentials and permissions.")
+                    raise ValueError(
+                        f"Access denied to bucket '{bucket_name}'. Check your credentials and permissions."
+                    )
                 else:
                     raise ValueError(f"Error accessing bucket '{bucket_name}': {e}")
 
@@ -199,7 +205,9 @@ class S3Storage:
             raise ValueError(f"Unsupported data type: {type(data)}")
 
         try:
-            self.s3_client.put_object(Bucket=bucket, Key=s3_key, Body=data_bytes, ContentType=content_type)
+            self.s3_client.put_object(
+                Bucket=bucket, Key=s3_key, Body=data_bytes, ContentType=content_type
+            )
             logger.info(f"Uploaded data to s3://{bucket}/{s3_key}")
             return s3_key
         except ClientError as e:
@@ -440,10 +448,11 @@ class S3Storage:
 
         try:
             url = self.s3_client.generate_presigned_url(
-                "get_object", Params={"Bucket": bucket, "Key": s3_key}, ExpiresIn=expiration
+                "get_object",
+                Params={"Bucket": bucket, "Key": s3_key},
+                ExpiresIn=expiration,
             )
             return url
         except ClientError as e:
             logger.error(f"Failed to generate presigned URL: {e}")
             raise
-

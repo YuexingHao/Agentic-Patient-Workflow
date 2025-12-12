@@ -113,7 +113,9 @@ def clean_json_data(data: Union[Dict, List], source_file: str) -> List[Dict]:
                 cleaned_records.append(cleaned_record)
             else:
                 # Simple list items
-                cleaned_records.append({"value": DataCleaner.clean_text(item), "source_file": source_file})
+                cleaned_records.append(
+                    {"value": DataCleaner.clean_text(item), "source_file": source_file}
+                )
 
     return cleaned_records
 
@@ -143,7 +145,9 @@ def run(
         cleaning_config = dataset_config.get("cleaning", {})
         config_rules = cleaning_config.get("rules", {})
     except ValueError:
-        logger.warning(f"Configuration not found for category '{category}', using defaults")
+        logger.warning(
+            f"Configuration not found for category '{category}', using defaults"
+        )
         config_rules = {}
 
     # Use provided cleaning rules or load from config
@@ -191,22 +195,29 @@ def run(
             # PHI detection (optional)
             if enable_phi_detection:
                 try:
-                    from scripts.phi_detector import PHIDetector
                     import tempfile
 
+                    from scripts.phi_detector import PHIDetector
+
                     # Download file temporarily for PHI detection
-                    with tempfile.NamedTemporaryFile(mode='w', suffix='.json', delete=False) as tmp_file:
+                    with tempfile.NamedTemporaryFile(
+                        mode="w", suffix=".json", delete=False
+                    ) as tmp_file:
                         tmp_path = Path(tmp_file.name)
                         json.dump(data, tmp_file, indent=2)
-                    
+
                     phi_detector = PHIDetector()
                     phi_findings = phi_detector.scan_file(str(tmp_path))
                     tmp_path.unlink()  # Clean up
-                    
+
                     if phi_findings:
-                        logger.warning(f"PHI patterns detected in {json_filename}: {len(phi_findings)} findings. Review recommended.")
+                        logger.warning(
+                            f"PHI patterns detected in {json_filename}: {len(phi_findings)} findings. Review recommended."
+                        )
                 except ImportError:
-                    logger.warning("PHI detector not available. Install required dependencies.")
+                    logger.warning(
+                        "PHI detector not available. Install required dependencies."
+                    )
                 except Exception as e:
                     logger.warning(f"PHI detection failed for {json_filename}: {e}")
 
@@ -228,7 +239,9 @@ def run(
             logger.info(f"Removed {removed_count} duplicate records")
 
     # Write cleaned data to JSONL format and upload to S3
-    jsonl_content = "\n".join(json.dumps(record, ensure_ascii=False) for record in all_cleaned_records)
+    jsonl_content = "\n".join(
+        json.dumps(record, ensure_ascii=False) for record in all_cleaned_records
+    )
     s3_storage.upload_data(jsonl_content, category, "cleaned", "cleaned_data.jsonl")
     logger.info(f"Wrote {len(all_cleaned_records)} cleaned records to S3")
 
@@ -242,14 +255,14 @@ def run(
         "phi_detection_enabled": enable_phi_detection,
     }
     s3_storage.upload_data(summary, category, "metadata", "cleaning_summary.json")
-    logger.info(f"Created cleaning summary in S3")
+    logger.info("Created cleaning summary in S3")
 
 
 if __name__ == "__main__":
     import sys
+
     if len(sys.argv) < 2:
         logger.error("Usage: python pipelines/clean_data.py <category>")
         sys.exit(1)
     category = sys.argv[1]
     run(category=category)
-

@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 import pandas as pd
+
 from config.config_loader import ConfigLoader
 from utils.s3_storage import S3Storage
 
@@ -47,14 +48,28 @@ class SchemaValidator:
 
                 # Type validation
                 if expected_type and not isinstance(value, expected_type):
-                    errors.append(f"Field {field_name} has wrong type. Expected {expected_type.__name__}, got {type(value).__name__}")
+                    errors.append(
+                        f"Field {field_name} has wrong type. Expected {expected_type.__name__}, got {type(value).__name__}"
+                    )
 
                 # Additional constraints
-                if "min_length" in field_spec and isinstance(value, str) and len(value) < field_spec["min_length"]:
-                    errors.append(f"Field {field_name} is too short (min_length: {field_spec['min_length']})")
+                if (
+                    "min_length" in field_spec
+                    and isinstance(value, str)
+                    and len(value) < field_spec["min_length"]
+                ):
+                    errors.append(
+                        f"Field {field_name} is too short (min_length: {field_spec['min_length']})"
+                    )
 
-                if "max_length" in field_spec and isinstance(value, str) and len(value) > field_spec["max_length"]:
-                    errors.append(f"Field {field_name} is too long (max_length: {field_spec['max_length']})")
+                if (
+                    "max_length" in field_spec
+                    and isinstance(value, str)
+                    and len(value) > field_spec["max_length"]
+                ):
+                    errors.append(
+                        f"Field {field_name} is too long (max_length: {field_spec['max_length']})"
+                    )
 
         return len(errors) == 0, errors
 
@@ -86,7 +101,9 @@ class SchemaValidator:
         return mapped_record
 
 
-def standardize_record(record: Dict, schema: Dict, field_mapping: Optional[Dict] = None) -> Optional[Dict]:
+def standardize_record(
+    record: Dict, schema: Dict, field_mapping: Optional[Dict] = None
+) -> Optional[Dict]:
     """
     Standardize a single record.
 
@@ -177,11 +194,11 @@ def run(
     # Load configuration for this category
     try:
         dataset_config = config_loader.get_dataset_config(category)
-        standardization_config = dataset_config.get("standardization", {})
         output_config = dataset_config.get("output", {})
     except ValueError:
-        logger.warning(f"Configuration not found for category '{category}', using defaults")
-        standardization_config = {}
+        logger.warning(
+            f"Configuration not found for category '{category}', using defaults"
+        )
         output_config = {}
 
     # Use provided schema or load from config
@@ -198,9 +215,11 @@ def run(
                             field_spec["type"] = type_map[type_name]
         except (ValueError, KeyError):
             schema = None
-        
+
         if not schema:
-            logger.warning(f"No schema found in config for category '{category}'. Skipping validation.")
+            logger.warning(
+                f"No schema found in config for category '{category}'. Skipping validation."
+            )
 
     # Use provided field_mapping or load from config
     if field_mapping is None:
@@ -221,7 +240,7 @@ def run(
         return
 
     cleaned_data = s3_storage.download_data(category, "cleaned", "cleaned_data.jsonl")
-    
+
     # Parse JSONL content
     all_records = []
     if isinstance(cleaned_data, str):
@@ -243,7 +262,9 @@ def run(
 
     # If no schema provided, skip validation but still process records
     if schema is None:
-        logger.warning(f"No schema provided for category {category}. Skipping validation.")
+        logger.warning(
+            f"No schema provided for category {category}. Skipping validation."
+        )
         standardized_records = all_records
     else:
         # Standardize records
@@ -253,7 +274,11 @@ def run(
             if standardized:
                 standardized_records.append(standardized)
 
-        logger.info(f"Standardized {len(standardized_records)} records (removed {len(all_records) - len(standardized_records)} invalid records)")
+        removed_count = len(all_records) - len(standardized_records)
+        logger.info(
+            f"Standardized {len(standardized_records)} records "
+            f"(removed {removed_count} invalid records)"
+        )
 
     # Run quality checks
     quality_results = run_quality_checks(standardized_records)
@@ -261,30 +286,41 @@ def run(
 
     # Save standardized data to S3
     import tempfile
+
     if output_format == "jsonl":
-        jsonl_content = "\n".join(json.dumps(record, ensure_ascii=False) for record in standardized_records)
-        s3_storage.upload_data(jsonl_content, category, "standardized", "standardized_data.jsonl")
+        jsonl_content = "\n".join(
+            json.dumps(record, ensure_ascii=False) for record in standardized_records
+        )
+        s3_storage.upload_data(
+            jsonl_content, category, "standardized", "standardized_data.jsonl"
+        )
         output_s3_path = f"s3://{s3_storage.processed_bucket}/{category}/standardized/standardized_data.jsonl"
     elif output_format == "parquet":
         df = pd.DataFrame(standardized_records)
-        with tempfile.NamedTemporaryFile(suffix='.parquet', delete=False) as tmp_file:
+        with tempfile.NamedTemporaryFile(suffix=".parquet", delete=False) as tmp_file:
             tmp_path = Path(tmp_file.name)
             df.to_parquet(tmp_path, index=False)
-            s3_storage.upload_file(tmp_path, category, "standardized", "standardized_data.parquet")
+            s3_storage.upload_file(
+                tmp_path, category, "standardized", "standardized_data.parquet"
+            )
             tmp_path.unlink()
         output_s3_path = f"s3://{s3_storage.processed_bucket}/{category}/standardized/standardized_data.parquet"
     elif output_format == "csv":
         df = pd.DataFrame(standardized_records)
-        with tempfile.NamedTemporaryFile(suffix='.csv', delete=False) as tmp_file:
+        with tempfile.NamedTemporaryFile(suffix=".csv", delete=False) as tmp_file:
             tmp_path = Path(tmp_file.name)
             df.to_csv(tmp_path, index=False)
-            s3_storage.upload_file(tmp_path, category, "standardized", "standardized_data.csv")
+            s3_storage.upload_file(
+                tmp_path, category, "standardized", "standardized_data.csv"
+            )
             tmp_path.unlink()
         output_s3_path = f"s3://{s3_storage.processed_bucket}/{category}/standardized/standardized_data.csv"
     else:
         raise ValueError(f"Unsupported output format: {output_format}")
 
-    logger.info(f"Wrote {len(standardized_records)} standardized records to S3: {output_s3_path}")
+    logger.info(
+        f"Wrote {len(standardized_records)} standardized records to S3: {output_s3_path}"
+    )
 
     # Save quality report to S3
     quality_report = {
@@ -294,15 +330,17 @@ def run(
         "output_file": output_s3_path,
         "output_format": output_format,
     }
-    s3_storage.upload_data(quality_report, category, "metadata", "standardization_report.json")
-    logger.info(f"Created standardization report in S3")
+    s3_storage.upload_data(
+        quality_report, category, "metadata", "standardization_report.json"
+    )
+    logger.info("Created standardization report in S3")
 
 
 if __name__ == "__main__":
     import sys
+
     if len(sys.argv) < 2:
         logger.error("Usage: python pipelines/standardize_data.py <category>")
         sys.exit(1)
     category = sys.argv[1]
     run(category=category)
-

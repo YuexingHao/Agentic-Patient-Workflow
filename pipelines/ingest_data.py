@@ -48,7 +48,9 @@ class GenericIngestionPipeline(BaseIngestionPipeline):
             Dictionary mapping source names to file paths of ingested data
         """
         logger.info(f"No ingestion logic configured for category '{self.category}'")
-        logger.info("Implement ingest() method or use upload_tool.py to upload data files")
+        logger.info(
+            "Implement ingest() method or use upload_tool.py to upload data files"
+        )
         return {}
 
 
@@ -57,7 +59,7 @@ def main():
     if len(sys.argv) < 2:
         logger.error("Usage: python pipelines/ingest_data.py <category>")
         sys.exit(1)
-    
+
     category = sys.argv[1]
     pipeline = GenericIngestionPipeline(category=category)
     pipeline.run()
@@ -65,4 +67,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-

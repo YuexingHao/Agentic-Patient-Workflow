@@ -5,7 +5,6 @@ Version management utility for dataset versioning.
 Supports semantic versioning and version metadata tracking.
 """
 
-import json
 import logging
 import re
 from datetime import datetime
@@ -27,7 +26,9 @@ logger = logging.getLogger(__name__)
 class VersionManager:
     """Manages dataset versions with semantic versioning support."""
 
-    SEMANTIC_VERSION_PATTERN = re.compile(r"^(\d+)\.(\d+)\.(\d+)(?:-([\w\-]+))?(?:\+([\w\-]+))?$")
+    SEMANTIC_VERSION_PATTERN = re.compile(
+        r"^(\d+)\.(\d+)\.(\d+)(?:-([\w\-]+))?(?:\+([\w\-]+))?$"
+    )
 
     def __init__(self, category: str, data_directory: str = "data"):
         """
@@ -172,7 +173,11 @@ class VersionManager:
         if not match:
             raise ValueError(f"Invalid semantic version format: {current_version}")
 
-        major, minor, patch = int(match.group(1)), int(match.group(2)), int(match.group(3))
+        major, minor, patch = (
+            int(match.group(1)),
+            int(match.group(2)),
+            int(match.group(3)),
+        )
 
         if version_type == "major":
             major += 1
@@ -184,7 +189,9 @@ class VersionManager:
         elif version_type == "patch":
             patch += 1
         else:
-            raise ValueError(f"Invalid version type: {version_type}. Must be 'major', 'minor', or 'patch'")
+            raise ValueError(
+                f"Invalid version type: {version_type}. Must be 'major', 'minor', or 'patch'"
+            )
 
         return f"{major}.{minor}.{patch}"
 
@@ -202,6 +209,7 @@ class VersionManager:
         Returns:
             Sorted list of versions
         """
+
         def version_key(v: str) -> Tuple[int, ...]:
             match = self.SEMANTIC_VERSION_PATTERN.match(v)
             if not match:
@@ -214,7 +222,9 @@ class VersionManager:
         """Load versions from S3."""
         try:
             if self.s3_storage.file_exists(self.category, "metadata", "versions.json"):
-                return self.s3_storage.download_data(self.category, "metadata", "versions.json")
+                return self.s3_storage.download_data(
+                    self.category, "metadata", "versions.json"
+                )
             return {}
         except Exception as e:
             logger.warning(f"Failed to load versions from S3: {e}")
@@ -222,7 +232,9 @@ class VersionManager:
 
     def _save_versions(self, versions: Dict[str, Dict]) -> None:
         """Save versions to S3."""
-        self.s3_storage.upload_data(versions, self.category, "metadata", "versions.json")
+        self.s3_storage.upload_data(
+            versions, self.category, "metadata", "versions.json"
+        )
 
     def _get_user_info(self) -> str:
         """Get user information for version metadata."""
@@ -254,17 +266,22 @@ class VersionManager:
 
 def main():
     """CLI interface for version management."""
-    import sys
     import argparse
 
     parser = argparse.ArgumentParser(description="Manage dataset versions")
     parser.add_argument("category", help="Dataset category name")
-    parser.add_argument("--create", choices=["major", "minor", "patch"], help="Create new version")
+    parser.add_argument(
+        "--create", choices=["major", "minor", "patch"], help="Create new version"
+    )
     parser.add_argument("--set", help="Set specific version")
     parser.add_argument("--list", action="store_true", help="List all versions")
     parser.add_argument("--current", action="store_true", help="Show current version")
     parser.add_argument("--summary", help="Change summary for new version")
-    parser.add_argument("--breaking", action="store_true", help="Mark version as having breaking changes")
+    parser.add_argument(
+        "--breaking",
+        action="store_true",
+        help="Mark version as having breaking changes",
+    )
     parser.add_argument("--tags", nargs="+", help="Tags for version")
 
     args = parser.parse_args()
@@ -304,4 +321,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-

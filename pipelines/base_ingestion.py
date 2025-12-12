@@ -33,7 +33,12 @@ logger = logging.getLogger(__name__)
 class BaseIngestionPipeline(ABC):
     """Base class for data ingestion pipelines."""
 
-    def __init__(self, category: str, output_directory: str = "data", config_loader: Optional[ConfigLoader] = None):
+    def __init__(
+        self,
+        category: str,
+        output_directory: str = "data",
+        config_loader: Optional[ConfigLoader] = None,
+    ):
         """
         Initialize the ingestion pipeline.
 
@@ -54,7 +59,9 @@ class BaseIngestionPipeline(ABC):
         try:
             self.dataset_config = self.config_loader.get_dataset_config(category)
         except ValueError:
-            logger.warning(f"Configuration not found for category '{category}', using defaults")
+            logger.warning(
+                f"Configuration not found for category '{category}', using defaults"
+            )
             self.dataset_config = {}
         # Initialize S3 storage
         self.s3_storage = S3Storage()
@@ -76,7 +83,9 @@ class BaseIngestionPipeline(ABC):
         logger.info(f"Loading Parquet file: {file_path}")
         return pd.read_parquet(file_path)
 
-    def load_excel(self, file_path: Union[str, Path], sheet_name: Optional[str] = None) -> pd.DataFrame:
+    def load_excel(
+        self, file_path: Union[str, Path], sheet_name: Optional[str] = None
+    ) -> pd.DataFrame:
         """Load data from an Excel file."""
         logger.info(f"Loading Excel file: {file_path}")
         return pd.read_excel(file_path, sheet_name=sheet_name)
@@ -86,7 +95,9 @@ class BaseIngestionPipeline(ABC):
         try:
             import pdfplumber
         except ImportError:
-            raise ImportError("pdfplumber is required for PDF processing. Install with: pip install pdfplumber")
+            raise ImportError(
+                "pdfplumber is required for PDF processing. Install with: pip install pdfplumber"
+            )
 
         logger.info(f"Extracting text from PDF: {file_path}")
         text_content = []
@@ -97,12 +108,16 @@ class BaseIngestionPipeline(ABC):
                     text_content.append(text)
         return "\n".join(text_content)
 
-    def load_from_api(self, url: str, headers: Optional[Dict] = None) -> Union[Dict, List]:
+    def load_from_api(
+        self, url: str, headers: Optional[Dict] = None
+    ) -> Union[Dict, List]:
         """Load data from an API endpoint."""
         try:
             import requests
         except ImportError:
-            raise ImportError("requests is required for API calls. Install with: pip install requests")
+            raise ImportError(
+                "requests is required for API calls. Install with: pip install requests"
+            )
 
         logger.info(f"Fetching data from API: {url}")
         response = requests.get(url, headers=headers or {})
@@ -128,7 +143,9 @@ class BaseIngestionPipeline(ABC):
         """
         # For DataFrames, we need to save to a temporary file first, then upload
         if isinstance(data, pd.DataFrame):
-            with tempfile.NamedTemporaryFile(mode='w', suffix=f'.{format}', delete=False) as tmp_file:
+            with tempfile.NamedTemporaryFile(
+                mode="w", suffix=f".{format}", delete=False
+            ) as tmp_file:
                 tmp_path = Path(tmp_file.name)
                 if format == "json":
                     data.to_json(tmp_path, orient="records", indent=2)
@@ -138,11 +155,15 @@ class BaseIngestionPipeline(ABC):
                     data.to_parquet(tmp_path, index=False)
                 else:
                     raise ValueError(f"Unsupported format for DataFrame: {format}")
-                
+
                 # Upload to S3
-                s3_key = self.s3_storage.upload_file(tmp_path, self.category, "raw", filename)
+                s3_key = self.s3_storage.upload_file(
+                    tmp_path, self.category, "raw", filename
+                )
                 tmp_path.unlink()  # Clean up temp file
-                logger.info(f"Saved data to S3: s3://{self.s3_storage.raw_bucket}/{s3_key}")
+                logger.info(
+                    f"Saved data to S3: s3://{self.s3_storage.raw_bucket}/{s3_key}"
+                )
                 return s3_key
         elif isinstance(data, (dict, list)):
             # Upload directly as JSON
@@ -151,8 +172,12 @@ class BaseIngestionPipeline(ABC):
             return s3_key
         elif isinstance(data, str):
             if format == "txt":
-                s3_key = self.s3_storage.upload_data(data, self.category, "raw", filename)
-                logger.info(f"Saved data to S3: s3://{self.s3_storage.raw_bucket}/{s3_key}")
+                s3_key = self.s3_storage.upload_data(
+                    data, self.category, "raw", filename
+                )
+                logger.info(
+                    f"Saved data to S3: s3://{self.s3_storage.raw_bucket}/{s3_key}"
+                )
                 return s3_key
             else:
                 raise ValueError(f"Cannot save string as {format}")
@@ -179,9 +204,15 @@ class BaseIngestionPipeline(ABC):
         if classification is None:
             classification_config = self.dataset_config.get("classification", {})
             classification = {
-                "primary_type": classification_config.get("primary_type", "unstructured_text"),
-                "secondary_type": classification_config.get("secondary_type", "unknown"),
-                "content_category": classification_config.get("content_category", "general"),
+                "primary_type": classification_config.get(
+                    "primary_type", "unstructured_text"
+                ),
+                "secondary_type": classification_config.get(
+                    "secondary_type", "unknown"
+                ),
+                "content_category": classification_config.get(
+                    "content_category", "general"
+                ),
             }
 
         # Get version info
@@ -201,7 +232,10 @@ class BaseIngestionPipeline(ABC):
             "data_sources": list(ingested_files.keys()),
             "files": ingested_files,
             "total_sources": len(ingested_files),
-            "description": description or self.dataset_config.get("description", f"Data ingestion for {self.category}"),
+            "description": description
+            or self.dataset_config.get(
+                "description", f"Data ingestion for {self.category}"
+            ),
             "classification": classification,
             "upload_info": {
                 "uploaded_at": datetime.now().isoformat(),
@@ -223,8 +257,12 @@ class BaseIngestionPipeline(ABC):
         }
 
         # Upload metadata to S3
-        metadata_s3_key = self.s3_storage.upload_data(metadata, self.category, "metadata", "meta.json")
-        logger.info(f"Created metadata file in S3: s3://{self.s3_storage.processed_bucket}/{metadata_s3_key}")
+        metadata_s3_key = self.s3_storage.upload_data(
+            metadata, self.category, "metadata", "meta.json"
+        )
+        logger.info(
+            f"Created metadata file in S3: s3://{self.s3_storage.processed_bucket}/{metadata_s3_key}"
+        )
 
     def _detect_file_formats(self, ingested_files: Dict[str, str]) -> List[str]:
         """Detect file formats from ingested files."""
@@ -243,7 +281,11 @@ class BaseIngestionPipeline(ABC):
                 formats.add(path.suffix.lstrip(".").lower())
         return sorted(list(formats))
 
-    def process_uploaded_files(self, uploaded_files: Dict[str, str], classification: Optional[Dict[str, Any]] = None) -> None:
+    def process_uploaded_files(
+        self,
+        uploaded_files: Dict[str, str],
+        classification: Optional[Dict[str, Any]] = None,
+    ) -> None:
         """
         Process files that were uploaded via upload tool.
 
@@ -251,13 +293,15 @@ class BaseIngestionPipeline(ABC):
             uploaded_files: Dictionary mapping source names to file paths
             classification: Optional classification metadata
         """
-        logger.info(f"Processing {len(uploaded_files)} uploaded file(s) for {self.category}...")
+        logger.info(
+            f"Processing {len(uploaded_files)} uploaded file(s) for {self.category}..."
+        )
 
         # Get or create version
         version_config = self.dataset_config.get("versioning", {})
         auto_increment = version_config.get("auto_increment", "minor")
         current_version = self.version_manager.get_current_version()
-        
+
         if current_version is None:
             version = self.version_manager.create_version(
                 version_type=auto_increment,
@@ -273,11 +317,21 @@ class BaseIngestionPipeline(ABC):
         # Use provided classification or get from config
         if classification is None:
             classification_config = self.dataset_config.get("classification", {})
-            classification = {
-                "primary_type": classification_config.get("primary_type", "unstructured_text"),
-                "secondary_type": classification_config.get("secondary_type", "unknown"),
-                "content_category": classification_config.get("content_category", "general"),
-            } if classification_config else None
+            classification = (
+                {
+                    "primary_type": classification_config.get(
+                        "primary_type", "unstructured_text"
+                    ),
+                    "secondary_type": classification_config.get(
+                        "secondary_type", "unknown"
+                    ),
+                    "content_category": classification_config.get(
+                        "content_category", "general"
+                    ),
+                }
+                if classification_config
+                else None
+            )
 
         # Create metadata
         self.create_metadata(
@@ -311,7 +365,7 @@ class BaseIngestionPipeline(ABC):
         version_config = self.dataset_config.get("versioning", {})
         auto_increment = version_config.get("auto_increment", "minor")
         current_version = self.version_manager.get_current_version()
-        
+
         if current_version is None:
             # Create initial version
             version = self.version_manager.create_version(
@@ -324,11 +378,21 @@ class BaseIngestionPipeline(ABC):
 
         # Get classification from config (simplified - only primary_type, secondary_type, content_category)
         classification_config = self.dataset_config.get("classification", {})
-        classification = {
-            "primary_type": classification_config.get("primary_type", "unstructured_text"),
-            "secondary_type": classification_config.get("secondary_type", "unknown"),
-            "content_category": classification_config.get("content_category", "general"),
-        } if classification_config else None
+        classification = (
+            {
+                "primary_type": classification_config.get(
+                    "primary_type", "unstructured_text"
+                ),
+                "secondary_type": classification_config.get(
+                    "secondary_type", "unknown"
+                ),
+                "content_category": classification_config.get(
+                    "content_category", "general"
+                ),
+            }
+            if classification_config
+            else None
+        )
 
         # Create metadata with version and classification
         self.create_metadata(
@@ -339,4 +403,3 @@ class BaseIngestionPipeline(ABC):
 
         logger.info(f"{self.category} data ingestion pipeline completed successfully!")
         logger.info(f"Version: {version}")
-

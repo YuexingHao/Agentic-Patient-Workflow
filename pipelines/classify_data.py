@@ -6,12 +6,11 @@ Automatically classifies medical data based on content analysis, file patterns,
 and configuration. Uses rule-based classification with pattern matching.
 """
 
-import json
 import logging
 import re
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Optional
 
 from dotenv import load_dotenv
 
@@ -32,108 +31,380 @@ class DataClassifier:
     # Classification patterns for rule-based classification
     CLASSIFICATION_PATTERNS = {
         "medical_dictionaries": {
-            "keywords": ["icd", "snomed", "rxnorm", "terminology", "code", "definition", "dictionary"],
-            "file_patterns": [r".*dictionary.*", r".*icd.*", r".*snomed.*", r".*code.*", r".*terminology.*"],
+            "keywords": [
+                "icd",
+                "snomed",
+                "rxnorm",
+                "terminology",
+                "code",
+                "definition",
+                "dictionary",
+            ],
+            "file_patterns": [
+                r".*dictionary.*",
+                r".*icd.*",
+                r".*snomed.*",
+                r".*code.*",
+                r".*terminology.*",
+            ],
         },
         "clinical_data": {
-            "keywords": ["clinical note", "discharge", "progress note", "operative report", "diagnosis", "lab result", "vital sign", "test result"],
-            "file_patterns": [r".*note.*", r".*report.*", r".*clinical.*", r".*lab.*", r".*vital.*", r".*diagnosis.*"],
+            "keywords": [
+                "clinical note",
+                "discharge",
+                "progress note",
+                "operative report",
+                "diagnosis",
+                "lab result",
+                "vital sign",
+                "test result",
+            ],
+            "file_patterns": [
+                r".*note.*",
+                r".*report.*",
+                r".*clinical.*",
+                r".*lab.*",
+                r".*vital.*",
+                r".*diagnosis.*",
+            ],
         },
         "reference_data": {
-            "keywords": ["guideline", "protocol", "textbook", "training", "education", "learning", "course", "best practice", "care pathway", "abstract", "methodology", "results", "conclusion", "citation", "reference", "paper", "study", "trial", "research", "article"],
-            "file_patterns": [r".*guideline.*", r".*protocol.*", r".*textbook.*", r".*training.*", r".*education.*", r".*paper.*", r".*research.*", r".*study.*", r".*article.*", r".*trial.*"],
+            "keywords": [
+                "guideline",
+                "protocol",
+                "textbook",
+                "training",
+                "education",
+                "learning",
+                "course",
+                "best practice",
+                "care pathway",
+                "abstract",
+                "methodology",
+                "results",
+                "conclusion",
+                "citation",
+                "reference",
+                "paper",
+                "study",
+                "trial",
+                "research",
+                "article",
+            ],
+            "file_patterns": [
+                r".*guideline.*",
+                r".*protocol.*",
+                r".*textbook.*",
+                r".*training.*",
+                r".*education.*",
+                r".*paper.*",
+                r".*research.*",
+                r".*study.*",
+                r".*article.*",
+                r".*trial.*",
+            ],
         },
         "medical_conversations": {
-            "keywords": ["conversation", "dialogue", "transcript", "patient", "provider", "doctor", "nurse", "consultation"],
-            "file_patterns": [r".*conversation.*", r".*transcript.*", r".*dialogue.*", r".*consultation.*"],
+            "keywords": [
+                "conversation",
+                "dialogue",
+                "transcript",
+                "patient",
+                "provider",
+                "doctor",
+                "nurse",
+                "consultation",
+            ],
+            "file_patterns": [
+                r".*conversation.*",
+                r".*transcript.*",
+                r".*dialogue.*",
+                r".*consultation.*",
+            ],
         },
         "epidemiology_data": {
-            "keywords": ["surveillance", "outbreak", "prevalence", "incidence", "epidemiology", "population", "public health"],
-            "file_patterns": [r".*surveillance.*", r".*outbreak.*", r".*epidemiology.*", r".*prevalence.*", r".*incidence.*"],
+            "keywords": [
+                "surveillance",
+                "outbreak",
+                "prevalence",
+                "incidence",
+                "epidemiology",
+                "population",
+                "public health",
+            ],
+            "file_patterns": [
+                r".*surveillance.*",
+                r".*outbreak.*",
+                r".*epidemiology.*",
+                r".*prevalence.*",
+                r".*incidence.*",
+            ],
         },
     }
 
     # Valid classification values (for reference and potential validation)
     VALID_PRIMARY_TYPES = ["structured", "unstructured_text", "semi_structured"]
-    VALID_SECONDARY_TYPES = ["medical_dictionaries", "clinical_data", "reference_data", "medical_conversations", "epidemiology_data", "unknown"]
+    VALID_SECONDARY_TYPES = [
+        "medical_dictionaries",
+        "clinical_data",
+        "reference_data",
+        "medical_conversations",
+        "epidemiology_data",
+        "unknown",
+    ]
     VALID_CONTENT_CATEGORIES = {
         "medical_dictionaries": ["codes", "terminology", "general"],
         "clinical_data": ["test_results", "reports", "clinical_notes", "general"],
-        "reference_data": ["guidelines_protocols", "drug_information", "educational_materials", "research_publications", "clinical_trials", "general"],
-        "medical_conversations": ["patient_interactions", "provider_interactions", "general"],
-        "epidemiology_data": ["surveillance", "public_health_reports", "statistics", "general"],
+        "reference_data": [
+            "guidelines_protocols",
+            "drug_information",
+            "educational_materials",
+            "research_publications",
+            "clinical_trials",
+            "general",
+        ],
+        "medical_conversations": [
+            "patient_interactions",
+            "provider_interactions",
+            "general",
+        ],
+        "epidemiology_data": [
+            "surveillance",
+            "public_health_reports",
+            "statistics",
+            "general",
+        ],
     }
 
     # Content category detection patterns (mapped to secondary types)
     CONTENT_CATEGORY_PATTERNS = {
         "medical_dictionaries": {
             "codes": {
-                "keywords": ["icd", "cpt", "hcpcs", "ndc", "loinc", "code", "procedure code", "diagnosis code", "medication code"],
-                "file_patterns": [r".*icd.*", r".*code.*", r".*cpt.*", r".*hcpcs.*", r".*ndc.*", r".*loinc.*"],
+                "keywords": [
+                    "icd",
+                    "cpt",
+                    "hcpcs",
+                    "ndc",
+                    "loinc",
+                    "code",
+                    "procedure code",
+                    "diagnosis code",
+                    "medication code",
+                ],
+                "file_patterns": [
+                    r".*icd.*",
+                    r".*code.*",
+                    r".*cpt.*",
+                    r".*hcpcs.*",
+                    r".*ndc.*",
+                    r".*loinc.*",
+                ],
             },
             "terminology": {
-                "keywords": ["snomed", "terminology", "vocabulary", "nomenclature", "dictionary", "definition"],
-                "file_patterns": [r".*snomed.*", r".*terminology.*", r".*vocabulary.*", r".*dictionary.*"],
+                "keywords": [
+                    "snomed",
+                    "terminology",
+                    "vocabulary",
+                    "nomenclature",
+                    "dictionary",
+                    "definition",
+                ],
+                "file_patterns": [
+                    r".*snomed.*",
+                    r".*terminology.*",
+                    r".*vocabulary.*",
+                    r".*dictionary.*",
+                ],
             },
         },
         "clinical_data": {
             "test_results": {
-                "keywords": ["lab", "test result", "vital sign", "blood", "urine", "culture", "vitals"],
+                "keywords": [
+                    "lab",
+                    "test result",
+                    "vital sign",
+                    "blood",
+                    "urine",
+                    "culture",
+                    "vitals",
+                ],
                 "file_patterns": [r".*lab.*", r".*test.*", r".*vital.*", r".*result.*"],
             },
             "reports": {
-                "keywords": ["imaging", "pathology", "radiology", "xray", "mri", "ct scan", "ultrasound", "biopsy"],
-                "file_patterns": [r".*imaging.*", r".*pathology.*", r".*radiology.*", r".*report.*"],
+                "keywords": [
+                    "imaging",
+                    "pathology",
+                    "radiology",
+                    "xray",
+                    "mri",
+                    "ct scan",
+                    "ultrasound",
+                    "biopsy",
+                ],
+                "file_patterns": [
+                    r".*imaging.*",
+                    r".*pathology.*",
+                    r".*radiology.*",
+                    r".*report.*",
+                ],
             },
             "clinical_notes": {
-                "keywords": ["clinical note", "discharge", "progress note", "operative", "consultation note", "history and physical"],
-                "file_patterns": [r".*note.*", r".*discharge.*", r".*progress.*", r".*operative.*"],
+                "keywords": [
+                    "clinical note",
+                    "discharge",
+                    "progress note",
+                    "operative",
+                    "consultation note",
+                    "history and physical",
+                ],
+                "file_patterns": [
+                    r".*note.*",
+                    r".*discharge.*",
+                    r".*progress.*",
+                    r".*operative.*",
+                ],
             },
         },
         "reference_data": {
             "guidelines_protocols": {
-                "keywords": ["guideline", "protocol", "care pathway", "best practice", "decision support", "algorithm"],
-                "file_patterns": [r".*guideline.*", r".*protocol.*", r".*pathway.*", r".*algorithm.*"],
+                "keywords": [
+                    "guideline",
+                    "protocol",
+                    "care pathway",
+                    "best practice",
+                    "decision support",
+                    "algorithm",
+                ],
+                "file_patterns": [
+                    r".*guideline.*",
+                    r".*protocol.*",
+                    r".*pathway.*",
+                    r".*algorithm.*",
+                ],
             },
             "drug_information": {
-                "keywords": ["drug interaction", "medication", "pharmaceutical", "drug", "prescription"],
+                "keywords": [
+                    "drug interaction",
+                    "medication",
+                    "pharmaceutical",
+                    "drug",
+                    "prescription",
+                ],
                 "file_patterns": [r".*drug.*", r".*medication.*", r".*interaction.*"],
             },
             "educational_materials": {
-                "keywords": ["textbook", "training", "education", "learning", "course", "curriculum", "tutorial"],
-                "file_patterns": [r".*textbook.*", r".*training.*", r".*education.*", r".*course.*"],
+                "keywords": [
+                    "textbook",
+                    "training",
+                    "education",
+                    "learning",
+                    "course",
+                    "curriculum",
+                    "tutorial",
+                ],
+                "file_patterns": [
+                    r".*textbook.*",
+                    r".*training.*",
+                    r".*education.*",
+                    r".*course.*",
+                ],
             },
             "research_publications": {
-                "keywords": ["research paper", "journal article", "case study", "meta analysis", "systematic review", "publication", "article"],
-                "file_patterns": [r".*paper.*", r".*article.*", r".*study.*", r".*publication.*", r".*journal.*"],
+                "keywords": [
+                    "research paper",
+                    "journal article",
+                    "case study",
+                    "meta analysis",
+                    "systematic review",
+                    "publication",
+                    "article",
+                ],
+                "file_patterns": [
+                    r".*paper.*",
+                    r".*article.*",
+                    r".*study.*",
+                    r".*publication.*",
+                    r".*journal.*",
+                ],
             },
             "clinical_trials": {
-                "keywords": ["clinical trial", "trial protocol", "study protocol", "randomized", "cohort study"],
+                "keywords": [
+                    "clinical trial",
+                    "trial protocol",
+                    "study protocol",
+                    "randomized",
+                    "cohort study",
+                ],
                 "file_patterns": [r".*trial.*", r".*protocol.*"],
             },
         },
         "medical_conversations": {
             "patient_interactions": {
-                "keywords": ["patient", "telemedicine", "consultation", "interview", "dialogue", "conversation"],
-                "file_patterns": [r".*patient.*", r".*telemedicine.*", r".*consultation.*", r".*interview.*"],
+                "keywords": [
+                    "patient",
+                    "telemedicine",
+                    "consultation",
+                    "interview",
+                    "dialogue",
+                    "conversation",
+                ],
+                "file_patterns": [
+                    r".*patient.*",
+                    r".*telemedicine.*",
+                    r".*consultation.*",
+                    r".*interview.*",
+                ],
             },
             "provider_interactions": {
-                "keywords": ["provider consultation", "call center", "provider to provider", "peer consultation"],
+                "keywords": [
+                    "provider consultation",
+                    "call center",
+                    "provider to provider",
+                    "peer consultation",
+                ],
                 "file_patterns": [r".*provider.*", r".*call.*", r".*peer.*"],
             },
         },
         "epidemiology_data": {
             "surveillance": {
-                "keywords": ["surveillance", "outbreak", "epidemic", "pandemic", "disease tracking"],
-                "file_patterns": [r".*surveillance.*", r".*outbreak.*", r".*epidemic.*"],
+                "keywords": [
+                    "surveillance",
+                    "outbreak",
+                    "epidemic",
+                    "pandemic",
+                    "disease tracking",
+                ],
+                "file_patterns": [
+                    r".*surveillance.*",
+                    r".*outbreak.*",
+                    r".*epidemic.*",
+                ],
             },
             "public_health_reports": {
-                "keywords": ["public health report", "health report", "epidemiology report"],
-                "file_patterns": [r".*public.*health.*report.*", r".*epidemiology.*report.*"],
+                "keywords": [
+                    "public health report",
+                    "health report",
+                    "epidemiology report",
+                ],
+                "file_patterns": [
+                    r".*public.*health.*report.*",
+                    r".*epidemiology.*report.*",
+                ],
             },
             "statistics": {
-                "keywords": ["population statistics", "health trends", "prevalence", "incidence", "demographics"],
-                "file_patterns": [r".*statistic.*", r".*trend.*", r".*prevalence.*", r".*incidence.*"],
+                "keywords": [
+                    "population statistics",
+                    "health trends",
+                    "prevalence",
+                    "incidence",
+                    "demographics",
+                ],
+                "file_patterns": [
+                    r".*statistic.*",
+                    r".*trend.*",
+                    r".*prevalence.*",
+                    r".*incidence.*",
+                ],
             },
         },
     }
@@ -151,10 +422,14 @@ class DataClassifier:
         try:
             self.dataset_config = self.config_loader.get_dataset_config(category)
         except ValueError:
-            logger.warning(f"Configuration not found for category '{category}', using defaults")
+            logger.warning(
+                f"Configuration not found for category '{category}', using defaults"
+            )
             self.dataset_config = {}
 
-    def classify_file(self, file_path: Path, content_preview: Optional[str] = None) -> Dict[str, Any]:
+    def classify_file(
+        self, file_path: Path, content_preview: Optional[str] = None
+    ) -> Dict[str, Any]:
         """
         Classify a single file based on filename, path, and content.
 
@@ -181,7 +456,9 @@ class DataClassifier:
         # Override with explicit config if present
         config_classification = self.dataset_config.get("classification", {})
         if config_classification:
-            classification.update({k: v for k, v in config_classification.items() if v is not None})
+            classification.update(
+                {k: v for k, v in config_classification.items() if v is not None}
+            )
 
         return classification
 
@@ -189,9 +466,13 @@ class DataClassifier:
         """Get default classification from config or use sensible defaults."""
         config_classification = self.dataset_config.get("classification", {})
         return {
-            "primary_type": config_classification.get("primary_type", "unstructured_text"),
+            "primary_type": config_classification.get(
+                "primary_type", "unstructured_text"
+            ),
             "secondary_type": config_classification.get("secondary_type", "unknown"),
-            "content_category": config_classification.get("content_category", "general"),
+            "content_category": config_classification.get(
+                "content_category", "general"
+            ),
         }
 
     def _classify_by_filename(self, filename: str, extension: str) -> Dict[str, Any]:
@@ -210,15 +491,26 @@ class DataClassifier:
         # Determine secondary type based on filename patterns
         detected_secondary_type = None
         for secondary_type, patterns in self.CLASSIFICATION_PATTERNS.items():
-            if any(re.search(pattern, filename, re.IGNORECASE) for pattern in patterns["file_patterns"]):
+            if any(
+                re.search(pattern, filename, re.IGNORECASE)
+                for pattern in patterns["file_patterns"]
+            ):
                 classification_updates["secondary_type"] = secondary_type
                 detected_secondary_type = secondary_type
                 break
 
         # Determine content category based on filename patterns (if secondary type was detected)
-        if detected_secondary_type and detected_secondary_type in self.CONTENT_CATEGORY_PATTERNS:
-            for content_category, patterns in self.CONTENT_CATEGORY_PATTERNS[detected_secondary_type].items():
-                if any(re.search(pattern, filename, re.IGNORECASE) for pattern in patterns["file_patterns"]):
+        if (
+            detected_secondary_type
+            and detected_secondary_type in self.CONTENT_CATEGORY_PATTERNS
+        ):
+            for content_category, patterns in self.CONTENT_CATEGORY_PATTERNS[
+                detected_secondary_type
+            ].items():
+                if any(
+                    re.search(pattern, filename, re.IGNORECASE)
+                    for pattern in patterns["file_patterns"]
+                ):
                     classification_updates["content_category"] = content_category
                     break
 
@@ -232,18 +524,27 @@ class DataClassifier:
         # Check for secondary type keywords
         detected_secondary_type = None
         for secondary_type, patterns in self.CLASSIFICATION_PATTERNS.items():
-            keyword_matches = sum(1 for keyword in patterns["keywords"] if keyword in content_lower)
+            keyword_matches = sum(
+                1 for keyword in patterns["keywords"] if keyword in content_lower
+            )
             if keyword_matches >= 2:  # At least 2 keyword matches
                 classification_updates["secondary_type"] = secondary_type
                 detected_secondary_type = secondary_type
                 break
 
         # Check for content category keywords (if secondary type was detected)
-        if detected_secondary_type and detected_secondary_type in self.CONTENT_CATEGORY_PATTERNS:
+        if (
+            detected_secondary_type
+            and detected_secondary_type in self.CONTENT_CATEGORY_PATTERNS
+        ):
             best_match = None
             best_score = 0
-            for content_category, patterns in self.CONTENT_CATEGORY_PATTERNS[detected_secondary_type].items():
-                keyword_matches = sum(1 for keyword in patterns["keywords"] if keyword in content_lower)
+            for content_category, patterns in self.CONTENT_CATEGORY_PATTERNS[
+                detected_secondary_type
+            ].items():
+                keyword_matches = sum(
+                    1 for keyword in patterns["keywords"] if keyword in content_lower
+                )
                 if keyword_matches > best_score:
                     best_score = keyword_matches
                     best_match = content_category
@@ -272,7 +573,9 @@ class DataClassifier:
                 try:
                     # Read a preview of the file for content analysis
                     content_preview = self._read_file_preview(file_path)
-                    classifications[file_path.name] = self.classify_file(file_path, content_preview)
+                    classifications[file_path.name] = self.classify_file(
+                        file_path, content_preview
+                    )
                 except Exception as e:
                     logger.warning(f"Failed to classify {file_path}: {e}")
                     classifications[file_path.name] = self._get_default_classification()
@@ -338,28 +641,37 @@ class DataClassificationPipeline:
             try:
                 # Download file temporarily for classification
                 import tempfile
+
                 with tempfile.NamedTemporaryFile(delete=False) as tmp_file:
                     tmp_path = Path(tmp_file.name)
-                    self.s3_storage.download_file(self.category, "raw", filename, tmp_path)
-                    
+                    self.s3_storage.download_file(
+                        self.category, "raw", filename, tmp_path
+                    )
+
                     # Read preview for content-based classification
                     content_preview = self.classifier._read_file_preview(tmp_path)
-                    classification = self.classifier.classify_file(tmp_path, content_preview)
+                    classification = self.classifier.classify_file(
+                        tmp_path, content_preview
+                    )
                     classifications[filename] = classification
-                    
+
                     tmp_path.unlink()  # Clean up
             except Exception as e:
                 logger.warning(f"Failed to classify {filename}: {e}")
-                classifications[filename] = self.classifier._get_default_classification()
+                classifications[filename] = (
+                    self.classifier._get_default_classification()
+                )
 
         if not classifications:
             logger.warning("No files were classified")
             return
 
         # Save classification results to S3
-        self.s3_storage.upload_data(classifications, self.category, "metadata", "classifications.json")
+        self.s3_storage.upload_data(
+            classifications, self.category, "metadata", "classifications.json"
+        )
         logger.info(f"Classified {len(classifications)} files")
-        logger.info(f"Classification results saved to S3")
+        logger.info("Classification results saved to S3")
 
         # Update main metadata file with classification summary
         self._update_metadata(classifications)
@@ -368,7 +680,9 @@ class DataClassificationPipeline:
         """Update the main metadata file with classification information."""
         # Load existing metadata from S3
         if not self.s3_storage.file_exists(self.category, "metadata", "meta.json"):
-            logger.warning(f"Metadata file not found in S3 for category {self.category}")
+            logger.warning(
+                f"Metadata file not found in S3 for category {self.category}"
+            )
             return
 
         metadata = self.s3_storage.download_data(self.category, "metadata", "meta.json")
@@ -376,13 +690,25 @@ class DataClassificationPipeline:
         # Add classification summary
         if classifications:
             # Get the most common classification (for summary)
-            primary_types = [c.get("primary_type", "unknown") for c in classifications.values()]
-            secondary_types = [c.get("secondary_type", "unknown") for c in classifications.values()]
+            primary_types = [
+                c.get("primary_type", "unknown") for c in classifications.values()
+            ]
+            secondary_types = [
+                c.get("secondary_type", "unknown") for c in classifications.values()
+            ]
 
             metadata["classification"] = {
                 "summary": {
-                    "primary_type": max(set(primary_types), key=primary_types.count) if primary_types else "unknown",
-                    "secondary_type": max(set(secondary_types), key=secondary_types.count) if secondary_types else "unknown",
+                    "primary_type": (
+                        max(set(primary_types), key=primary_types.count)
+                        if primary_types
+                        else "unknown"
+                    ),
+                    "secondary_type": (
+                        max(set(secondary_types), key=secondary_types.count)
+                        if secondary_types
+                        else "unknown"
+                    ),
                     "total_files": len(classifications),
                 },
                 "files": classifications,
@@ -391,7 +717,7 @@ class DataClassificationPipeline:
 
         # Save updated metadata to S3
         self.s3_storage.upload_data(metadata, self.category, "metadata", "meta.json")
-        logger.info(f"Updated metadata file in S3")
+        logger.info("Updated metadata file in S3")
 
 
 def main():
@@ -409,4 +735,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-

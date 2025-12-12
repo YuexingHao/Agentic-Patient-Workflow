@@ -4,7 +4,7 @@ Streamlined PHI (Protected Health Information) detector for healthcare datasets.
 
 Scans files for critical PHI patterns:
 - Social Security Numbers (SSN)
-- Medical Record Numbers (MRN) 
+- Medical Record Numbers (MRN)
 - Patient IDs
 - Credit Card Numbers
 
@@ -15,7 +15,6 @@ Usage:
 
 import re
 import sys
-from pathlib import Path
 from typing import List, Tuple
 
 

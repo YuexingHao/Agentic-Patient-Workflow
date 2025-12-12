@@ -5,7 +5,7 @@
 
 # Optional: Development tools (linting, testing, formatting)
 # Uncomment if you need these:
-# -r dev.txt
+-r dev.txt
 
 # Optional: Security tools (PHI detection, secret scanning)
 # Uncomment if you need these:
