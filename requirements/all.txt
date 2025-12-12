@@ -14,3 +14,7 @@
 # Optional: Cloud storage (AWS S3, Google Cloud Storage, Azure)
 # Uncomment if you need cloud storage:
 -r cloud.txt
+
+# Optional: Web interface (Flask web application)
+# Uncomment if you need the web interface:
+-r web.txt

@@ -384,6 +384,61 @@ class S3Storage:
             logger.error(f"Failed to list files in S3: {e}")
             raise
 
+    def list_all_files(
+        self,
+        bucket_name: Optional[str] = None,
+        prefix: Optional[str] = None,
+    ) -> List[Dict[str, Union[str, int]]]:
+        """
+        List all files in an S3 bucket with metadata.
+
+        Args:
+            bucket_name: Name of the bucket (defaults to raw_bucket if None)
+            prefix: Optional prefix to filter files
+
+        Returns:
+            List of dictionaries with file metadata:
+            [
+                {
+                    "key": "full/s3/path/to/file.txt",
+                    "size": 1234,
+                    "last_modified": "2024-01-01T00:00:00+00:00"
+                },
+                ...
+            ]
+        """
+        if bucket_name is None:
+            bucket_name = self.raw_bucket
+
+        files = []
+        try:
+            paginator = self.s3_client.get_paginator("list_objects_v2")
+            page_iterator = paginator.paginate(
+                Bucket=bucket_name, Prefix=prefix or ""
+            )
+
+            for page in page_iterator:
+                if "Contents" not in page:
+                    continue
+
+                for obj in page["Contents"]:
+                    # Skip directory markers (keys ending with /)
+                    if obj["Key"].endswith("/"):
+                        continue
+
+                    files.append(
+                        {
+                            "key": obj["Key"],
+                            "size": obj["Size"],
+                            "last_modified": obj["LastModified"].isoformat(),
+                        }
+                    )
+
+            return files
+        except ClientError as e:
+            logger.error(f"Failed to list all files in bucket {bucket_name}: {e}")
+            raise
+
     def delete_file(
         self,
         category: str,
