@@ -10,13 +10,16 @@ Works with any dataset category.
 import json
 import logging
 import re
+import tempfile
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Union
 
 from config.config_loader import ConfigLoader
+from utils.logging_config import setup_logging
 from utils.s3_storage import S3Storage
 
-logging.basicConfig(level=logging.INFO)
+# Configure logging (centralized)
+setup_logging()
 logger = logging.getLogger(__name__)
 
 
@@ -130,7 +133,7 @@ def run(
     Run the cleaning pipeline.
 
     Args:
-        category: Dataset category (e.g., 'symptom-data', 'medication-info')
+        category: Dataset category (e.g., 'medical-dictionaries', 'clinical-data', 'reference-data', 'medical-conversations', 'epidemiology-data')
         remove_duplicates: Whether to remove duplicate records (defaults to config if None)
         enable_phi_detection: Whether to enable PHI detection (defaults to config if None)
         cleaning_rules: Optional dictionary of cleaning rules to apply (defaults to config if None)
@@ -195,8 +198,6 @@ def run(
             # PHI detection (optional)
             if enable_phi_detection:
                 try:
-                    import tempfile
-
                     from scripts.phi_detector import PHIDetector
 
                     # Download file temporarily for PHI detection

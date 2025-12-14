@@ -53,12 +53,14 @@ Before using the web interface, ensure you have:
 make web
 ```
 
-This will start the server on `http://localhost:5000` by default.
+This will start the server on `http://localhost:5001` by default.
+
+**Note**: Port 5001 is used by default to avoid conflicts with macOS AirPlay Receiver, which commonly uses port 5000.
 
 ### Method 2: Using the Startup Script
 
 ```bash
-python web/run.py
+python3 web/run.py
 ```
 
 ### Method 3: Custom Port
@@ -83,7 +85,7 @@ When the server starts successfully, you should see:
 ============================================================
 Novitas Data Processing Pipeline - Web Interface
 ============================================================
-Starting server on http://0.0.0.0:5000
+Starting server on http://0.0.0.0:5001
 Debug mode: False
 Environment: production
 ============================================================
@@ -101,7 +103,7 @@ Press CTRL+C to stop the server
 
 2. **Navigate to**:
    ```
-   http://localhost:5000
+   http://localhost:5001
    ```
    (Or the port you specified if using a custom port)
 
@@ -118,7 +120,7 @@ Press CTRL+C to stop the server
 
 ### Step-by-Step Instructions
 
-1. **Navigate to the Upload page** (should be the default page at `http://localhost:5000`)
+1. **Navigate to the Upload page** (should be the default page at `http://localhost:5001`)
 
 2. **Select a file to upload**:
    - Click the "Choose File" button or drag and drop a file
@@ -128,7 +130,13 @@ Press CTRL+C to stop the server
 3. **Select a dataset category**:
    - Use the dropdown menu to select the category for your file
    - Available categories are loaded from your `config/dataset_configs.yaml`
-   - Default: `symptom-data` (if available)
+   - All five categories are available:
+     - `medical-dictionaries` - Medical dictionaries, terminology, coding systems
+     - `clinical-data` - Patient clinical information and documentation
+     - `reference-data` - Clinical guidelines, protocols, research literature
+     - `medical-conversations` - Dialogue and communication records
+     - `epidemiology-data` - Population health and epidemiological data
+   - The first category in the list is selected by default
 
 4. **Click "Upload File"**:
    - The button will show a spinner and become disabled during upload
@@ -142,10 +150,12 @@ Press CTRL+C to stop the server
      - Message auto-dismisses after 5 seconds
    - **Error**: You'll see a red error message with details about what went wrong
 
-### Example Success Message
+### Example Success Messages
 
 ```
-✓ File "example_data.json" uploaded successfully! S3 Key: symptom-data/raw/example_data.json
+✓ File "icd10_codes.json" uploaded successfully! S3 Key: medical-dictionaries/raw/icd10_codes.json
+✓ File "lab_results.csv" uploaded successfully! S3 Key: clinical-data/raw/lab_results.csv
+✓ File "clinical_guidelines.pdf" uploaded successfully! S3 Key: reference-data/raw/clinical_guidelines.pdf
 ```
 
 ### What Happens During Upload
@@ -171,7 +181,7 @@ The Raw Bucket shows all files that have been uploaded to the raw S3 bucket (bef
 
 ### Step-by-Step Instructions
 
-1. **Click "Raw Bucket"** in the navigation bar (or go to `http://localhost:5000/raw-bucket`)
+1. **Click "Raw Bucket"** in the navigation bar (or go to `http://localhost:5001/raw-bucket`)
 
 2. **Wait for files to load**:
    - You'll see a loading spinner with "Loading files..." message
@@ -197,8 +207,11 @@ The Raw Bucket shows all files that have been uploaded to the raw S3 bucket (bef
 
 | Filename | Full S3 Path | Size | Last Modified |
 |----------|--------------|------|---------------|
-| `example_data.json` | `symptom-data/raw/example_data.json` | 45.2 KB | 12/15/2024, 2:30:45 PM |
-| `test_file.csv` | `symptom-data/raw/test_file.csv` | 1.2 MB | 12/15/2024, 3:15:22 PM |
+| `icd10_codes.json` | `medical-dictionaries/raw/icd10_codes.json` | 45.2 KB | 12/15/2024, 2:30:45 PM |
+| `lab_results.csv` | `clinical-data/raw/lab_results.csv` | 1.2 MB | 12/15/2024, 3:15:22 PM |
+| `clinical_guidelines.pdf` | `reference-data/raw/clinical_guidelines.pdf` | 2.1 MB | 12/15/2024, 4:20:10 PM |
+| `patient_transcript.json` | `medical-conversations/raw/patient_transcript.json` | 156 KB | 12/15/2024, 5:45:30 PM |
+| `surveillance_report.csv` | `epidemiology-data/raw/surveillance_report.csv` | 890 KB | 12/15/2024, 6:10:15 PM |
 
 ### Understanding the Raw Bucket
 
@@ -214,7 +227,7 @@ The Curated Bucket shows all processed files in the curated/processed S3 bucket 
 
 ### Step-by-Step Instructions
 
-1. **Click "Curated Bucket"** in the navigation bar (or go to `http://localhost:5000/curated-bucket`)
+1. **Click "Curated Bucket"** in the navigation bar (or go to `http://localhost:5001/curated-bucket`)
 
 2. **Wait for files to load**:
    - You'll see a loading spinner with "Loading files..." message
@@ -247,8 +260,10 @@ The Curated Bucket shows all processed files in the curated/processed S3 bucket 
 
 | Filename | Full S3 Path | Size | Last Modified |
 |----------|--------------|------|---------------|
-| `cleaned_data.jsonl` | `symptom-data/cleaned/cleaned_data.jsonl` | 2.5 MB | 12/15/2024, 2:35:10 PM |
-| `standardized_data.jsonl` | `symptom-data/standardized/standardized_data.jsonl` | 2.3 MB | 12/15/2024, 2:40:15 PM |
+| `cleaned_data.jsonl` | `clinical-data/cleaned/cleaned_data.jsonl` | 2.5 MB | 12/15/2024, 2:35:10 PM |
+| `standardized_data.jsonl` | `clinical-data/standardized/standardized_data.jsonl` | 2.3 MB | 12/15/2024, 2:40:15 PM |
+| `standardized_data.jsonl` | `medical-dictionaries/standardized/standardized_data.jsonl` | 1.8 MB | 12/15/2024, 3:20:25 PM |
+| `standardized_data.parquet` | `reference-data/standardized/standardized_data.parquet` | 3.2 MB | 12/15/2024, 4:45:50 PM |
 
 ---
 
@@ -256,7 +271,7 @@ The Curated Bucket shows all processed files in the curated/processed S3 bucket 
 
 ### Server Won't Start
 
-**Problem**: Error when running `make web` or `python web/run.py`
+**Problem**: Error when running `make web` or `python3 web/run.py`
 
 **Solutions**:
 1. **Check dependencies**: Ensure all requirements are installed
@@ -264,28 +279,37 @@ The Curated Bucket shows all processed files in the curated/processed S3 bucket 
    pip install -r requirements/web.txt
    ```
 
-2. **Check port availability**: Port 5000 might be in use
+2. **Check port availability**: If port 5001 is in use, use a different port
    ```bash
    # Use a different port
-   FLASK_PORT=8080 python web/run.py
+   FLASK_PORT=8080 python3 web/run.py
    ```
+   
+   **macOS Users - Port Conflicts**: 
+   - The default port is 5001 to avoid conflicts with macOS AirPlay Receiver (which uses port 5000)
+   - If you see "Address already in use" on port 5001, you can:
+     - Use a different port: `FLASK_PORT=8080 make web`
+     - Or kill the process using the port: `lsof -ti:5001 | xargs kill -9`
+   - To use port 5000 instead, disable AirPlay Receiver in System Settings → General → AirDrop & Handoff → AirPlay Receiver
 
 3. **Check environment variables**: Ensure `.env` file exists and has correct AWS credentials
 
 4. **Check Python version**: Ensure Python 3.11+ is being used
    ```bash
-   python --version
+   python3 --version
    ```
 
 ### Can't Access Web Interface
 
-**Problem**: Browser shows "This site can't be reached" or connection error
+**Problem**: Browser shows "This site can't be reached", "Access denied", or connection error
 
 **Solutions**:
 1. **Verify server is running**: Check terminal for server output
-2. **Check URL**: Ensure you're using `http://localhost:5000` (not `https://`)
-3. **Check firewall**: Ensure localhost connections aren't blocked
-4. **Try different browser**: Some browsers have strict security settings
+2. **Check URL**: Ensure you're using `http://localhost:5001` (not `https://`)
+3. **Check port**: Verify the server is running on the expected port (default: 5001)
+4. **macOS - 403 Forbidden Error**: If you see "Access to localhost was denied" with HTTP 403, port 5000 may be blocked by AirPlay Receiver. Use port 5001 (default) or disable AirPlay Receiver
+5. **Check firewall**: Ensure localhost connections aren't blocked
+6. **Try different browser**: Some browsers have strict security settings
 
 ### Upload Fails
 
@@ -343,19 +367,19 @@ The Curated Bucket shows all processed files in the curated/processed S3 bucket 
 ```bash
 make web
 # or
-python web/run.py
+python3 web/run.py
 ```
 
 ### Accessing Pages
-- **Upload**: `http://localhost:5000/`
-- **Raw Bucket**: `http://localhost:5000/raw-bucket`
-- **Curated Bucket**: `http://localhost:5000/curated-bucket`
+- **Upload**: `http://localhost:5001/`
+- **Raw Bucket**: `http://localhost:5001/raw-bucket`
+- **Curated Bucket**: `http://localhost:5001/curated-bucket`
 
 ### API Endpoints
-- **Health Check**: `http://localhost:5000/api/health`
-- **Raw Bucket API**: `http://localhost:5000/api/raw-bucket`
-- **Curated Bucket API**: `http://localhost:5000/api/curated-bucket`
-- **Categories API**: `http://localhost:5000/api/categories`
+- **Health Check**: `http://localhost:5001/api/health`
+- **Raw Bucket API**: `http://localhost:5001/api/raw-bucket`
+- **Curated Bucket API**: `http://localhost:5001/api/curated-bucket`
+- **Categories API**: `http://localhost:5001/api/categories`
 
 ### Keyboard Shortcuts
 - **CTRL+C**: Stop the web server (in terminal)

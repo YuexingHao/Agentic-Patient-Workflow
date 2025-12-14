@@ -2,7 +2,7 @@
 
 This repository provides a focused data cleaning and processing pipeline for healthcare datasets. It ingests data from various sources, cleans and standardizes the structure, and outputs processed data in standardized formats.
 
-> **Scope**: Multi-category dataset processing (e.g., _symptom-data_, _medication-info_, _provider-directory_, _epidemiology_) with configurable cleaning rules, schema validation, and data quality checks.
+> **Scope**: Multi-category dataset processing (e.g., _medical-dictionaries_, _clinical-data_, _reference-data_, _medical-conversations_, _epidemiology-data_) with configurable cleaning rules, schema validation, and data quality checks.
 
 ---
 
@@ -10,7 +10,7 @@ This repository provides a focused data cleaning and processing pipeline for hea
 
 | Term                 | Meaning                                                                                                 |
 | -------------------- | ------------------------------------------------------------------------------------------------------- |
-| **Dataset Category** | Logical topic / domain such as `symptom-data`, `medication-info`, `provider-directory`, `epidemiology`. |
+| **Dataset Category** | Logical topic / domain such as `medical-dictionaries`, `clinical-data`, `reference-data`, `medical-conversations`, `epidemiology-data`. |
 | **Data Version**     | Semantic version (major.minor.patch) tracked in metadata for reproducibility.                          |
 
 Everything in the repo—paths, pipeline stages, configurations—references **category** and **data version** for end-to-end traceability.
@@ -122,18 +122,24 @@ pip install -r requirements/all.txt
 
 ### Basic Usage
 
+The pipeline supports all five dataset categories. Examples:
+
 ```bash
 # Ingest data for a category
-make ingest cat=symptom-data
+make ingest cat=medical-dictionaries
+make ingest cat=clinical-data
+make ingest cat=reference-data
+make ingest cat=medical-conversations
+make ingest cat=epidemiology-data
 
 # Clean ingested data
-make clean cat=symptom-data
+make clean cat=clinical-data
 
 # Standardize cleaned data
-make standardize cat=symptom-data
+make standardize cat=medical-dictionaries
 
 # Run full pipeline (ingest → classify → clean → standardize)
-make pipeline cat=symptom-data
+make pipeline cat=reference-data
 ```
 
 ### Configuration
@@ -154,18 +160,27 @@ make pipeline cat=symptom-data
    ```
 
 3. **Configure dataset processing** in `config/dataset_configs.yaml`:
+   
+   All five categories are pre-configured:
+   - `medical-dictionaries` - Medical dictionaries, terminology, and coding systems
+   - `clinical-data` - Patient clinical information and documentation
+   - `reference-data` - Clinical guidelines, protocols, and research literature
+   - `medical-conversations` - Dialogue and communication records
+   - `epidemiology-data` - Population health and epidemiological data
+   
+   Example configuration for a category:
    ```yaml
    datasets:
-     symptom-data:
+     clinical-data:
        cleaning:
          rules:
            remove_duplicates: true
-           enable_phi_detection: false
+           enable_phi_detection: true  # Required for clinical data
        standardization:
          schema:
-           symptom_name:
+           patient_id:
              type: str
-             required: true
+             required: false
        output:
          format: jsonl
    ```
@@ -218,7 +233,7 @@ python web/run.py
 FLASK_PORT=8080 python web/run.py
 ```
 
-The web interface will be available at `http://localhost:5000` (or the port specified by `FLASK_PORT`).
+The web interface will be available at `http://localhost:5001` (or the port specified by `FLASK_PORT`).
 
 ### Features
 
@@ -260,7 +275,7 @@ The web interface provides three main features:
 The web interface uses the same environment variables as the CLI tools. See [Configuration](#configuration) section for details.
 
 Additional Flask-specific environment variables (optional):
-- `FLASK_PORT`: Port to run the web server on (default: 5000)
+- `FLASK_PORT`: Port to run the web server on (default: 5001)
 - `FLASK_HOST`: Host to bind to (default: 0.0.0.0)
 - `FLASK_ENV`: Environment mode (`development` or `production`)
 - `DEBUG`: Enable debug mode (default: false)
@@ -336,33 +351,33 @@ make lint    # Run linting
 make format  # Format code
 ```
 
-### Adding a New Dataset Category
+### Supported Dataset Categories
 
-The pipelines are generic and work with any category. To add a new dataset category:
+The system comes pre-configured with five dataset categories:
 
-1. Add configuration to `config/dataset_configs.yaml`:
-   ```yaml
-   datasets:
-     your-category:
-       description: "Description of your dataset"
-       cleaning:
-         rules:
-           remove_duplicates: true
-       standardization:
-         schema:
-           field_name:
-             type: str
-             required: true
-   ```
+1. **medical-dictionaries** - Medical dictionaries, terminology, and coding systems (ICD-10/11, SNOMED CT, RxNorm, CPT, HCPCS, LOINC, NDC)
+2. **clinical-data** - Patient clinical information, measurements, and documentation (lab results, vital signs, diagnostic codes, clinical notes)
+3. **reference-data** - Clinical guidelines, protocols, reference information, educational content, and research literature
+4. **medical-conversations** - Dialogue and communication records (patient-provider dialogues, telemedicine transcripts, consultations)
+5. **epidemiology-data** - Population health and epidemiological data (disease surveillance, public health reports, population statistics)
 
-2. Use the existing generic pipelines:
-   ```bash
-   make ingest cat=your-category
-   make classify cat=your-category
-   make clean cat=your-category
-   make standardize cat=your-category
-   ```
+All categories are configured in `config/dataset_configs.yaml` and ready to use. The pipelines are generic and work with any category:
 
+```bash
+# Works with all categories
+make ingest cat=<category>
+make classify cat=<category>
+make clean cat=<category>
+make standardize cat=<category>
+make pipeline cat=<category>
+```
+
+### Adding a New Dataset Category (Optional)
+
+To add a new dataset category beyond the five pre-configured ones:
+
+1. Add configuration to `config/dataset_configs.yaml` following the existing pattern
+2. Use the existing generic pipelines - they work with any category
 3. (Optional) For custom ingestion logic, extend `BaseIngestionPipeline` in a new file or modify `ingest_data.py`
 
 ---

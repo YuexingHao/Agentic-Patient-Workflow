@@ -2,8 +2,7 @@
 """
 Base ingestion class for data pipelines.
 
-Provides common functionality for ingesting data from various sources
-and formats (CSV, JSON, Parquet, Excel, PDF, API endpoints).
+Provides common functionality for ingesting data and saving to S3.
 """
 
 import json
@@ -20,13 +19,14 @@ from dotenv import load_dotenv
 
 from config.config_loader import ConfigLoader
 from scripts.version_manager import VersionManager
+from utils.logging_config import setup_logging
 from utils.s3_storage import S3Storage
 
 # Load environment variables
 load_dotenv()
 
-# Configure logging
-logging.basicConfig(level=logging.INFO)
+# Configure logging (centralized)
+setup_logging()
 logger = logging.getLogger(__name__)
 
 
@@ -43,18 +43,12 @@ class BaseIngestionPipeline(ABC):
         Initialize the ingestion pipeline.
 
         Args:
-            category: Dataset category (e.g., 'symptom-data', 'medication-info')
+            category: Dataset category (e.g., 'medical-dictionaries', 'clinical-data', 'reference-data', 'medical-conversations', 'epidemiology-data')
             output_directory: Base output directory for data (kept for compatibility, but data goes to S3)
             config_loader: Optional ConfigLoader instance
         """
         self.category = category
-        self.output_directory = Path(output_directory) / category
-        # Keep local directories for temporary operations if needed
-        self.output_directory.mkdir(parents=True, exist_ok=True)
-        self.raw_data_directory = self.output_directory / "raw"
-        self.raw_data_directory.mkdir(exist_ok=True)
-        self.metadata_directory = self.output_directory / "metadata"
-        self.metadata_directory.mkdir(exist_ok=True)
+        # Note: Data is stored in S3, local directories are not needed
         self.config_loader = config_loader or ConfigLoader()
         try:
             self.dataset_config = self.config_loader.get_dataset_config(category)
@@ -66,63 +60,6 @@ class BaseIngestionPipeline(ABC):
         # Initialize S3 storage
         self.s3_storage = S3Storage()
         self.version_manager = VersionManager(category, output_directory)
-
-    def load_csv(self, file_path: Union[str, Path]) -> pd.DataFrame:
-        """Load data from a CSV file."""
-        logger.info(f"Loading CSV file: {file_path}")
-        return pd.read_csv(file_path)
-
-    def load_json(self, file_path: Union[str, Path]) -> Union[Dict, List]:
-        """Load data from a JSON file."""
-        logger.info(f"Loading JSON file: {file_path}")
-        with open(file_path, "r", encoding="utf-8") as f:
-            return json.load(f)
-
-    def load_parquet(self, file_path: Union[str, Path]) -> pd.DataFrame:
-        """Load data from a Parquet file."""
-        logger.info(f"Loading Parquet file: {file_path}")
-        return pd.read_parquet(file_path)
-
-    def load_excel(
-        self, file_path: Union[str, Path], sheet_name: Optional[str] = None
-    ) -> pd.DataFrame:
-        """Load data from an Excel file."""
-        logger.info(f"Loading Excel file: {file_path}")
-        return pd.read_excel(file_path, sheet_name=sheet_name)
-
-    def load_pdf(self, file_path: Union[str, Path]) -> str:
-        """Extract text from a PDF file."""
-        try:
-            import pdfplumber
-        except ImportError:
-            raise ImportError(
-                "pdfplumber is required for PDF processing. Install with: pip install pdfplumber"
-            )
-
-        logger.info(f"Extracting text from PDF: {file_path}")
-        text_content = []
-        with pdfplumber.open(file_path) as pdf:
-            for page in pdf.pages:
-                text = page.extract_text()
-                if text:
-                    text_content.append(text)
-        return "\n".join(text_content)
-
-    def load_from_api(
-        self, url: str, headers: Optional[Dict] = None
-    ) -> Union[Dict, List]:
-        """Load data from an API endpoint."""
-        try:
-            import requests
-        except ImportError:
-            raise ImportError(
-                "requests is required for API calls. Install with: pip install requests"
-            )
-
-        logger.info(f"Fetching data from API: {url}")
-        response = requests.get(url, headers=headers or {})
-        response.raise_for_status()
-        return response.json()
 
     def save_data(
         self,
@@ -184,6 +121,33 @@ class BaseIngestionPipeline(ABC):
         else:
             raise ValueError(f"Cannot save {type(data)} as {format}")
 
+    def _get_classification_from_config(
+        self, classification: Optional[Dict[str, Any]] = None
+    ) -> Optional[Dict[str, Any]]:
+        """
+        Get classification from provided value or fall back to config defaults.
+
+        Args:
+            classification: Optional classification dictionary to use as-is
+
+        Returns:
+            Classification dictionary or None
+        """
+        if classification is not None:
+            return classification
+
+        classification_config = self.dataset_config.get("classification", {})
+        if not classification_config:
+            return None
+
+        return {
+            "primary_type": classification_config.get(
+                "primary_type", "unstructured_text"
+            ),
+            "secondary_type": classification_config.get("secondary_type", "unknown"),
+            "content_category": classification_config.get("content_category", "general"),
+        }
+
     def create_metadata(
         self,
         ingested_files: Dict[str, str],
@@ -200,20 +164,8 @@ class BaseIngestionPipeline(ABC):
             version: Optional version string (e.g., "1.0.0")
             classification: Optional classification metadata
         """
-        # Get classification from config if not provided (simplified schema)
-        if classification is None:
-            classification_config = self.dataset_config.get("classification", {})
-            classification = {
-                "primary_type": classification_config.get(
-                    "primary_type", "unstructured_text"
-                ),
-                "secondary_type": classification_config.get(
-                    "secondary_type", "unknown"
-                ),
-                "content_category": classification_config.get(
-                    "content_category", "general"
-                ),
-            }
+        # Get classification from provided value or config
+        classification = self._get_classification_from_config(classification)
 
         # Get version info
         version_config = self.dataset_config.get("versioning", {})
@@ -314,24 +266,8 @@ class BaseIngestionPipeline(ABC):
                 change_summary=f"Uploaded {len(uploaded_files)} file(s)",
             )
 
-        # Use provided classification or get from config
-        if classification is None:
-            classification_config = self.dataset_config.get("classification", {})
-            classification = (
-                {
-                    "primary_type": classification_config.get(
-                        "primary_type", "unstructured_text"
-                    ),
-                    "secondary_type": classification_config.get(
-                        "secondary_type", "unknown"
-                    ),
-                    "content_category": classification_config.get(
-                        "content_category", "general"
-                    ),
-                }
-                if classification_config
-                else None
-            )
+        # Get classification from provided value or config
+        classification = self._get_classification_from_config(classification)
 
         # Create metadata
         self.create_metadata(
@@ -376,23 +312,8 @@ class BaseIngestionPipeline(ABC):
             # Use existing version or create new one based on config
             version = current_version
 
-        # Get classification from config (simplified - only primary_type, secondary_type, content_category)
-        classification_config = self.dataset_config.get("classification", {})
-        classification = (
-            {
-                "primary_type": classification_config.get(
-                    "primary_type", "unstructured_text"
-                ),
-                "secondary_type": classification_config.get(
-                    "secondary_type", "unknown"
-                ),
-                "content_category": classification_config.get(
-                    "content_category", "general"
-                ),
-            }
-            if classification_config
-            else None
-        )
+        # Get classification from config
+        classification = self._get_classification_from_config()
 
         # Create metadata with version and classification
         self.create_metadata(

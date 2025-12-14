@@ -22,10 +22,10 @@
                         <select class="form-select" id="category" name="category">
                             {% if categories %}
                                 {% for cat in categories %}
-                                    <option value="{{ cat }}" {% if cat == 'symptom-data' %}selected{% endif %}>{{ cat }}</option>
+                                    <option value="{{ cat }}" {% if loop.first %}selected{% endif %}>{{ cat }}</option>
                                 {% endfor %}
                             {% else %}
-                                <option value="symptom-data" selected>symptom-data</option>
+                                <option value="" disabled>No categories configured</option>
                             {% endif %}
                         </select>
                         <div class="form-text">Select the dataset category for this file</div>

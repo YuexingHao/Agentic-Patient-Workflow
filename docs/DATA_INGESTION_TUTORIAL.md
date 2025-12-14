@@ -29,7 +29,11 @@ Data Source → Ingestion Pipeline → Raw Data (data/<category>/raw/) + Metadat
 
 The repository handles **multiple healthcare data categories**:
 
-- **symptom-data** - Patient symptoms, ICD codes, clinical guidelines
+- **medical-dictionaries** - Medical dictionaries, terminology, and coding systems (ICD-10/11, SNOMED CT, RxNorm, CPT, HCPCS, LOINC, NDC)
+- **clinical-data** - Patient clinical information, measurements, and documentation
+- **reference-data** - Clinical guidelines, protocols, reference information, educational content, and research literature
+- **medical-conversations** - Dialogue and communication records
+- **epidemiology-data** - Population health and epidemiological data
 - **medication-info** - Drug information, dosages, interactions
 - **provider-directory** - Doctor/hospital information, specialties
 - **epidemiology** - Public health data, disease patterns
@@ -41,7 +45,9 @@ Each category follows the same pipeline: **Ingest → Clean → Standardize**
 ### Free/Public Sources
 
 - **Medication Data**: FDA drug database, RxNorm, DrugBank
-- **Symptom Data**: ICD-10 codes, PubMed abstracts, clinical guidelines
+- **Medical Dictionaries**: ICD-10/11 codes, SNOMED CT, RxNorm, medical terminology
+- **Clinical Data**: Lab results, vital signs, diagnostic codes, clinical notes
+- **Reference Data**: Clinical guidelines, treatment protocols, research papers
 - **Provider Data**: CMS provider data, NPI registry
 - **Epidemiology**: CDC data, WHO statistics, public health reports
 
@@ -56,7 +62,14 @@ Each category follows the same pipeline: **Ingest → Clean → Standardize**
 
 ### A. Choose a Category
 
-Start with one category. For this example, we'll use **symptom-data** (already implemented).
+All five categories are pre-configured and ready to use:
+- **medical-dictionaries** - Medical dictionaries, terminology, and coding systems
+- **clinical-data** - Patient clinical information and documentation  
+- **reference-data** - Clinical guidelines, protocols, and research literature
+- **medical-conversations** - Dialogue and communication records
+- **epidemiology-data** - Population health and epidemiological data
+
+For this tutorial, we'll use **clinical-data** as an example, but the same process works for all categories.
 
 ### B. Create the Ingestion Script
 

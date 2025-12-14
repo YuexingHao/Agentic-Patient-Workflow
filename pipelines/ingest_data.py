@@ -14,12 +14,13 @@ from typing import Dict
 from dotenv import load_dotenv
 
 from pipelines.base_ingestion import BaseIngestionPipeline
+from utils.logging_config import setup_logging
 
 # Load environment variables
 load_dotenv()
 
-# Configure logging
-logging.basicConfig(level=logging.INFO)
+# Configure logging (centralized)
+setup_logging()
 logger = logging.getLogger(__name__)
 
 
@@ -31,7 +32,7 @@ class GenericIngestionPipeline(BaseIngestionPipeline):
         Initialize the ingestion pipeline.
 
         Args:
-            category: Dataset category (e.g., 'symptom-data', 'medication-info')
+            category: Dataset category (e.g., 'medical-dictionaries', 'clinical-data', 'reference-data', 'medical-conversations', 'epidemiology-data')
             output_directory: Base output directory for data
         """
         super().__init__(category=category, output_directory=output_directory)

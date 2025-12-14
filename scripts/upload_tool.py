@@ -18,6 +18,7 @@ from dotenv import load_dotenv
 from config.config_loader import ConfigLoader
 from pipelines.base_ingestion import BaseIngestionPipeline
 from pipelines.classify_data import DataClassifier
+from utils.logging_config import setup_logging
 from utils.s3_storage import S3Storage
 
 
@@ -44,10 +45,8 @@ class UploadIngestionPipeline(BaseIngestionPipeline):
 # Load environment variables
 load_dotenv()
 
-# Configure logging
-logging.basicConfig(
-    level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s"
-)
+# Configure logging (centralized)
+setup_logging()
 logger = logging.getLogger(__name__)
 
 
@@ -173,7 +172,7 @@ class UploadTool:
             output_directory: Base output directory (kept for compatibility, but data goes to S3)
         """
         self.category = category
-        self.output_directory = Path(output_directory)
+        # Note: output_directory parameter kept for compatibility but not used (data goes to S3)
         self.config_loader = ConfigLoader()
         self.validator = UploadValidator(category, self.config_loader)
         self.classifier = DataClassifier(category, self.config_loader)
@@ -254,7 +253,7 @@ class UploadTool:
         directory_path: Path,
         recursive: bool = False,
         metadata: Optional[Dict] = None,
-    ) -> List[Dict[str, any]]:
+    ) -> List[Dict[str, Any]]:
         """
         Upload all files in a directory.
 

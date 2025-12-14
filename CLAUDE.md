@@ -18,11 +18,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Novitas Data Processing Pipeline is a healthcare data management system focused on data ingestion, cleaning, standardization, and classification. It provides a structured pipeline for processing healthcare datasets across multiple categories (symptom-data, medication-info, provider-directory, epidemiology) with configurable cleaning rules, schema validation, and data quality checks.
+Novitas Data Processing Pipeline is a healthcare data management system focused on data ingestion, cleaning, standardization, and classification. It provides a structured pipeline for processing healthcare datasets across multiple categories (medical-dictionaries, clinical-data, reference-data, medical-conversations, epidemiology-data) with configurable cleaning rules, schema validation, and data quality checks.
 
 ## Key Architecture Concepts
 
-- **Dataset Categories**: Logical domains like `symptom-data`, `medication-info`, `provider-directory`, `epidemiology`
+- **Dataset Categories**: Logical domains like `medical-dictionaries`, `clinical-data`, `reference-data`, `medical-conversations`, `epidemiology-data`
 - **Data Versions**: Semantic versioning (major.minor.patch) tracked in metadata for reproducibility
 - **Classification System**: Three-level classification (Primary Type, Secondary Type, Content Category)
 - **Pipeline Stages**: ingest → classify → clean → standardize
@@ -31,19 +31,19 @@ Novitas Data Processing Pipeline is a healthcare data management system focused 
 
 ```bash
 # Data Pipeline Operations
-make ingest cat=symptom-data          # Ingest data for a category
-make classify cat=symptom-data        # Classify ingested data
-make clean cat=symptom-data            # Clean data
-make standardize cat=symptom-data      # Standardize data
-make pipeline cat=symptom-data        # Run full pipeline
+make ingest cat=medical-dictionaries          # Ingest data for a category
+make classify cat=medical-dictionaries        # Classify ingested data
+make clean cat=medical-dictionaries            # Clean data
+make standardize cat=medical-dictionaries      # Standardize data
+make pipeline cat=medical-dictionaries        # Run full pipeline
 
 # Upload Operations
-make upload cat=symptom-data file=path/to/file.json  # Upload a file
+make upload cat=medical-dictionaries file=path/to/file.json  # Upload a file
 
 # Version Management
-make version cat=symptom-data action=create type=minor summary="Description"
-make version cat=symptom-data action=list
-make version cat=symptom-data action=current
+make version cat=medical-dictionaries action=create type=minor summary="Description"
+make version cat=medical-dictionaries action=list
+make version cat=medical-dictionaries action=current
 
 # Development
 make test                # Run tests
@@ -80,48 +80,52 @@ make clean-cache      # Remove pyc, cache, coverage files
 
 ### Data Pipeline Operations
 ```bash
-# Data ingestion (per category)
-make ingest cat=symptom-data
-make ingest cat=medication-info
+# Data ingestion (per category) - works with all 5 categories
+make ingest cat=medical-dictionaries
+make ingest cat=clinical-data
+make ingest cat=reference-data
+make ingest cat=medical-conversations
+make ingest cat=epidemiology-data
 
 # Classification
-make classify cat=symptom-data
+make classify cat=clinical-data
 
 # Data cleaning
-make clean cat=symptom-data
+make clean cat=reference-data
 
 # Data standardization
-make standardize cat=symptom-data
+make standardize cat=medical-dictionaries
 
 # Full pipeline (ingest → classify → clean → standardize)
-make pipeline cat=symptom-data
+make pipeline cat=epidemiology-data
 ```
 
 ### Upload Operations
 ```bash
-# Upload single file
-make upload cat=symptom-data file=path/to/file.json
+# Upload single file (works with any category)
+make upload cat=clinical-data file=path/to/file.json
+make upload cat=medical-conversations file=path/to/file.json
 
 # Upload via CLI tool
-python scripts/upload_tool.py --category symptom-data --file path/to/file.json
-python scripts/upload_tool.py --category symptom-data --directory path/to/dir --recursive
+python scripts/upload_tool.py --category clinical-data --file path/to/file.json
+python scripts/upload_tool.py --category reference-data --directory path/to/dir --recursive
 ```
 
 ### Version Management
 ```bash
 # Create new version
-make version cat=symptom-data action=create type=minor summary="Description"
+make version cat=medical-dictionaries action=create type=minor summary="Description"
 
 # List all versions
-make version cat=symptom-data action=list
+make version cat=medical-dictionaries action=list
 
 # Show current version
-make version cat=symptom-data action=current
+make version cat=medical-dictionaries action=current
 
 # Via Python script
-python scripts/version_manager.py symptom-data --create minor --summary "Description"
-python scripts/version_manager.py symptom-data --list
-python scripts/version_manager.py symptom-data --current
+python scripts/version_manager.py medical-dictionaries --create minor --summary "Description"
+python scripts/version_manager.py medical-dictionaries --list
+python scripts/version_manager.py medical-dictionaries --current
 ```
 
 ## Core Architecture

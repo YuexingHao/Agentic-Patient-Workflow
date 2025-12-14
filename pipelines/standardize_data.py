@@ -8,15 +8,18 @@ field mapping, and data quality checks. Works with any dataset category.
 
 import json
 import logging
+import tempfile
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 import pandas as pd
 
 from config.config_loader import ConfigLoader
+from utils.logging_config import setup_logging
 from utils.s3_storage import S3Storage
 
-logging.basicConfig(level=logging.INFO)
+# Configure logging (centralized)
+setup_logging()
 logger = logging.getLogger(__name__)
 
 
@@ -183,7 +186,7 @@ def run(
     Run the standardization pipeline.
 
     Args:
-        category: Dataset category (e.g., 'symptom-data', 'medication-info')
+        category: Dataset category (e.g., 'medical-dictionaries', 'clinical-data', 'reference-data', 'medical-conversations', 'epidemiology-data')
         schema: Schema definition (defaults to config if None)
         field_mapping: Field mapping (defaults to config if None)
         output_format: Output format ('jsonl', 'parquet', 'csv') (defaults to config if None)
@@ -285,8 +288,6 @@ def run(
     logger.info(f"Quality check results: {quality_results}")
 
     # Save standardized data to S3
-    import tempfile
-
     if output_format == "jsonl":
         jsonl_content = "\n".join(
             json.dumps(record, ensure_ascii=False) for record in standardized_records

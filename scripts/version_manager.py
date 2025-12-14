@@ -13,13 +13,14 @@ from typing import Dict, List, Optional, Tuple
 
 from dotenv import load_dotenv
 
+from utils.logging_config import setup_logging
 from utils.s3_storage import S3Storage
 
 # Load environment variables
 load_dotenv()
 
-# Configure logging
-logging.basicConfig(level=logging.INFO)
+# Configure logging (centralized)
+setup_logging()
 logger = logging.getLogger(__name__)
 
 
@@ -39,11 +40,7 @@ class VersionManager:
             data_directory: Base data directory (kept for compatibility, but data is in S3)
         """
         self.category = category
-        self.data_directory = Path(data_directory) / category
-        # Keep local directories for temporary operations if needed
-        self.metadata_directory = self.data_directory / "metadata"
-        self.metadata_directory.mkdir(parents=True, exist_ok=True)
-        self.versions_file = self.metadata_directory / "versions.json"
+        # Note: data_directory parameter kept for compatibility but not used (data is in S3)
         self.s3_storage = S3Storage()
 
     def get_current_version(self) -> Optional[str]:
@@ -245,23 +242,6 @@ class VersionManager:
         if email:
             return f"{user} <{email}>"
         return user
-
-    def update_version_metadata(self, version: str, metadata_updates: Dict) -> None:
-        """
-        Update metadata for an existing version.
-
-        Args:
-            version: Version string
-            metadata_updates: Dictionary of metadata fields to update
-        """
-        versions = self._load_versions()
-        if version not in versions:
-            raise ValueError(f"Version {version} does not exist")
-
-        versions[version].update(metadata_updates)
-        self._save_versions(versions)
-
-        logger.info(f"Updated metadata for version {version}")
 
 
 def main():

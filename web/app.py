@@ -20,15 +20,14 @@ from dotenv import load_dotenv
 
 from config.config_loader import ConfigLoader
 from scripts.upload_tool import UploadTool
+from utils.logging_config import setup_logging
 from utils.s3_storage import S3Storage
 
 # Load environment variables
 load_dotenv()
 
-# Configure logging
-logging.basicConfig(
-    level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s"
-)
+# Configure logging (centralized)
+setup_logging()
 logger = logging.getLogger(__name__)
 
 # Initialize Flask app
@@ -162,7 +161,7 @@ def upload_file():
 
     Request:
         - file: File to upload (multipart/form-data)
-        - category: Dataset category (optional, defaults to 'symptom-data' if not provided)
+        - category: Dataset category (optional, defaults to first available category from config)
 
     Returns:
         JSON response with success status and S3 key
@@ -182,10 +181,15 @@ def upload_file():
     if file.filename == "":
         return jsonify({"success": False, "message": "No file selected"}), 400
 
-    # Get category from form or use default
-    category = request.form.get("category", "symptom-data").strip()
+    # Get category from form or use first available category as default
+    category = request.form.get("category", "").strip()
     if not category:
-        category = "symptom-data"
+        # Get first available category from config as default
+        allowed_categories = get_allowed_categories()
+        if allowed_categories:
+            category = allowed_categories[0]
+        else:
+            return jsonify({"success": False, "message": "No dataset categories configured"}), 400
 
     # Validate category exists in config
     is_valid, error_msg = validate_category(category)

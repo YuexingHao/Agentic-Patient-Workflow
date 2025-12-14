@@ -8,6 +8,7 @@ and configuration. Uses rule-based classification with pattern matching.
 
 import logging
 import re
+import tempfile
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Dict, Optional
@@ -15,13 +16,14 @@ from typing import Any, Dict, Optional
 from dotenv import load_dotenv
 
 from config.config_loader import ConfigLoader
+from utils.logging_config import setup_logging
 from utils.s3_storage import S3Storage
 
 # Load environment variables
 load_dotenv()
 
-# Configure logging
-logging.basicConfig(level=logging.INFO)
+# Configure logging (centralized)
+setup_logging()
 logger = logging.getLogger(__name__)
 
 
@@ -553,35 +555,6 @@ class DataClassifier:
 
         return classification_updates
 
-    def classify_directory(self, directory: Path) -> Dict[str, Dict[str, Any]]:
-        """
-        Classify all files in a directory.
-
-        Args:
-            directory: Directory path to classify
-
-        Returns:
-            Dictionary mapping filenames to classifications
-        """
-        directory = Path(directory)
-        if not directory.exists():
-            raise ValueError(f"Directory does not exist: {directory}")
-
-        classifications = {}
-        for file_path in directory.iterdir():
-            if file_path.is_file():
-                try:
-                    # Read a preview of the file for content analysis
-                    content_preview = self._read_file_preview(file_path)
-                    classifications[file_path.name] = self.classify_file(
-                        file_path, content_preview
-                    )
-                except Exception as e:
-                    logger.warning(f"Failed to classify {file_path}: {e}")
-                    classifications[file_path.name] = self._get_default_classification()
-
-        return classifications
-
     def _read_file_preview(self, file_path: Path, max_bytes: int = 5000) -> str:
         """Read a preview of file content for classification."""
         try:
@@ -616,12 +589,7 @@ class DataClassificationPipeline:
             data_directory: Base data directory (kept for compatibility, but data is in S3)
         """
         self.category = category
-        self.data_directory = Path(data_directory) / category
-        # Keep local directories for temporary operations if needed
-        self.raw_data_directory = self.data_directory / "raw"
-        self.raw_data_directory.mkdir(parents=True, exist_ok=True)
-        self.metadata_directory = self.data_directory / "metadata"
-        self.metadata_directory.mkdir(parents=True, exist_ok=True)
+        # Note: Data is stored in S3, local directories are not needed
         self.classifier = DataClassifier(category)
         self.s3_storage = S3Storage()
 
@@ -640,8 +608,6 @@ class DataClassificationPipeline:
         for filename in raw_files:
             try:
                 # Download file temporarily for classification
-                import tempfile
-
                 with tempfile.NamedTemporaryFile(delete=False) as tmp_file:
                     tmp_path = Path(tmp_file.name)
                     self.s3_storage.download_file(

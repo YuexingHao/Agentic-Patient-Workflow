@@ -11,7 +11,10 @@ from typing import Any, Dict, Optional
 
 import yaml
 
-logging.basicConfig(level=logging.INFO)
+from utils.logging_config import setup_logging
+
+# Configure logging (centralized)
+setup_logging()
 logger = logging.getLogger(__name__)
 
 
@@ -57,7 +60,7 @@ class ConfigLoader:
         Get configuration for a specific dataset category.
 
         Args:
-            category: Dataset category name (e.g., 'symptom-data')
+            category: Dataset category name (e.g., 'medical-dictionaries', 'clinical-data', 'reference-data', 'medical-conversations', 'epidemiology-data')
 
         Returns:
             Configuration dictionary for the dataset category
@@ -169,7 +172,7 @@ if __name__ == "__main__":
     # Example usage
     loader = ConfigLoader()
     print("Available datasets:", loader.list_datasets())
-    print("\nSymptom data config:")
+    print("\nExample config for medical-dictionaries:")
     print(
-        yaml.dump(loader.get_dataset_config("symptom-data"), default_flow_style=False)
+        yaml.dump(loader.get_dataset_config("medical-dictionaries"), default_flow_style=False)
     )

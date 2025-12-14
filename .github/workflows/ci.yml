@@ -89,11 +89,11 @@ jobs:
       - name: Run DVC smoke test
         run: |
           # Create minimal test data
-          mkdir -p data/symptom-data/raw
-          echo '{"test": "data"}' > data/symptom-data/raw/test.json
+          mkdir -p data/medical-dictionaries/raw
+          echo '{"test": "data"}' > data/medical-dictionaries/raw/test.json
 
           # Run a simple DVC stage
-          dvc add data/symptom-data/raw/test.json
+          dvc add data/medical-dictionaries/raw/test.json
           dvc push
 
   security-scan:

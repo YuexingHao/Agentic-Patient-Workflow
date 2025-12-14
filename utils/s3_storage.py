@@ -19,8 +19,11 @@ from dotenv import load_dotenv
 # Load environment variables
 load_dotenv()
 
-# Configure logging
-logging.basicConfig(level=logging.INFO)
+# Import after dotenv to ensure env vars are loaded
+from utils.logging_config import setup_logging
+
+# Configure logging (centralized)
+setup_logging()
 logger = logging.getLogger(__name__)
 
 
@@ -107,7 +110,7 @@ class S3Storage:
         Generate S3 key path for a file.
 
         Args:
-            category: Dataset category (e.g., 'symptom-data')
+            category: Dataset category (e.g., 'medical-dictionaries', 'clinical-data', 'reference-data', 'medical-conversations', 'epidemiology-data')
             data_type: Type of data ('raw', 'cleaned', 'standardized', 'metadata')
             filename: Filename
 
@@ -437,77 +440,4 @@ class S3Storage:
             return files
         except ClientError as e:
             logger.error(f"Failed to list all files in bucket {bucket_name}: {e}")
-            raise
-
-    def delete_file(
-        self,
-        category: str,
-        data_type: str,
-        filename: str,
-        bucket: Optional[str] = None,
-    ) -> None:
-        """
-        Delete a file from S3.
-
-        Args:
-            category: Dataset category
-            data_type: Type of data ('raw', 'cleaned', 'standardized', 'metadata')
-            filename: Filename
-            bucket: Optional bucket name
-        """
-        # Determine bucket based on data_type
-        if bucket is None:
-            if data_type == "raw":
-                bucket = self.raw_bucket
-            else:
-                bucket = self.processed_bucket
-
-        s3_key = self._get_s3_path(category, data_type, filename)
-
-        try:
-            self.s3_client.delete_object(Bucket=bucket, Key=s3_key)
-            logger.info(f"Deleted s3://{bucket}/{s3_key}")
-        except ClientError as e:
-            logger.error(f"Failed to delete file from S3: {e}")
-            raise
-
-    def get_file_url(
-        self,
-        category: str,
-        data_type: str,
-        filename: str,
-        bucket: Optional[str] = None,
-        expiration: int = 3600,
-    ) -> str:
-        """
-        Generate a presigned URL for a file in S3.
-
-        Args:
-            category: Dataset category
-            data_type: Type of data ('raw', 'cleaned', 'standardized', 'metadata')
-            filename: Filename
-            bucket: Optional bucket name
-            expiration: URL expiration time in seconds (default: 1 hour)
-
-        Returns:
-            Presigned URL
-        """
-        # Determine bucket based on data_type
-        if bucket is None:
-            if data_type == "raw":
-                bucket = self.raw_bucket
-            else:
-                bucket = self.processed_bucket
-
-        s3_key = self._get_s3_path(category, data_type, filename)
-
-        try:
-            url = self.s3_client.generate_presigned_url(
-                "get_object",
-                Params={"Bucket": bucket, "Key": s3_key},
-                ExpiresIn=expiration,
-            )
-            return url
-        except ClientError as e:
-            logger.error(f"Failed to generate presigned URL: {e}")
             raise

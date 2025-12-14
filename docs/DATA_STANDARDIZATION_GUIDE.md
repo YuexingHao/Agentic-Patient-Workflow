@@ -43,11 +43,15 @@ Cleaned Data (data/<category>/cleaned/)
 ### Command Line
 
 ```bash
-# Standardize data for a category
-make standardize cat=symptom-data
+# Standardize data for a category (works with all 5 categories)
+make standardize cat=medical-dictionaries
+make standardize cat=clinical-data
+make standardize cat=reference-data
+make standardize cat=medical-conversations
+make standardize cat=epidemiology-data
 
 # Or run directly
-python pipelines/standardize_data.py symptom-data
+python pipelines/standardize_data.py clinical-data
 ```
 
 ### Python API
@@ -55,18 +59,18 @@ python pipelines/standardize_data.py symptom-data
 ```python
 from pipelines.standardize_data import run
 
-# Basic usage
-run(category="symptom-data")
+# Basic usage (works with any category)
+run(category="clinical-data")
 
 # With custom options
 run(
-    category="symptom-data",
+    category="reference-data",
     schema={
-        "symptom_name": {"type": str, "required": True, "min_length": 1},
+        "code": {"type": str, "required": True, "min_length": 1},
         "description": {"type": str, "required": False},
     },
     field_mapping={
-        "symptom": "symptom_name",
+        "code_value": "code",
         "description": "description",
     },
     output_format="parquet"
@@ -75,15 +79,16 @@ run(
 
 ## Configuration
 
-Standardization settings can be configured in `config/dataset_configs.yaml`:
+Standardization settings can be configured in `config/dataset_configs.yaml` for each category:
 
 ```yaml
 datasets:
-  symptom-data:
+  # Example: medical-dictionaries category
+  medical-dictionaries:
     standardization:
       enabled: true
       schema:
-        symptom_name:
+        code:
           type: str
           required: true
           min_length: 1
@@ -94,13 +99,33 @@ datasets:
           type: str
           required: true
       field_mapping:
-        symptom: symptom_name
+        code_value: code
         description: description
-        common_causes: causes
-        severity_levels: severity
     output:
       format: jsonl  # Options: jsonl, parquet, csv
-      path: data/symptom-data/standardized
+      path: data/medical-dictionaries/standardized
+      filename: standardized_data
+  
+  # Example: clinical-data category (different schema)
+  clinical-data:
+    standardization:
+      enabled: true
+      schema:
+        patient_id:
+          type: str
+          required: false
+        test_name:
+          type: str
+          required: false
+        test_result:
+          type: str
+          required: false
+        source_file:
+          type: str
+          required: true
+    output:
+      format: jsonl
+      path: data/clinical-data/standardized
       filename: standardized_data
 ```
 
@@ -149,31 +174,31 @@ field_mapping:
 ```
 
 Example:
-- Input: `{"symptom": "headache", "desc": "pain"}`
-- After mapping: `{"symptom_name": "headache", "description": "pain"}`
+- Input: `{"code_value": "I10", "desc": "Essential hypertension"}`
+- After mapping: `{"code": "I10", "description": "Essential hypertension"}`
 
 ## Output Formats
 
 ### JSONL (Default)
 Line-delimited JSON format, one record per line:
 ```json
-{"symptom_name": "headache", "description": "pain in head"}
-{"symptom_name": "fever", "description": "elevated temperature"}
+{"code": "I10", "description": "Essential hypertension"}
+{"code": "E11", "description": "Type 2 diabetes mellitus"}
 ```
 
 ### Parquet
 Columnar format optimized for analytics:
 ```python
 import pandas as pd
-df = pd.read_parquet("data/symptom-data/standardized/standardized_data.parquet")
+df = pd.read_parquet("data/medical-dictionaries/standardized/standardized_data.parquet")
 ```
 
 ### CSV
 Comma-separated values:
 ```csv
-symptom_name,description,source_file
-headache,pain in head,common_symptoms.json
-fever,elevated temperature,common_symptoms.json
+code,description,source_file
+I10,Essential hypertension,icd10_codes.json
+E11,Type 2 diabetes mellitus,icd10_codes.json
 ```
 
 ## Output Files
@@ -192,7 +217,7 @@ The standardization pipeline produces:
        "records_with_invalid_types": 0,
        "duplicate_records": 0
      },
-     "output_file": "data/symptom-data/standardized/standardized_data.jsonl",
+     "output_file": "data/medical-dictionaries/standardized/standardized_data.jsonl",
      "output_format": "jsonl"
    }
    ```
@@ -256,17 +281,24 @@ The pipeline automatically runs quality checks:
 ## Example: Complete Workflow
 
 ```bash
+# Example workflow for clinical-data (same process works for all categories)
 # 1. Ingest data
-make ingest cat=symptom-data
+make ingest cat=clinical-data
 
 # 2. Clean data
-make clean cat=symptom-data
+make clean cat=clinical-data
 
 # 3. Standardize data
-make standardize cat=symptom-data
+make standardize cat=clinical-data
 
 # 4. Check results
-cat data/symptom-data/standardized/standardization_report.json
+cat data/clinical-data/standardized/standardization_report.json
+
+# You can run the same pipeline for other categories:
+# make pipeline cat=medical-dictionaries
+# make pipeline cat=reference-data
+# make pipeline cat=medical-conversations
+# make pipeline cat=epidemiology-data
 ```
 
 ## Next Steps

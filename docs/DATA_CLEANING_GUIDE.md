@@ -47,11 +47,15 @@ Raw Data (data/<category>/raw/)
 ### Command Line
 
 ```bash
-# Clean data for a category
-make clean cat=symptom-data
+# Clean data for a category (works with all 5 categories)
+make clean cat=medical-dictionaries
+make clean cat=clinical-data
+make clean cat=reference-data
+make clean cat=medical-conversations
+make clean cat=epidemiology-data
 
 # Or run directly
-python pipelines/clean_data.py symptom-data
+python pipelines/clean_data.py clinical-data
 ```
 
 ### Python API
@@ -59,12 +63,12 @@ python pipelines/clean_data.py symptom-data
 ```python
 from pipelines.clean_data import run
 
-# Basic usage
-run(category="symptom-data")
+# Basic usage (works with any category)
+run(category="clinical-data")
 
 # With custom options
 run(
-    category="symptom-data",
+    category="reference-data",
     remove_duplicates=True,
     enable_phi_detection=True,
     cleaning_rules={
@@ -81,7 +85,7 @@ Cleaning rules can be configured in `config/dataset_configs.yaml`:
 
 ```yaml
 datasets:
-  symptom-data:
+  medical-dictionaries:
     cleaning:
       enabled: true
       rules:
@@ -102,7 +106,7 @@ The cleaning pipeline produces:
    {
      "total_records": 150,
      "source_files": 3,
-     "output_file": "data/symptom-data/cleaned/cleaned_data.jsonl",
+     "output_file": "data/medical-dictionaries/cleaned/cleaned_data.jsonl",
      "cleaning_rules_applied": {...},
      "duplicates_removed": true,
      "phi_detection_enabled": false
@@ -146,7 +150,7 @@ The pipeline will:
 
 Example output:
 ```
-WARNING: PHI patterns detected in icd10_symptoms.json: 2 findings. Review recommended.
+WARNING: PHI patterns detected in icd10_codes.json: 2 findings. Review recommended.
 ```
 
 ## Best Practices

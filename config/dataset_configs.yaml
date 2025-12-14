@@ -1,14 +1,15 @@
 # Dataset configuration for data processing pipelines
 # Each dataset category has its own configuration for ingestion, cleaning, and standardization
+# Categories align with MEDICAL_DATA_CLASSIFICATIONS.md schema
 
 datasets:
-  symptom-data:
-    description: "Symptom-related healthcare data including ICD-10 codes, common symptoms, and clinical guidelines"
+  medical-dictionaries:
+    description: "Medical dictionaries, terminology, and coding systems (ICD-10/11, SNOMED CT, RxNorm, CPT, HCPCS, LOINC, NDC)"
     
     classification:
       primary_type: "structured"  # structured, unstructured_text, semi_structured
       secondary_type: "medical_dictionaries"  # medical_dictionaries, clinical_data, reference_data, medical_conversations, epidemiology_data
-      content_category: "codes"  # optional granular category
+      content_category: "codes"  # codes, terminology
       auto_classify: true  # Enable automatic classification
     
     upload:
@@ -20,11 +21,8 @@ datasets:
     
     source:
       type: json
-      path: s3://novitas-data-raw/symptom-data/raw  # S3 path for raw data
-      files:
-        - icd10_symptoms.json
-        - common_symptoms.json
-        - symptom_guidelines.json
+      path: s3://novitas-data-raw/medical-dictionaries/raw  # S3 path for raw data
+      files: []  # Files will be uploaded via web interface or CLI
     
     versioning:
       version_scheme: "semantic"  # semantic, hash_based
@@ -43,45 +41,262 @@ datasets:
     standardization:
       enabled: true
       schema:
-        symptom_name:
+        code:
           type: str
           required: true
           min_length: 1
         description:
           type: str
           required: false
+        code_system:
+          type: str
+          required: false
         source_file:
           type: str
           required: true
-      field_mapping:
-        symptom: symptom_name
-        description: description
-        common_causes: causes
-        severity_levels: severity
+      field_mapping: {}  # Custom field mappings can be added as needed
     
     output:
       format: jsonl  # Options: jsonl, parquet, csv
-      path: s3://novitas-data-processed/symptom-data/standardized  # S3 path for processed data
+      path: s3://novitas-data-processed/medical-dictionaries/standardized  # S3 path for processed data
       filename: standardized_data
 
-  # Example configuration for additional dataset categories
-  # medication-info:
-  #   description: "Medication information and drug databases"
-  #   source:
-  #     type: csv
-  #     path: data/medication-info/raw
-  #   cleaning:
-  #     enabled: true
-  #     rules:
-  #       normalize_whitespace: true
-  #       remove_duplicates: true
-  #   standardization:
-  #     enabled: true
-  #     schema:
-  #       medication_name:
-  #         type: str
-  #         required: true
-  #   output:
-  #     format: parquet
-  #     path: data/medication-info/standardized
+  clinical-data:
+    description: "Patient clinical information, measurements, and documentation (lab results, vital signs, diagnostic codes, imaging reports, pathology reports, clinical notes)"
+    
+    classification:
+      primary_type: "semi_structured"  # structured, unstructured_text, semi_structured
+      secondary_type: "clinical_data"  # medical_dictionaries, clinical_data, reference_data, medical_conversations, epidemiology_data
+      content_category: "test_results"  # test_results, reports, clinical_notes
+      auto_classify: true  # Enable automatic classification
+    
+    upload:
+      max_file_size: "100MB"  # Maximum file size
+      allowed_formats: [csv, json, jsonl, txt, pdf]  # Allowed file formats
+      required_fields: []  # Required fields for structured data (empty = no validation)
+      phi_detection: true  # Enable PHI detection on upload (required for clinical data)
+      auto_classify: true  # Enable automatic classification on upload
+    
+    source:
+      type: json
+      path: s3://novitas-data-raw/clinical-data/raw  # S3 path for raw data
+      files: []  # Files will be uploaded via web interface or CLI
+    
+    versioning:
+      version_scheme: "semantic"  # semantic, hash_based
+      auto_increment: "minor"  # major, minor, patch
+      require_review: false
+    
+    cleaning:
+      enabled: true
+      rules:
+        normalize_whitespace: true
+        remove_control_chars: true
+        handle_missing_values: "none"  # Options: "none", "empty_string", "remove"
+        remove_duplicates: true
+        enable_phi_detection: true  # PHI detection enabled for clinical data
+    
+    standardization:
+      enabled: true
+      schema:
+        patient_id:
+          type: str
+          required: false  # May be de-identified
+        test_name:
+          type: str
+          required: false
+        test_result:
+          type: str
+          required: false
+        date:
+          type: str
+          required: false
+        source_file:
+          type: str
+          required: true
+      field_mapping: {}  # Custom field mappings can be added as needed
+    
+    output:
+      format: jsonl  # Options: jsonl, parquet, csv
+      path: s3://novitas-data-processed/clinical-data/standardized  # S3 path for processed data
+      filename: standardized_data
 
+  reference-data:
+    description: "Clinical guidelines, protocols, reference information, educational content, and research literature (drug interactions, treatment protocols, clinical guidelines, research papers, clinical trials)"
+    
+    classification:
+      primary_type: "unstructured_text"  # structured, unstructured_text, semi_structured
+      secondary_type: "reference_data"  # medical_dictionaries, clinical_data, reference_data, medical_conversations, epidemiology_data
+      content_category: "guidelines_protocols"  # guidelines_protocols, drug_information, educational_materials, research_publications, clinical_trials
+      auto_classify: true  # Enable automatic classification
+    
+    upload:
+      max_file_size: "100MB"  # Maximum file size
+      allowed_formats: [csv, json, jsonl, txt, pdf]  # Allowed file formats
+      required_fields: []  # Required fields for structured data (empty = no validation)
+      phi_detection: false  # Enable PHI detection on upload (optional, required, disabled)
+      auto_classify: true  # Enable automatic classification on upload
+    
+    source:
+      type: json
+      path: s3://novitas-data-raw/reference-data/raw  # S3 path for raw data
+      files: []  # Files will be uploaded via web interface or CLI
+    
+    versioning:
+      version_scheme: "semantic"  # semantic, hash_based
+      auto_increment: "minor"  # major, minor, patch
+      require_review: false
+    
+    cleaning:
+      enabled: true
+      rules:
+        normalize_whitespace: true
+        remove_control_chars: true
+        handle_missing_values: "none"  # Options: "none", "empty_string", "remove"
+        remove_duplicates: true
+        enable_phi_detection: false  # Set to true to enable PHI detection
+    
+    standardization:
+      enabled: true
+      schema:
+        title:
+          type: str
+          required: false
+        content:
+          type: str
+          required: false
+        document_type:
+          type: str
+          required: false
+        source_file:
+          type: str
+          required: true
+      field_mapping: {}  # Custom field mappings can be added as needed
+    
+    output:
+      format: jsonl  # Options: jsonl, parquet, csv
+      path: s3://novitas-data-processed/reference-data/standardized  # S3 path for processed data
+      filename: standardized_data
+
+  medical-conversations:
+    description: "Dialogue and communication records (patient-provider dialogues, telemedicine transcripts, clinical consultations, patient interviews, provider consultations, call center transcripts)"
+    
+    classification:
+      primary_type: "unstructured_text"  # structured, unstructured_text, semi_structured
+      secondary_type: "medical_conversations"  # medical_dictionaries, clinical_data, reference_data, medical_conversations, epidemiology_data
+      content_category: "patient_interactions"  # patient_interactions, provider_interactions
+      auto_classify: true  # Enable automatic classification
+    
+    upload:
+      max_file_size: "100MB"  # Maximum file size
+      allowed_formats: [csv, json, jsonl, txt, pdf]  # Allowed file formats
+      required_fields: []  # Required fields for structured data (empty = no validation)
+      phi_detection: true  # Enable PHI detection on upload (required for conversations)
+      auto_classify: true  # Enable automatic classification on upload
+    
+    source:
+      type: json
+      path: s3://novitas-data-raw/medical-conversations/raw  # S3 path for raw data
+      files: []  # Files will be uploaded via web interface or CLI
+    
+    versioning:
+      version_scheme: "semantic"  # semantic, hash_based
+      auto_increment: "minor"  # major, minor, patch
+      require_review: false
+    
+    cleaning:
+      enabled: true
+      rules:
+        normalize_whitespace: true
+        remove_control_chars: true
+        handle_missing_values: "none"  # Options: "none", "empty_string", "remove"
+        remove_duplicates: true
+        enable_phi_detection: true  # PHI detection enabled for conversations
+    
+    standardization:
+      enabled: true
+      schema:
+        speaker:
+          type: str
+          required: false
+        message:
+          type: str
+          required: false
+        timestamp:
+          type: str
+          required: false
+        conversation_id:
+          type: str
+          required: false
+        source_file:
+          type: str
+          required: true
+      field_mapping: {}  # Custom field mappings can be added as needed
+    
+    output:
+      format: jsonl  # Options: jsonl, parquet, csv
+      path: s3://novitas-data-processed/medical-conversations/standardized  # S3 path for processed data
+      filename: standardized_data
+
+  epidemiology-data:
+    description: "Population health and epidemiological data (disease surveillance, public health reports, population statistics, outbreak data, health trends, incidence/prevalence data)"
+    
+    classification:
+      primary_type: "structured"  # structured, unstructured_text, semi_structured
+      secondary_type: "epidemiology_data"  # medical_dictionaries, clinical_data, reference_data, medical_conversations, epidemiology_data
+      content_category: "surveillance"  # surveillance, public_health_reports, statistics
+      auto_classify: true  # Enable automatic classification
+    
+    upload:
+      max_file_size: "100MB"  # Maximum file size
+      allowed_formats: [csv, json, jsonl, txt, pdf]  # Allowed file formats
+      required_fields: []  # Required fields for structured data (empty = no validation)
+      phi_detection: false  # Enable PHI detection on upload (optional, required, disabled)
+      auto_classify: true  # Enable automatic classification on upload
+    
+    source:
+      type: json
+      path: s3://novitas-data-raw/epidemiology-data/raw  # S3 path for raw data
+      files: []  # Files will be uploaded via web interface or CLI
+    
+    versioning:
+      version_scheme: "semantic"  # semantic, hash_based
+      auto_increment: "minor"  # major, minor, patch
+      require_review: false
+    
+    cleaning:
+      enabled: true
+      rules:
+        normalize_whitespace: true
+        remove_control_chars: true
+        handle_missing_values: "none"  # Options: "none", "empty_string", "remove"
+        remove_duplicates: true
+        enable_phi_detection: false  # Set to true to enable PHI detection
+    
+    standardization:
+      enabled: true
+      schema:
+        disease_name:
+          type: str
+          required: false
+        region:
+          type: str
+          required: false
+        date:
+          type: str
+          required: false
+        incidence:
+          type: float
+          required: false
+        prevalence:
+          type: float
+          required: false
+        source_file:
+          type: str
+          required: true
+      field_mapping: {}  # Custom field mappings can be added as needed
+    
+    output:
+      format: jsonl  # Options: jsonl, parquet, csv
+      path: s3://novitas-data-processed/epidemiology-data/standardized  # S3 path for processed data
+      filename: standardized_data

@@ -9,7 +9,7 @@ Scans files for critical PHI patterns:
 - Credit Card Numbers
 
 Usage:
-    python scripts/phi_detector.py data/symptom-data/raw/*.json
+    python scripts/phi_detector.py data/clinical-data/raw/*.json
     python scripts/phi_detector.py pipelines/*.py
 """
 
@@ -104,7 +104,7 @@ def main():
     """Main entry point for PHI detection."""
     if len(sys.argv) < 2:
         print("Usage: python scripts/phi_detector.py <file1> [file2] ...")
-        print("Example: python scripts/phi_detector.py data/symptom-data/raw/*.json")
+        print("Example: python scripts/phi_detector.py data/clinical-data/raw/*.json")
         sys.exit(1)
 
     phi_detector = PHIDetector()

@@ -1,5 +1,8 @@
 .PHONY: help install test lint format clean-cache ingest classify clean standardize pipeline upload version web
 
+# Python executable (use python3 by default, can be overridden)
+PYTHON := python3
+
 # Default target
 help:
 	@echo "Data Pipeline Commands:"
@@ -13,7 +16,7 @@ help:
 	@echo "  install                  - Install dependencies (core + data)"
 	@echo "  upload cat=<cat> file=<path> - Upload a file"
 	@echo "  version cat=<cat> action=<action> - Version management"
-	@echo "  web                      - Start web interface (http://localhost:5000)"
+	@echo "  web                      - Start web interface (http://localhost:5001)"
 	@echo "  test                     - Run tests"
 	@echo "  lint                     - Run linting"
 	@echo "  format                   - Format code"
@@ -44,43 +47,43 @@ clean-cache:
 # Data pipeline commands
 ingest:
 	@test -n "$(cat)" || (echo "Usage: make ingest cat=<category>"; exit 1)
-	python pipelines/ingest_data.py $(cat)
+	$(PYTHON) pipelines/ingest_data.py $(cat)
 
 classify:
 	@test -n "$(cat)" || (echo "Usage: make classify cat=<category>"; exit 1)
-	python pipelines/classify_data.py $(cat)
+	$(PYTHON) pipelines/classify_data.py $(cat)
 
 clean:
 	@test -n "$(cat)" || (echo "Usage: make clean cat=<category>"; exit 1)
-	python pipelines/clean_data.py $(cat)
+	$(PYTHON) pipelines/clean_data.py $(cat)
 
 standardize:
 	@test -n "$(cat)" || (echo "Usage: make standardize cat=<category>"; exit 1)
-	python pipelines/standardize_data.py $(cat)
+	$(PYTHON) pipelines/standardize_data.py $(cat)
 
 pipeline:
 	@test -n "$(cat)" || (echo "Usage: make pipeline cat=<category>"; exit 1)
-	python pipelines/ingest_data.py $(cat) && \
-	python pipelines/classify_data.py $(cat) && \
-	python pipelines/clean_data.py $(cat) && \
-	python pipelines/standardize_data.py $(cat)
+	$(PYTHON) pipelines/ingest_data.py $(cat) && \
+	$(PYTHON) pipelines/classify_data.py $(cat) && \
+	$(PYTHON) pipelines/clean_data.py $(cat) && \
+	$(PYTHON) pipelines/standardize_data.py $(cat)
 
 # Upload
 upload:
 	@test -n "$(cat)" || (echo "Usage: make upload cat=<category> file=<path>"; exit 1)
 	@test -n "$(file)" || (echo "Error: Must specify file=<path>"; exit 1)
-	python scripts/upload_tool.py --category $(cat) --file $(file)
+	$(PYTHON) scripts/upload_tool.py --category $(cat) --file $(file)
 
 # Version management
 version:
 	@test -n "$(cat)" || (echo "Usage: make version cat=<category> action=<create|list|current>"; exit 1)
 	@test -n "$(action)" || (echo "Usage: make version cat=<category> action=<create|list|current>"; exit 1)
 	@if [ "$(action)" = "create" ]; then \
-		python scripts/version_manager.py $(cat) --create $(or $(type),minor) --summary "$(summary)"; \
+		$(PYTHON) scripts/version_manager.py $(cat) --create $(or $(type),minor) --summary "$(summary)"; \
 	elif [ "$(action)" = "list" ]; then \
-		python scripts/version_manager.py $(cat) --list; \
+		$(PYTHON) scripts/version_manager.py $(cat) --list; \
 	elif [ "$(action)" = "current" ]; then \
-		python scripts/version_manager.py $(cat) --current; \
+		$(PYTHON) scripts/version_manager.py $(cat) --current; \
 	else \
 		echo "Invalid action: $(action). Use create, list, or current"; \
 		exit 1; \
@@ -88,4 +91,4 @@ version:
 
 # Web interface
 web:
-	python web/run.py
+	FLASK_PORT=5001 $(PYTHON) web/run.py
