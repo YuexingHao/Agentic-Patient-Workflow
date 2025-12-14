@@ -43,6 +43,12 @@ novitas-data/
 │   ├── upload_tool.py        # CLI tool for uploading files
 │   └── version_manager.py   # Dataset version management
 │
+├── web/                       # Web interface
+│   ├── app.py                # Flask web application
+│   ├── run.py                # Web server startup script
+│   ├── templates/            # HTML templates
+│   └── static/               # CSS and JavaScript files
+│
 ├── tests/                     # pytest unit & integration tests
 ├── docs/                      # Documentation
 ├── Makefile                   # Developer shortcuts
@@ -183,6 +189,9 @@ make standardize cat=<category> # Standardize data for a category
 make pipeline cat=<category>    # Run full pipeline (ingest → classify → clean → standardize)
 make upload cat=<category> file=<path>  # Upload a file directly
 
+# Web Interface
+make web                 # Start web interface server
+
 # Development
 make test                # Run tests
 make lint                # Run linting
@@ -192,8 +201,85 @@ make clean-cache         # Clean cache and temporary files
 
 ---
 
+## Web Interface
+
+The web interface provides a user-friendly way to interact with the data pipeline through a browser.
+
+### Starting the Web Interface
+
+```bash
+# Using Makefile (recommended)
+make web
+
+# Or using the startup script directly
+python web/run.py
+
+# Or with custom port
+FLASK_PORT=8080 python web/run.py
+```
+
+The web interface will be available at `http://localhost:5000` (or the port specified by `FLASK_PORT`).
+
+### Features
+
+The web interface provides three main features:
+
+1. **File Upload** (`/`)
+   - Upload files to S3 raw bucket
+   - Select dataset category
+   - Automatic validation and classification
+   - Real-time upload progress and feedback
+
+2. **Raw Bucket View** (`/raw-bucket`)
+   - View all files in the raw S3 bucket
+   - Search and filter files
+   - Display file metadata (size, last modified)
+   - Refresh to get latest files
+
+3. **Curated Bucket View** (`/curated-bucket`)
+   - View all files in the processed/curated S3 bucket
+   - Search and filter files
+   - Display file metadata
+   - Refresh to get latest files
+
+### Web Interface API Endpoints
+
+| Endpoint | Method | Purpose |
+|----------|--------|---------|
+| `/` | GET | Main page with upload form |
+| `/upload` | POST | Upload file to S3 raw bucket |
+| `/raw-bucket` | GET | Page displaying raw bucket contents |
+| `/curated-bucket` | GET | Page displaying curated bucket contents |
+| `/api/raw-bucket` | GET | API endpoint for raw bucket file list |
+| `/api/curated-bucket` | GET | API endpoint for curated bucket file list |
+| `/api/categories` | GET | List available dataset categories |
+| `/api/health` | GET | Health check endpoint |
+
+### Web Interface Configuration
+
+The web interface uses the same environment variables as the CLI tools. See [Configuration](#configuration) section for details.
+
+Additional Flask-specific environment variables (optional):
+- `FLASK_PORT`: Port to run the web server on (default: 5000)
+- `FLASK_HOST`: Host to bind to (default: 0.0.0.0)
+- `FLASK_ENV`: Environment mode (`development` or `production`)
+- `DEBUG`: Enable debug mode (default: false)
+
+### Requirements
+
+To use the web interface, install the web dependencies:
+
+```bash
+pip install -r requirements/web.txt
+# Or install all dependencies:
+pip install -r requirements/all.txt
+```
+
+---
+
 ## Documentation
 
+- [Web Interface User Guide](docs/WEB_INTERFACE_USER_GUIDE.md) - **Web Interface**: Complete user guide for the web interface
 - [AWS S3 Setup Guide](docs/AWS_S3_SETUP.md) - **Start here**: Complete guide to setting up AWS account and S3 buckets
 - [Data Ingestion Tutorial](docs/DATA_INGESTION_TUTORIAL.md) - Guide to ingesting data from various sources
 - [Data Cleaning Guide](docs/DATA_CLEANING_GUIDE.md) - Data cleaning pipeline documentation

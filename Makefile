@@ -1,4 +1,4 @@
-.PHONY: help install test lint format clean-cache ingest classify clean standardize pipeline upload version
+.PHONY: help install test lint format clean-cache ingest classify clean standardize pipeline upload version web
 
 # Default target
 help:
@@ -13,6 +13,7 @@ help:
 	@echo "  install                  - Install dependencies (core + data)"
 	@echo "  upload cat=<cat> file=<path> - Upload a file"
 	@echo "  version cat=<cat> action=<action> - Version management"
+	@echo "  web                      - Start web interface (http://localhost:5000)"
 	@echo "  test                     - Run tests"
 	@echo "  lint                     - Run linting"
 	@echo "  format                   - Format code"
@@ -84,3 +85,7 @@ version:
 		echo "Invalid action: $(action). Use create, list, or current"; \
 		exit 1; \
 	fi
+
+# Web interface
+web:
+	python web/run.py
