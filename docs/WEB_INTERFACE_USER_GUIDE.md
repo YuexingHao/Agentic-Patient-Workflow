@@ -11,8 +11,9 @@ Complete step-by-step instructions for using the Novitas Data Processing Pipelin
 3. [Accessing the Web Interface](#accessing-the-web-interface)
 4. [Uploading Files](#uploading-files)
 5. [Viewing Raw Bucket Contents](#viewing-raw-bucket-contents)
-6. [Viewing Curated Bucket Contents](#viewing-curated-bucket-contents)
-7. [Troubleshooting](#troubleshooting)
+6. [Processing Files with AI](#processing-files-with-ai)
+7. [Reviewing Processed Data](#reviewing-processed-data)
+8. [Troubleshooting](#troubleshooting)
 
 ---
 
@@ -32,16 +33,20 @@ Before using the web interface, ensure you have:
 
 3. **Environment configured**:
    - Copy `env.example` to `.env`
-   - Configure AWS credentials and S3 bucket names in `.env`:
+   - Configure AWS credentials and S3 bucket name in `.env`:
      ```bash
      AWS_ACCESS_KEY_ID=your-access-key-id
      AWS_SECRET_ACCESS_KEY=your-secret-access-key
      AWS_REGION=us-east-1
      AWS_S3_RAW_BUCKET=your-raw-bucket-name
-     AWS_S3_CURATED_BUCKET=your-processed-bucket-name
+     MONGODB_CONNECTION_STRING=mongodb://localhost:27017
+     MONGODB_DATABASE_NAME=novitas_data
+     OPENAI_API_KEY=your-openai-api-key
      ```
 
-4. **S3 buckets created** and accessible with your AWS credentials
+4. **S3 raw bucket created** and accessible with your AWS credentials
+5. **MongoDB configured** and running (for processed data storage)
+6. **OpenAI API key** configured (for AI extraction)
 
 ---
 
@@ -111,7 +116,7 @@ Press CTRL+C to stop the server
    - Navigation bar at the top with three options:
      - **Upload** (current page)
      - **Raw Bucket**
-     - **Curated Bucket**
+     - **Processed Data** (MongoDB review interface)
    - Upload form in the center
 
 ---
@@ -221,49 +226,65 @@ The Raw Bucket shows all files that have been uploaded to the raw S3 bucket (bef
 
 ---
 
-## Viewing Curated Bucket Contents
+## Processing Files with AI
 
-The Curated Bucket shows all processed files in the curated/processed S3 bucket (after cleaning and standardization).
+After uploading files to the Raw Bucket, you can process them using AI extraction to extract and classify data items.
 
 ### Step-by-Step Instructions
 
-1. **Click "Curated Bucket"** in the navigation bar (or go to `http://localhost:5001/curated-bucket`)
+1. **Go to Raw Bucket** page (`http://localhost:5001/raw-bucket`)
 
-2. **Wait for files to load**:
-   - You'll see a loading spinner with "Loading files..." message
-   - Files are fetched from the S3 processed bucket
+2. **Click "Process"** button next to the file you want to process
 
-3. **View the file list**:
-   - Files are displayed in the same table format as Raw Bucket:
-     - **Filename**: The name of the processed file
-     - **Full S3 Path**: Complete S3 key path
-     - **Size**: File size (formatted)
-     - **Last Modified**: When the file was last modified
+3. **Confirm processing** in the dialog that appears
 
-4. **Search files** (optional):
-   - Use the search box to filter files
-   - Search by filename or path
+4. **Wait for processing**:
+   - The status badge will show "Processing"
+   - Processing may take a few moments depending on file size
+   - You'll see a notification with progress
 
-5. **Refresh the list**:
-   - Click the "Refresh" button to reload from S3
+5. **View results**:
+   - Success message shows number of items extracted
+   - Click "View Processed Data" link to see extracted items in MongoDB
 
-### Understanding the Curated Bucket
+### Understanding AI Processing
 
-- **Purpose**: Contains processed, cleaned, and standardized files
-- **Location**: `s3://<processed-bucket>/<category>/cleaned/` and `standardized/`
-- **File Types**: 
-  - Cleaned data: `cleaned_data.jsonl`
-  - Standardized data: `standardized_data.jsonl`, `standardized_data.parquet`, or `standardized_data.csv`
-  - Metadata files: `meta.json`, `classifications.json`, `versions.json`
+- **Purpose**: Extracts individual data items from files and classifies them
+- **Storage**: Processed data is stored in MongoDB (not S3)
+- **Classification**: Each item is classified with:
+  - Primary Type (structured, unstructured_text, semi_structured)
+  - Secondary Type (matches upload category)
+  - Content Category (granular subcategory)
 
-### Example File List
+---
 
-| Filename | Full S3 Path | Size | Last Modified |
-|----------|--------------|------|---------------|
-| `cleaned_data.jsonl` | `clinical-data/cleaned/cleaned_data.jsonl` | 2.5 MB | 12/15/2024, 2:35:10 PM |
-| `standardized_data.jsonl` | `clinical-data/standardized/standardized_data.jsonl` | 2.3 MB | 12/15/2024, 2:40:15 PM |
-| `standardized_data.jsonl` | `medical-dictionaries/standardized/standardized_data.jsonl` | 1.8 MB | 12/15/2024, 3:20:25 PM |
-| `standardized_data.parquet` | `reference-data/standardized/standardized_data.parquet` | 3.2 MB | 12/15/2024, 4:45:50 PM |
+## Reviewing Processed Data
+
+The Processed Data page shows all data items extracted from files and stored in MongoDB.
+
+### Step-by-Step Instructions
+
+1. **Click "Processed Data"** in the navigation bar (or go to `http://localhost:5001/processed-data`)
+
+2. **Filter and search**:
+   - Use category filter to view specific categories
+   - Use primary type filter to filter by data structure
+   - Use content category filter to filter by content type
+   - Use search box to search across text fields
+
+3. **Review data items**:
+   - Click "View" to see full details of an item
+   - Review validation errors if any
+   - Check for duplicate warnings
+
+4. **Approve or reject items**:
+   - Click ✓ to approve an item
+   - Click ✗ to reject an item
+   - Add comments to items
+
+5. **Export data**:
+   - Select items using checkboxes
+   - Click "Export" to download as CSV or JSON
 
 ---
 
@@ -346,7 +367,9 @@ The Curated Bucket shows all processed files in the curated/processed S3 bucket 
 **Solutions**:
 1. **Check S3 buckets**: Verify buckets exist and contain files
 2. **Check AWS credentials**: Ensure credentials have read permissions
-3. **Check bucket names**: Verify `AWS_S3_RAW_BUCKET` and `AWS_S3_CURATED_BUCKET` in `.env`
+3. **Check bucket name**: Verify `AWS_S3_RAW_BUCKET` in `.env`
+4. **Check MongoDB**: Verify `MONGODB_CONNECTION_STRING` and `MONGODB_DATABASE_NAME` in `.env`
+5. **Check OpenAI**: Verify `OPENAI_API_KEY` in `.env`
 4. **Refresh page**: Click the Refresh button
 5. **Check browser console**: Open Developer Tools (F12) and check for JavaScript errors
 
@@ -373,12 +396,12 @@ python3 web/run.py
 ### Accessing Pages
 - **Upload**: `http://localhost:5001/`
 - **Raw Bucket**: `http://localhost:5001/raw-bucket`
-- **Curated Bucket**: `http://localhost:5001/curated-bucket`
+- **Processed Data**: `http://localhost:5001/processed-data`
 
 ### API Endpoints
 - **Health Check**: `http://localhost:5001/api/health`
 - **Raw Bucket API**: `http://localhost:5001/api/raw-bucket`
-- **Curated Bucket API**: `http://localhost:5001/api/curated-bucket`
+- **Processed Data API**: `http://localhost:5001/api/processed-data`
 - **Categories API**: `http://localhost:5001/api/categories`
 
 ### Keyboard Shortcuts
@@ -412,7 +435,8 @@ After uploading files through the web interface:
    make pipeline cat=<category>
    ```
 
-5. **View processed files** in the Curated Bucket page
+5. **Process files** using the Process button in Raw Bucket
+6. **Review processed data** in the Processed Data page
 
 ---
 

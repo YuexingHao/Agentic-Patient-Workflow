@@ -2,8 +2,8 @@
 """
 CLI tool for uploading medical data files.
 
-Supports single file uploads, directory uploads, and batch processing
-with automatic classification and validation.
+Supports single file uploads, directory uploads with validation.
+Files are uploaded to S3 raw bucket. Processing happens manually via web interface.
 """
 
 import json
@@ -16,31 +16,8 @@ import click
 from dotenv import load_dotenv
 
 from config.config_loader import ConfigLoader
-from pipelines.base_ingestion import BaseIngestionPipeline
-from pipelines.classify_data import DataClassifier
 from utils.logging_config import setup_logging
 from utils.s3_storage import S3Storage
-
-
-class UploadIngestionPipeline(BaseIngestionPipeline):
-    """
-    Concrete implementation for upload processing.
-
-    Note: The ingest() method is intentionally a stub and not used.
-    Upload processing uses process_uploaded_files() instead, which is
-    called from the UploadTool.process_upload() method.
-    """
-
-    def ingest(self) -> Dict[str, str]:
-        """
-        Stub implementation - not used for uploads.
-
-        This method is required by BaseIngestionPipeline but is never called
-        during upload processing. The upload flow uses process_uploaded_files()
-        instead, which handles uploaded files directly.
-        """
-        return {}
-
 
 # Load environment variables
 load_dotenv()
@@ -175,10 +152,6 @@ class UploadTool:
         # Note: output_directory parameter kept for compatibility but not used (data goes to S3)
         self.config_loader = ConfigLoader()
         self.validator = UploadValidator(category, self.config_loader)
-        self.classifier = DataClassifier(category, self.config_loader)
-        self.pipeline = UploadIngestionPipeline(
-            category, output_directory, self.config_loader
-        )
         self.s3_storage = S3Storage()
 
     def upload_file(
@@ -186,14 +159,16 @@ class UploadTool:
         file_path: Path,
         metadata: Optional[Dict] = None,
         classification: Optional[Dict] = None,
+        skip_auto_classify: bool = False,
     ) -> Dict[str, Any]:
         """
-        Upload a single file.
+        Upload a single file to S3 raw bucket.
 
         Args:
             file_path: Path to file to upload
             metadata: Optional metadata dictionary
-            classification: Optional classification override
+            classification: Optional classification override (not used in new workflow)
+            skip_auto_classify: Whether to skip classification (always True in new workflow)
 
         Returns:
             Dictionary with upload results
@@ -216,16 +191,6 @@ class UploadTool:
         is_valid, error = self.validator.validate_required_fields(file_path)
         if not is_valid:
             raise ValueError(f"Validation failed: {error}")
-
-        # Classify file if auto_classify is enabled
-        auto_classify = (
-            self.config_loader.get_dataset_config(self.category)
-            .get("classification", {})
-            .get("auto_classify", True)
-        )
-        if auto_classify and classification is None:
-            file_classification = self.classifier.classify_file(file_path)
-            classification = file_classification
 
         # Upload file to S3 raw bucket
         s3_key = self.s3_storage.upload_file(
@@ -275,7 +240,7 @@ class UploadTool:
         for file_path in directory_path.glob(pattern):
             if file_path.is_file():
                 try:
-                    result = self.upload_file(file_path, metadata=metadata)
+                    result = self.upload_file(file_path, metadata=metadata, skip_auto_classify=True)
                     results.append(result)
                 except Exception as e:
                     logger.error(f"Failed to upload {file_path}: {e}")
@@ -291,7 +256,10 @@ class UploadTool:
 
     def process_upload(self, upload_results: List[Dict]) -> None:
         """
-        Process upload results and trigger ingestion pipeline.
+        Process upload results (legacy method - now a no-op).
+
+        In the new workflow, processing happens manually via the web interface.
+        This method is kept for backward compatibility but does nothing.
 
         Args:
             upload_results: List of upload result dictionaries
@@ -300,37 +268,10 @@ class UploadTool:
             logger.warning("No files were uploaded")
             return
 
-        # Create ingested_files dict for metadata (use S3 keys)
-        ingested_files = {}
-        for r in upload_results:
-            if "error" not in r:
-                # Extract filename from S3 key or file path
-                if "s3_key" in r:
-                    filename = r["s3_key"].split("/")[-1]
-                    ingested_files[filename] = r["file"]  # Full S3 path
-                else:
-                    filename = Path(r["file"]).name
-                    ingested_files[filename] = r["file"]
-
-        if ingested_files:
-            # Get classification from first successful upload (if available)
-            classification = None
-            for result in upload_results:
-                if "error" not in result and result.get("classification"):
-                    classification = result["classification"]
-                    break
-
-            # Process uploaded files through pipeline
-            self.pipeline.process_uploaded_files(
-                ingested_files, classification=classification
-            )
-
-            logger.info(f"Successfully uploaded {len(ingested_files)} file(s)")
-            logger.info(
-                "Run classification pipeline: make classify cat={}".format(
-                    self.category
-                )
-            )
+        logger.info(f"Successfully uploaded {len([r for r in upload_results if 'error' not in r])} file(s)")
+        logger.info(
+            "Files are now in S3 raw bucket. Use the web interface to process them with AI extraction."
+        )
 
 
 @click.command()
@@ -346,8 +287,8 @@ class UploadTool:
 @click.option(
     "--metadata-file", type=click.Path(exists=True), help="Path to JSON metadata file"
 )
-@click.option("--classification", help="JSON classification override")
-@click.option("--output-dir", default="data", help="Output directory (default: data)")
+@click.option("--classification", help="JSON classification override (not used in new workflow)")
+@click.option("--output-dir", default="data", help="Output directory (kept for compatibility, not used)")
 def main(
     category,
     file,
@@ -358,7 +299,7 @@ def main(
     classification,
     output_dir,
 ):
-    """Upload medical data files to the pipeline."""
+    """Upload medical data files to S3 raw bucket."""
     # Set upload method for tracking
     os.environ["UPLOAD_METHOD"] = "cli_upload"
 
@@ -373,7 +314,7 @@ def main(
             with open(metadata_file, "r") as f:
                 parsed_metadata = json.load(f)
 
-        # Parse classification
+        # Parse classification (not used in new workflow, but kept for compatibility)
         parsed_classification = None
         if classification:
             parsed_classification = json.loads(classification)
@@ -384,6 +325,7 @@ def main(
                 Path(file),
                 metadata=parsed_metadata,
                 classification=parsed_classification,
+                skip_auto_classify=True,  # Always skip - processing happens manually
             )
             results = [result]
         elif directory:
@@ -394,12 +336,13 @@ def main(
             click.echo("Error: Must specify either --file or --directory")
             return
 
-        # Process uploads
+        # Process uploads (now a no-op, but kept for compatibility)
         tool.process_upload(results)
 
         click.echo(
             f"✅ Successfully uploaded {len([r for r in results if 'error' not in r])} file(s)"
         )
+        click.echo("📝 Files are in S3 raw bucket. Use the web interface to process them with AI extraction.")
 
     except Exception as e:
         logger.error(f"Upload failed: {e}")

@@ -166,7 +166,7 @@ The system automatically detects classifications based on:
 
 ### Detection Patterns
 
-The classifier uses these patterns (defined in `pipelines/classify_data.py`):
+The AI extraction system uses these patterns (defined in `config/ai_prompts.py`):
 
 - **Medical Conversations**: Keywords like "conversation", "dialogue", "transcript", "patient", "provider"
 - **Reference Data**: Keywords like "guideline", "protocol", "textbook", "training", "education", "abstract", "methodology", "research", "paper", "study", "trial"
@@ -181,7 +181,7 @@ The classifier uses these patterns (defined in `pipelines/classify_data.py`):
 To add new classification types:
 
 1. **Update `config/dataset_configs.yaml`**: Add classification metadata to dataset config
-2. **Update `pipelines/classify_data.py`**: Add patterns to `CLASSIFICATION_PATTERNS` if needed
+2. **Update `config/ai_prompts.py`**: Add patterns to the relevant prompt template if needed
 3. **Update this document**: Add new types to the appropriate section
 
 ---

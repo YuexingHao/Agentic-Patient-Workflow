@@ -1,1 +1,1 @@
-"""Pipeline modules for data ingestion, cleaning, and standardization."""
+"""Pipeline modules for AI-powered data extraction."""

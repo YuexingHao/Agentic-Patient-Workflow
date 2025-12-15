@@ -1,8 +1,8 @@
 # Novitas Data Processing Pipeline
 
-This repository provides a focused data cleaning and processing pipeline for healthcare datasets. It ingests data from various sources, cleans and standardizes the structure, and outputs processed data in standardized formats.
+This repository provides an AI-powered data extraction and processing system for healthcare datasets. Files are uploaded to S3, processed with AI extraction, and stored in MongoDB for review and analysis.
 
-> **Scope**: Multi-category dataset processing (e.g., _medical-dictionaries_, _clinical-data_, _reference-data_, _medical-conversations_, _epidemiology-data_) with configurable cleaning rules, schema validation, and data quality checks.
+> **Scope**: Multi-category dataset processing (e.g., _medical-dictionaries_, _clinical-data_, _reference-data_, _medical-conversations_, _epidemiology-data_) with AI-powered extraction, MongoDB storage, and data quality validation.
 
 ---
 
@@ -13,7 +13,7 @@ This repository provides a focused data cleaning and processing pipeline for hea
 | **Dataset Category** | Logical topic / domain such as `medical-dictionaries`, `clinical-data`, `reference-data`, `medical-conversations`, `epidemiology-data`. |
 | **Data Version**     | Semantic version (major.minor.patch) tracked in metadata for reproducibility.                          |
 
-Everything in the repo—paths, pipeline stages, configurations—references **category** and **data version** for end-to-end traceability.
+Everything in the repo—paths, configurations, MongoDB collections—references **category** for end-to-end traceability. Processed data is stored in MongoDB with full classification and metadata.
 
 ---
 
@@ -26,17 +26,17 @@ novitas-data/
 │   └── config_loader.py      # Configuration loader utility
 │
 ├── pipelines/                 # Data processing pipelines
-│   ├── base_ingestion.py     # Base class for data ingestion
-│   ├── ingest_data.py        # Generic data ingestion pipeline
-│   ├── classify_data.py      # Data classification pipeline
-│   ├── clean_data.py         # Generic data cleaning pipeline
-│   └── standardize_data.py   # Generic data standardization pipeline
+│   └── ai_extraction.py      # AI-powered extraction pipeline
 │
-├── data/                      # Local data (optional, for temporary operations)
-│   └── <category>/           # Note: Actual data is stored in S3
-│       ├── raw/              # Temporary raw data (if needed)
-│       ├── cleaned/          # Temporary cleaned data (if needed)
-│       └── standardized/     # Temporary standardized data (if needed)
+├── utils/                     # Utility modules
+│   ├── s3_storage.py         # S3 storage operations
+│   ├── mongodb_storage.py    # MongoDB storage operations
+│   ├── ai_extractor.py       # OpenAI integration
+│   └── data_quality.py       # Validation and deduplication
+│
+├── config/                    # Configuration
+│   ├── mongodb_schemas.py    # MongoDB schema definitions
+│   └── ai_prompts.py         # AI prompt templates
 │
 ├── scripts/                   # Utility scripts
 │   ├── phi_detector.py       # PHI detection utility
@@ -58,42 +58,40 @@ novitas-data/
 
 ---
 
-## Pipeline Stages
+## Workflow
 
 | Stage                        | Description                                                                                  | Output                                |
 | ---------------------------- | -------------------------------------------------------------------------------------------- | ------------------------------------- |
-| **ingest**                   | Load data from various sources (CSV, JSON, Parquet, Excel, PDF, API), save to S3 raw bucket; write provenance metadata. | Raw data in S3 + `meta.json`         |
-| **classify**                 | Automatically classify data based on content, filename patterns, and configuration. | Classification metadata in S3         |
-| **clean**                    | Clean and normalize data: text normalization, duplicate removal, missing value handling, optional PHI detection. | Cleaned data in S3                    |
-| **standardize**              | Apply schema validation, field mapping, and data quality checks. Output in standardized format (JSONL, Parquet, CSV). | Standardized data in S3               |
+| **Upload**                   | Upload files to S3 raw bucket via web interface or CLI. Files are validated but not processed. | Raw files in S3                       |
+| **Process**                  | Manually trigger AI extraction via web interface. AI extracts and classifies each data item. | Structured data items in MongoDB      |
+| **Review**                   | Review, approve, or reject processed data items. Add comments and edit data. | Reviewed data in MongoDB              |
 
 ---
 
 ## Features
 
-### Data Ingestion
-- **Multiple Format Support**: CSV, JSON, Parquet, Excel, PDF, API endpoints
-- **Base Ingestion Class**: Reusable base class for common functionality
-- **Metadata Tracking**: Automatic metadata generation for ingested data
-- **S3 Storage**: All data stored in AWS S3 buckets (raw and processed)
+### AI-Powered Extraction
+- **Intelligent Extraction**: Uses OpenAI GPT-4 to extract structured data from files
+- **Item-Level Classification**: Each data item is classified with primary type, secondary type, and content category
+- **Multiple File Formats**: Supports PDF, JSON, CSV, TXT, DOCX
+- **Automatic Structuring**: Data is automatically structured according to MongoDB schemas
 
-### Data Cleaning
-- **Text Normalization**: Whitespace normalization, control character removal
-- **Duplicate Detection**: Automatic duplicate record removal
-- **Missing Value Handling**: Configurable strategies for missing data
-- **PHI Detection**: Optional PHI pattern detection for healthcare data
+### Data Quality & Validation
+- **Schema Validation**: Validates extracted data against detailed MongoDB schemas
+- **Duplicate Detection**: Fuzzy matching to identify potential duplicates
+- **Error Tracking**: Validation errors stored for review
+- **Review Workflow**: Approve, reject, or edit processed data items
 
-### Data Standardization
-- **Schema Validation**: Validate data against defined schemas
-- **Field Mapping**: Transform field names to standardized format
-- **Data Quality Checks**: Comprehensive quality reporting
-- **Multiple Output Formats**: JSONL, Parquet, CSV
+### Storage & Review
+- **S3 Raw Bucket**: Stores uploaded files only
+- **MongoDB**: Stores all processed and structured data (one collection per category)
+- **Review Interface**: Web-based interface for reviewing and managing processed data
+- **Export**: Export processed data as CSV or JSON
 
 ### Configuration Management
-- **YAML-based Configuration**: Easy-to-edit configuration files
-- **Per-Dataset Configuration**: Category-specific settings
-- **Configurable Rules**: Customizable cleaning and standardization rules
-- **Automatic Config Loading**: Pipelines automatically load settings from `dataset_configs.yaml`
+- **MongoDB Schemas**: Detailed schemas for each category and content type
+- **AI Prompts**: Category-specific prompt templates for optimal extraction
+- **YAML Configuration**: Dataset-specific settings in `dataset_configs.yaml`
 
 ---
 
@@ -118,28 +116,33 @@ pip install -r requirements/core.txt -r requirements/data.txt -r requirements/cl
 pip install -r requirements/all.txt
 ```
 
-**Note**: This pipeline uses AWS S3 for data storage. You must configure AWS credentials and S3 buckets before running the pipeline. See [AWS S3 Setup Guide](docs/AWS_S3_SETUP.md) for complete setup instructions.
+**Note**: This system requires:
+- AWS S3 for raw file storage (see `env.example` for configuration)
+- MongoDB for processed data storage (see `docs/MONGODB_SETUP_GUIDE.md`)
+- OpenAI API key for AI extraction (see `docs/OPENAI_SETUP_GUIDE.md`)
 
 ### Basic Usage
 
-The pipeline supports all five dataset categories. Examples:
+1. **Upload files** via web interface or CLI:
+   ```bash
+   make upload cat=medical-dictionaries file=path/to/file.json
+   ```
 
-```bash
-# Ingest data for a category
-make ingest cat=medical-dictionaries
-make ingest cat=clinical-data
-make ingest cat=reference-data
-make ingest cat=medical-conversations
-make ingest cat=epidemiology-data
+2. **Start web interface**:
+   ```bash
+   make web
+   ```
 
-# Clean ingested data
-make clean cat=clinical-data
+3. **Process files** via web interface:
+   - Go to Raw Bucket page
+   - Click "Process" button next to file
+   - Wait for AI extraction to complete
 
-# Standardize cleaned data
-make standardize cat=medical-dictionaries
-
-# Run full pipeline (ingest → classify → clean → standardize)
-make pipeline cat=reference-data
+4. **Review processed data**:
+   - Go to Processed Data page
+   - Filter, search, and review extracted items
+   - Approve, reject, or edit items as needed
+   - Export data as CSV or JSON
 ```
 
 ### Configuration
@@ -156,7 +159,9 @@ make pipeline cat=reference-data
    # AWS_SECRET_ACCESS_KEY=your-secret-access-key
    # AWS_REGION=us-east-1
    # AWS_S3_RAW_BUCKET=your-raw-bucket-name
-   # AWS_S3_CURATED_BUCKET=your-processed-bucket-name
+   # MONGODB_CONNECTION_STRING=mongodb://localhost:27017
+   # MONGODB_DATABASE_NAME=novitas_data
+   # OPENAI_API_KEY=your-openai-api-key
    ```
 
 3. **Configure dataset processing** in `config/dataset_configs.yaml`:
@@ -172,6 +177,7 @@ make pipeline cat=reference-data
    ```yaml
    datasets:
      clinical-data:
+       # Note: Legacy cleaning/standardization configs kept for reference but not used in new workflow
        cleaning:
          rules:
            remove_duplicates: true
@@ -196,13 +202,9 @@ make install          # Install core + data + cloud dependencies (recommended)
 # pip install -r requirements/core.txt -r requirements/data.txt -r requirements/cloud.txt
 # pip install -r requirements/dev.txt  # Optional: for development tools
 
-# Data Pipeline
-make ingest cat=<category>      # Ingest data for a category
-make classify cat=<category>    # Classify ingested data
-make clean cat=<category>       # Clean data for a category
-make standardize cat=<category> # Standardize data for a category
-make pipeline cat=<category>    # Run full pipeline (ingest → classify → clean → standardize)
-make upload cat=<category> file=<path>  # Upload a file directly
+# Upload & Processing
+make upload cat=<category> file=<path>  # Upload a file to S3
+make web                                 # Start web interface
 
 # Web Interface
 make web                 # Start web interface server
@@ -251,11 +253,12 @@ The web interface provides three main features:
    - Display file metadata (size, last modified)
    - Refresh to get latest files
 
-3. **Curated Bucket View** (`/curated-bucket`)
-   - View all files in the processed/curated S3 bucket
-   - Search and filter files
-   - Display file metadata
-   - Refresh to get latest files
+3. **Processed Data View** (`/processed-data`)
+   - View all processed data items from MongoDB
+   - Filter by category, type, and content category
+   - Search across data fields
+   - Review, approve, or reject items
+   - Export data as CSV or JSON
 
 ### Web Interface API Endpoints
 
@@ -264,9 +267,9 @@ The web interface provides three main features:
 | `/` | GET | Main page with upload form |
 | `/upload` | POST | Upload file to S3 raw bucket |
 | `/raw-bucket` | GET | Page displaying raw bucket contents |
-| `/curated-bucket` | GET | Page displaying curated bucket contents |
+| `/processed-data` | GET | Page displaying processed data from MongoDB |
 | `/api/raw-bucket` | GET | API endpoint for raw bucket file list |
-| `/api/curated-bucket` | GET | API endpoint for curated bucket file list |
+| `/api/processed-data` | GET | API endpoint for processed data with pagination and filters |
 | `/api/categories` | GET | List available dataset categories |
 | `/api/health` | GET | Health check endpoint |
 
@@ -296,8 +299,8 @@ pip install -r requirements/all.txt
 
 - [Web Interface User Guide](docs/WEB_INTERFACE_USER_GUIDE.md) - **Web Interface**: Complete user guide for the web interface
 - [AWS S3 Setup Guide](docs/AWS_S3_SETUP.md) - **Start here**: Complete guide to setting up AWS account and S3 buckets
-- [Data Ingestion Tutorial](docs/DATA_INGESTION_TUTORIAL.md) - Guide to ingesting data from various sources
-- [Data Cleaning Guide](docs/DATA_CLEANING_GUIDE.md) - Data cleaning pipeline documentation
+- [MongoDB Setup Guide](docs/MONGODB_SETUP_GUIDE.md) - MongoDB installation and configuration
+- [OpenAI Setup Guide](docs/OPENAI_SETUP_GUIDE.md) - OpenAI API setup and configuration
 - [Data Standardization Guide](docs/DATA_STANDARDIZATION_GUIDE.md) - Schema validation and standardization
 
 ---
@@ -311,17 +314,13 @@ pip install -r requirements/all.txt
 
 ### Pipelines
 
-- `pipelines/base_ingestion.py` - Base ingestion class
-- `pipelines/ingest_data.py` - Generic ingestion pipeline (works with any category)
-- `pipelines/classify_data.py` - Data classification pipeline
-- `pipelines/clean_data.py` - Generic cleaning pipeline (works with any category)
-- `pipelines/standardize_data.py` - Generic standardization pipeline (works with any category)
+- `pipelines/ai_extraction.py` - AI-powered extraction pipeline
 
 ### Data Storage
 
 All data is stored in AWS S3 buckets:
 - **Raw data**: Stored in `s3://<raw-bucket>/<category>/raw/`
-- **Processed data**: Stored in `s3://<processed-bucket>/<category>/cleaned/` and `standardized/`
+- **Processed data**: Stored in MongoDB collections (one per category)
 - **Metadata**: Stored in `s3://<processed-bucket>/<category>/metadata/`
 
 The local `data/` directory is only used for temporary operations if needed.
@@ -361,15 +360,15 @@ The system comes pre-configured with five dataset categories:
 4. **medical-conversations** - Dialogue and communication records (patient-provider dialogues, telemedicine transcripts, consultations)
 5. **epidemiology-data** - Population health and epidemiological data (disease surveillance, public health reports, population statistics)
 
-All categories are configured in `config/dataset_configs.yaml` and ready to use. The pipelines are generic and work with any category:
+All categories are configured in `config/dataset_configs.yaml` and ready to use. Upload and process files for any category:
 
 ```bash
-# Works with all categories
-make ingest cat=<category>
-make classify cat=<category>
-make clean cat=<category>
-make standardize cat=<category>
-make pipeline cat=<category>
+# Upload files (works with all categories)
+make upload cat=<category> file=<path>
+
+# Process via web interface
+make web
+# Then use the web interface to process files with AI extraction
 ```
 
 ### Adding a New Dataset Category (Optional)
@@ -377,8 +376,9 @@ make pipeline cat=<category>
 To add a new dataset category beyond the five pre-configured ones:
 
 1. Add configuration to `config/dataset_configs.yaml` following the existing pattern
-2. Use the existing generic pipelines - they work with any category
-3. (Optional) For custom ingestion logic, extend `BaseIngestionPipeline` in a new file or modify `ingest_data.py`
+2. Upload files via web interface or CLI
+3. Process files using the AI extraction pipeline via web interface
+4. Review and manage processed data in MongoDB via web interface
 
 ---
 

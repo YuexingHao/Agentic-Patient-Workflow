@@ -18,27 +18,24 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Novitas Data Processing Pipeline is a healthcare data management system focused on data ingestion, cleaning, standardization, and classification. It provides a structured pipeline for processing healthcare datasets across multiple categories (medical-dictionaries, clinical-data, reference-data, medical-conversations, epidemiology-data) with configurable cleaning rules, schema validation, and data quality checks.
+Novitas Data Processing Pipeline is a healthcare data management system focused on AI-powered data extraction and classification. It provides a manual workflow where files are uploaded to S3, processed with AI extraction, and stored in MongoDB. The system supports multiple categories (medical-dictionaries, clinical-data, reference-data, medical-conversations, epidemiology-data) with configurable schemas, validation, and data quality checks.
 
 ## Key Architecture Concepts
 
 - **Dataset Categories**: Logical domains like `medical-dictionaries`, `clinical-data`, `reference-data`, `medical-conversations`, `epidemiology-data`
 - **Data Versions**: Semantic versioning (major.minor.patch) tracked in metadata for reproducibility
 - **Classification System**: Three-level classification (Primary Type, Secondary Type, Content Category)
-- **Pipeline Stages**: ingest → classify → clean → standardize
+- **New Workflow**: Upload → Process (AI extraction) → Store (MongoDB) → Review
+- **Old Pipeline Stages** (deprecated): ingest → classify → clean → standardize
 
 ## Quick Reference Commands
 
 ```bash
-# Data Pipeline Operations
-make ingest cat=medical-dictionaries          # Ingest data for a category
-make classify cat=medical-dictionaries        # Classify ingested data
-make clean cat=medical-dictionaries            # Clean data
-make standardize cat=medical-dictionaries      # Standardize data
-make pipeline cat=medical-dictionaries        # Run full pipeline
-
 # Upload Operations
-make upload cat=medical-dictionaries file=path/to/file.json  # Upload a file
+make upload cat=medical-dictionaries file=path/to/file.json  # Upload a file to S3
+
+# Web Interface
+make web                 # Start web interface (upload, process, review)
 
 # Version Management
 make version cat=medical-dictionaries action=create type=minor summary="Description"
@@ -78,26 +75,17 @@ make format           # black + isort
 make clean-cache      # Remove pyc, cache, coverage files
 ```
 
-### Data Pipeline Operations
+### Upload & Processing Operations
 ```bash
-# Data ingestion (per category) - works with all 5 categories
-make ingest cat=medical-dictionaries
-make ingest cat=clinical-data
-make ingest cat=reference-data
-make ingest cat=medical-conversations
-make ingest cat=epidemiology-data
+# Upload files (works with all 5 categories)
+make upload cat=medical-dictionaries file=path/to/file.json
+make upload cat=clinical-data file=path/to/file.json
 
-# Classification
-make classify cat=clinical-data
-
-# Data cleaning
-make clean cat=reference-data
-
-# Data standardization
-make standardize cat=medical-dictionaries
-
-# Full pipeline (ingest → classify → clean → standardize)
-make pipeline cat=epidemiology-data
+# Process files via web interface
+# 1. Start web server: make web
+# 2. Upload files via web interface
+# 3. Click "Process" button to extract data with AI
+# 4. Review processed data in MongoDB
 ```
 
 ### Upload Operations
@@ -147,28 +135,28 @@ Three-level classification structure:
 
 ### Directory Structure
 ```
-# Note: Actual data is stored in AWS S3 buckets
+# Note: Raw files are stored in AWS S3 raw bucket
+# Processed data is stored in MongoDB (not S3)
 # Local data/ directory is only for temporary operations
 
 S3 Structure:
 s3://<raw-bucket>/<category>/raw/          # Raw ingested data
-s3://<processed-bucket>/<category>/cleaned/ # Cleaned data
-s3://<processed-bucket>/<category>/standardized/ # Standardized data
-s3://<processed-bucket>/<category>/metadata/    # Metadata and versioning
+s3://<raw-bucket>/<category>/metadata/     # Metadata and versioning (if using old pipelines)
     ├── meta.json              # Main metadata file
-    ├── classifications.json   # Classification results
+    ├── classifications.json   # Classification results (old pipeline)
     └── versions.json          # Version history
+
+MongoDB Structure:
+- Collections: medical_dictionaries, clinical_data, reference_data, medical_conversations, epidemiology_data
+- Each document = one extracted data item from a file
+- Processed data from AI extraction is stored here (not in S3)
 
 config/                    # Configuration
 ├── dataset_configs.yaml  # Dataset-specific configurations
 └── config_loader.py      # Configuration loader utility
 
 pipelines/                 # Data processing pipelines
-├── base_ingestion.py     # Base ingestion class
-├── ingest_data.py        # Generic ingestion pipeline
-├── classify_data.py      # Data classification pipeline
-├── clean_data.py         # Generic cleaning pipeline
-└── standardize_data.py   # Generic standardization pipeline
+└── ai_extraction.py      # AI-powered extraction pipeline (new workflow)
 
 scripts/                   # Utility scripts
 ├── phi_detector.py       # PHI detection utility
@@ -224,7 +212,7 @@ pytest tests/ -v         # Verbose test output
 
 ### Data Versioning
 - Semantic versioning (major.minor.patch) via `scripts/version_manager.py`
-- Version metadata stored in S3: `s3://<processed-bucket>/<category>/metadata/versions.json`
+- Version metadata stored in S3: `s3://<raw-bucket>/<category>/metadata/versions.json` (if using old pipelines)
 - Automatic version creation on ingestion/upload (configurable)
 
 ### Classification Workflow
@@ -233,7 +221,7 @@ pytest tests/ -v         # Verbose test output
   - File extensions
   - Content analysis (keyword matching)
   - Configuration overrides
-- Results saved to S3: `s3://<processed-bucket>/<category>/metadata/classifications.json`
+- Results saved to S3: `s3://<raw-bucket>/<category>/metadata/classifications.json` (if using old pipelines)
 - Classification summary added to main metadata file
 
 ### Working with Categories
@@ -252,6 +240,7 @@ When adding new healthcare categories:
 
 ### Development Workflow Tips
 - Always run `make format lint` before committing
-- Check classification patterns in `pipelines/classify_data.py` when adding new data types
 - Review `config/dataset_configs.yaml` for configuration examples
-- Check metadata files in S3: `s3://<processed-bucket>/<category>/metadata/` to understand data structure
+- Processed data is stored in MongoDB collections (one per category)
+- Use web interface to upload and process files
+- Check MongoDB collections to review processed data

@@ -5,7 +5,8 @@ Flask web application for Novitas Data Processing Pipeline.
 Provides web interface for:
 - Uploading files to S3
 - Viewing raw bucket contents
-- Viewing curated bucket contents
+- Processing files with AI extraction
+- Reviewing processed data in MongoDB
 """
 
 import logging
@@ -22,6 +23,8 @@ from config.config_loader import ConfigLoader
 from scripts.upload_tool import UploadTool
 from utils.logging_config import setup_logging
 from utils.s3_storage import S3Storage
+from utils.mongodb_storage import MongoDBStorage
+from utils.data_quality import ReviewWorkflow
 
 # Load environment variables
 load_dotenv()
@@ -58,6 +61,14 @@ try:
 except Exception as e:
     logger.error(f"Failed to initialize config loader: {e}")
     config_loader = None
+
+# Initialize MongoDB storage
+try:
+    mongodb_storage = MongoDBStorage()
+    logger.info("MongoDB storage initialized successfully")
+except Exception as e:
+    logger.error(f"Failed to initialize MongoDB storage: {e}")
+    mongodb_storage = None
 
 
 def get_allowed_categories() -> list:
@@ -134,10 +145,10 @@ def raw_bucket_page():
     return render_template("raw_bucket.html")
 
 
-@app.route("/curated-bucket")
-def curated_bucket_page():
-    """Page displaying curated bucket contents."""
-    return render_template("curated_bucket.html")
+@app.route("/processed-data")
+def processed_data_page():
+    """Page displaying processed data review."""
+    return render_template("processed_data.html")
 
 
 @app.route("/api/health", methods=["GET"])
@@ -146,11 +157,11 @@ def health_check():
     status = {
         "status": "healthy",
         "s3_configured": s3_storage is not None,
+        "mongodb_configured": mongodb_storage is not None,
         "config_loaded": config_loader is not None,
     }
     if s3_storage:
         status["raw_bucket"] = s3_storage.raw_bucket
-        status["processed_bucket"] = s3_storage.processed_bucket
     return jsonify(status), 200
 
 
@@ -208,14 +219,15 @@ def upload_file():
         temp_path.parent.mkdir(parents=True, exist_ok=True)
         file.save(str(temp_path))
 
-        # Use UploadTool for proper validation and pipeline integration
+        # Use UploadTool for proper validation and S3 upload
+        # Note: No automatic processing - files are stored in S3 raw bucket only
         upload_tool = UploadTool(category, output_directory="data")
         
-        # Upload file (this includes validation, classification, and S3 upload)
-        upload_result = upload_tool.upload_file(temp_path)
+        # Upload file (this includes validation and S3 upload, but NO classification or processing)
+        upload_result = upload_tool.upload_file(temp_path, skip_auto_classify=True)
 
-        # Process upload through pipeline (creates metadata, versioning, etc.)
-        upload_tool.process_upload([upload_result])
+        # DO NOT process upload through pipeline - processing happens manually via "Process" button
+        # upload_tool.process_upload([upload_result])  # REMOVED - manual processing only
 
         # Clean up temporary file
         if temp_path.exists():
@@ -289,6 +301,11 @@ def list_raw_bucket():
             files = files[:limit]
 
         # Format response according to plan: {"files": [...]}
+        # Add processing status to each file (default to 'pending' for now)
+        # TODO: Phase 3 - Track processing status in MongoDB or metadata
+        for file in files:
+            file["processing_status"] = "pending"  # pending, processing, completed, failed
+
         # Include additional metadata for convenience
         response = {
             "files": files,
@@ -322,17 +339,17 @@ def list_raw_bucket():
         )
 
 
-@app.route("/api/curated-bucket", methods=["GET"])
-def list_curated_bucket():
+@app.route("/api/process-file", methods=["POST"])
+def process_file():
     """
-    List all files in the curated (processed) S3 bucket.
-
-    Query Parameters:
-        - prefix: Optional prefix to filter files (default: None)
-        - limit: Optional limit on number of files to return (default: None, returns all)
-
+    Process a file with AI extraction.
+    
+    Request Body (JSON):
+        - s3_key: Full S3 key path of the file to process
+        - category: Dataset category for the file
+    
     Returns:
-        JSON response with list of files and metadata
+        JSON response with processing status and results
     """
     if s3_storage is None:
         return (
@@ -341,46 +358,85 @@ def list_curated_bucket():
         )
 
     try:
-        prefix = request.args.get("prefix", "").strip() or None
-        limit = request.args.get("limit", type=int)
+        data = request.get_json()
+        if not data or "s3_key" not in data:
+            return (
+                jsonify({"success": False, "error": "s3_key is required"}),
+                400,
+            )
 
-        # List all files in curated bucket
-        files = s3_storage.list_all_files(
-            bucket_name=s3_storage.processed_bucket, prefix=prefix
-        )
+        s3_key = data["s3_key"].strip()
+        category = data.get("category", "").strip()
+        
+        if not s3_key:
+            return (
+                jsonify({"success": False, "error": "s3_key cannot be empty"}),
+                400,
+            )
 
-        # Apply limit if specified
-        if limit and limit > 0:
-            files = files[:limit]
+        # Validate category
+        if category:
+            is_valid, error_msg = validate_category(category)
+            if not is_valid:
+                return (
+                    jsonify({"success": False, "error": error_msg}),
+                    400,
+                )
+        else:
+            # Extract category from S3 key if not provided
+            parts = s3_key.split("/")
+            if len(parts) >= 1:
+                category = parts[0]
+            else:
+                return (
+                    jsonify({"success": False, "error": "Category is required"}),
+                    400,
+                )
 
-        # Format response according to plan: {"files": [...]}
-        # Include additional metadata for convenience
-        response = {
-            "files": files,
-        }
+        logger.info(f"Processing file: {s3_key} for category: {category}")
 
-        # Add optional metadata
-        if prefix or limit:
-            response["metadata"] = {
-                "bucket": s3_storage.processed_bucket,
-                "total_files": len(files),
-            }
-            if prefix:
-                response["metadata"]["prefix"] = prefix
-            if limit:
-                response["metadata"]["limit"] = limit
-                response["metadata"]["returned"] = len(files)
+        # Import here to avoid circular imports
+        from pipelines.ai_extraction import process_file as extract_and_store
 
-        logger.info(f"Listed {len(files)} files from curated bucket")
-        return jsonify(response), 200
+        # Process file with AI extraction
+        result = extract_and_store(s3_key, category)
 
+        if result["success"]:
+            return jsonify(
+                {
+                    "success": True,
+                    "message": f"File processed successfully. {result['items_stored']} items extracted and stored.",
+                    "s3_key": s3_key,
+                    "category": category,
+                    "items_extracted": result["items_extracted"],
+                    "items_stored": result["items_stored"],
+                    "processing_time_seconds": result["processing_time_seconds"],
+                    "errors": result.get("errors", []),
+                }
+            ), 200
+        else:
+            return jsonify(
+                {
+                    "success": False,
+                    "error": f"Processing completed with errors. {result['items_stored']} items stored, {len(result.get('errors', []))} errors.",
+                    "s3_key": s3_key,
+                    "category": category,
+                    "items_extracted": result["items_extracted"],
+                    "items_stored": result["items_stored"],
+                    "errors": result.get("errors", []),
+                }
+            ), 200
+
+    except ValueError as e:
+        logger.error(f"Validation error during processing: {e}")
+        return jsonify({"success": False, "error": str(e)}), 400
     except Exception as e:
-        logger.error(f"Error listing curated bucket: {e}")
+        logger.error(f"Error processing file: {e}")
         return (
             jsonify(
                 {
                     "success": False,
-                    "error": f"Failed to list files: {str(e)}",
+                    "error": f"Failed to process file: {str(e)}",
                 }
             ),
             500,
@@ -417,6 +473,740 @@ def list_categories():
         )
 
 
+@app.route("/api/raw-bucket/delete", methods=["DELETE"])
+def delete_raw_file():
+    """
+    Delete a file from the raw S3 bucket.
+
+    Request Body (JSON):
+        - s3_key: Full S3 key path of the file to delete
+
+    Returns:
+        JSON response with success status
+    """
+    if s3_storage is None:
+        return (
+            jsonify({"success": False, "error": "S3 storage not configured"}),
+            500,
+        )
+
+    try:
+        data = request.get_json()
+        if not data or "s3_key" not in data:
+            return (
+                jsonify({"success": False, "error": "s3_key is required"}),
+                400,
+            )
+
+        s3_key = data["s3_key"].strip()
+        if not s3_key:
+            return (
+                jsonify({"success": False, "error": "s3_key cannot be empty"}),
+                400,
+            )
+
+        # Delete file from raw bucket
+        s3_storage.delete_file(s3_storage.raw_bucket, s3_key)
+        logger.info(f"Deleted file from raw bucket: {s3_key}")
+
+        return jsonify(
+            {
+                "success": True,
+                "message": f"File deleted successfully: {s3_key}",
+            }
+        ), 200
+
+    except FileNotFoundError as e:
+        logger.warning(f"File not found for deletion: {e}")
+        return (
+            jsonify({"success": False, "error": str(e)}),
+            404,
+        )
+    except Exception as e:
+        logger.error(f"Error deleting file from raw bucket: {e}")
+        return (
+            jsonify(
+                {
+                    "success": False,
+                    "error": f"Failed to delete file: {str(e)}",
+                }
+            ),
+            500,
+        )
+
+
+@app.route("/api/processed-data", methods=["GET"])
+def get_processed_data():
+    """
+    Get processed data from MongoDB with pagination, filtering, and search.
+    
+    Query Parameters:
+        - category: Filter by upload category
+        - primary_type: Filter by primary type
+        - content_category: Filter by content category
+        - search: Search term (searches across all text fields)
+        - page: Page number (default: 1)
+        - page_size: Items per page (default: 20)
+    
+    Returns:
+        JSON response with paginated data items
+    """
+    if mongodb_storage is None:
+        return (
+            jsonify({"success": False, "error": "MongoDB storage not configured"}),
+            500,
+        )
+
+    try:
+        # Get query parameters
+        category = request.args.get("category", "").strip()
+        primary_type = request.args.get("primary_type", "").strip()
+        content_category = request.args.get("content_category", "").strip()
+        search = request.args.get("search", "").strip()
+        page = int(request.args.get("page", 1))
+        page_size = int(request.args.get("page_size", 20))
+
+        # Build MongoDB query
+        query = {}
+        
+        # Build query for all categories or specific category
+        all_categories = get_allowed_categories()
+        categories_to_query = [category] if category and category in all_categories else all_categories
+        
+        if primary_type:
+            query["primary_type"] = primary_type
+        if content_category:
+            query["content_category"] = content_category
+        
+        # Search across multiple fields
+        if search:
+            from bson.regex import Regex
+            search_regex = Regex(search, "i")  # Case-insensitive
+            query["$or"] = [
+                {"code": search_regex},
+                {"term": search_regex},
+                {"description": search_regex},
+                {"test_name": search_regex},
+                {"report_title": search_regex},
+                {"note_text": search_regex},
+                {"drug_name": search_regex},
+                {"title": search_regex},
+                {"conversation": search_regex},
+                {"disease": search_regex},
+            ]
+
+        # Query all relevant collections
+        all_items = []
+        content_categories = set()
+        
+        for cat in categories_to_query:
+            try:
+                items = mongodb_storage.find_documents(
+                    upload_category=cat,
+                    query=query,
+                    limit=page_size * 10,  # Get more to account for pagination across collections
+                    sort=[("metadata.processed_at", -1)]  # Sort by processed date, newest first
+                )
+                
+                # Convert ObjectId to string for JSON serialization
+                for item in items:
+                    if "_id" in item:
+                        item["_id"] = str(item["_id"])
+                    if item.get("content_category"):
+                        content_categories.add(item["content_category"])
+                    all_items.append(item)
+            except Exception as e:
+                logger.warning(f"Failed to query category {cat}: {e}")
+                continue
+
+        # Sort all items by processed date
+        all_items.sort(
+            key=lambda x: x.get("metadata", {}).get("processed_at", ""),
+            reverse=True
+        )
+
+        # Calculate pagination
+        total = len(all_items)
+        total_pages = (total + page_size - 1) // page_size
+        skip = (page - 1) * page_size
+        paginated_items = all_items[skip : skip + page_size]
+
+        return jsonify(
+            {
+                "success": True,
+                "items": paginated_items,
+                "total": total,
+                "page": page,
+                "page_size": page_size,
+                "total_pages": total_pages,
+                "content_categories": sorted(list(content_categories)),
+            }
+        ), 200
+
+    except Exception as e:
+        logger.error(f"Error fetching processed data: {e}")
+        return (
+            jsonify(
+                {
+                    "success": False,
+                    "error": f"Failed to fetch processed data: {str(e)}",
+                }
+            ),
+            500,
+        )
+
+
+@app.route("/api/processed-data/<item_id>", methods=["GET"])
+def get_processed_data_item(item_id: str):
+    """
+    Get a single processed data item by ID.
+    
+    Args:
+        item_id: MongoDB document ID
+    
+    Returns:
+        JSON response with the data item
+    """
+    if mongodb_storage is None:
+        return (
+            jsonify({"success": False, "error": "MongoDB storage not configured"}),
+            500,
+        )
+
+    try:
+        from bson import ObjectId
+        from bson.errors import InvalidId
+
+        # Try to find the item in all collections
+        all_categories = get_allowed_categories()
+        
+        for category in all_categories:
+            try:
+                items = mongodb_storage.find_documents(
+                    upload_category=category,
+                    query={"_id": ObjectId(item_id)},
+                    limit=1
+                )
+                
+                if items:
+                    item = items[0]
+                    if "_id" in item:
+                        item["_id"] = str(item["_id"])
+                    return jsonify({"success": True, "item": item}), 200
+            except InvalidId:
+                continue
+            except Exception as e:
+                logger.warning(f"Error searching category {category}: {e}")
+                continue
+
+        return (
+            jsonify({"success": False, "error": "Item not found"}),
+            404,
+        )
+
+    except Exception as e:
+        logger.error(f"Error fetching processed data item: {e}")
+        return (
+            jsonify(
+                {
+                    "success": False,
+                    "error": f"Failed to fetch item: {str(e)}",
+                }
+            ),
+            500,
+        )
+
+
+@app.route("/api/processed-data/export", methods=["GET"])
+def export_processed_data():
+    """
+    Export processed data as CSV or JSON.
+    
+    Query Parameters:
+        - format: Export format ('csv' or 'json')
+        - category: Filter by category
+        - primary_type: Filter by primary type
+        - content_category: Filter by content category
+        - search: Search term
+        - ids: Comma-separated list of item IDs (optional, for specific items)
+    
+    Returns:
+        CSV or JSON file download
+    """
+    if mongodb_storage is None:
+        return (
+            jsonify({"success": False, "error": "MongoDB storage not configured"}),
+            500,
+        )
+
+    try:
+        from flask import Response
+        import csv
+        import io
+
+        export_format = request.args.get("format", "json").lower()
+        if export_format not in ["csv", "json"]:
+            return (
+                jsonify({"success": False, "error": "Format must be 'csv' or 'json'"}),
+                400,
+            )
+
+        # Get filters
+        category = request.args.get("category", "").strip()
+        primary_type = request.args.get("primary_type", "").strip()
+        content_category = request.args.get("content_category", "").strip()
+        search = request.args.get("search", "").strip()
+        item_ids = request.args.getlist("ids")
+
+        # Build query (same as get_processed_data)
+        query = {}
+        all_categories = get_allowed_categories()
+        categories_to_query = [category] if category and category in all_categories else all_categories
+
+        if primary_type:
+            query["primary_type"] = primary_type
+        if content_category:
+            query["content_category"] = content_category
+
+        if search:
+            from bson.regex import Regex
+            search_regex = Regex(search, "i")
+            query["$or"] = [
+                {"code": search_regex},
+                {"term": search_regex},
+                {"description": search_regex},
+                {"test_name": search_regex},
+                {"report_title": search_regex},
+                {"note_text": search_regex},
+                {"drug_name": search_regex},
+                {"title": search_regex},
+                {"conversation": search_regex},
+                {"disease": search_regex},
+            ]
+
+        # If specific IDs provided, use those
+        if item_ids:
+            from bson import ObjectId
+            query["_id"] = {"$in": [ObjectId(id) for id in item_ids]}
+
+        # Collect all items
+        all_items = []
+        for cat in categories_to_query:
+            try:
+                items = mongodb_storage.find_documents(
+                    upload_category=cat,
+                    query=query,
+                    sort=[("metadata.processed_at", -1)]
+                )
+                for item in items:
+                    if "_id" in item:
+                        item["_id"] = str(item["_id"])
+                    all_items.append(item)
+            except Exception as e:
+                logger.warning(f"Failed to query category {cat}: {e}")
+                continue
+
+        if export_format == "json":
+            import json
+            return Response(
+                json.dumps(all_items, indent=2, default=str),
+                mimetype="application/json",
+                headers={"Content-Disposition": "attachment; filename=processed_data.json"},
+            )
+        else:  # CSV
+            if not all_items:
+                return Response(
+                    "No data to export",
+                    mimetype="text/plain",
+                    status=404,
+                )
+
+            # Flatten nested structures for CSV
+            output = io.StringIO()
+            
+            # Get all unique field names
+            fieldnames = set()
+            for item in all_items:
+                fieldnames.update(flatten_dict(item).keys())
+            
+            fieldnames = sorted(list(fieldnames))
+            writer = csv.DictWriter(output, fieldnames=fieldnames)
+            writer.writeheader()
+            
+            for item in all_items:
+                flat_item = flatten_dict(item)
+                writer.writerow(flat_item)
+
+            return Response(
+                output.getvalue(),
+                mimetype="text/csv",
+                headers={"Content-Disposition": "attachment; filename=processed_data.csv"},
+            )
+
+    except Exception as e:
+        logger.error(f"Error exporting processed data: {e}")
+        return (
+            jsonify(
+                {
+                    "success": False,
+                    "error": f"Failed to export data: {str(e)}",
+                }
+            ),
+            500,
+        )
+
+
+def flatten_dict(d, parent_key="", sep="."):
+    """Flatten a nested dictionary."""
+    items = []
+    for k, v in d.items():
+        new_key = f"{parent_key}{sep}{k}" if parent_key else k
+        if isinstance(v, dict):
+            items.extend(flatten_dict(v, new_key, sep=sep).items())
+        elif isinstance(v, list):
+            # Convert lists to JSON strings for CSV
+            import json
+            items.append((new_key, json.dumps(v, default=str)))
+        else:
+            items.append((new_key, v))
+    return dict(items)
+
+
+@app.route("/api/processed-data/<item_id>/review", methods=["POST"])
+def update_review_status(item_id: str):
+    """
+    Update review status of a processed data item.
+    
+    Request Body (JSON):
+        - status: Review status ("pending", "in_review", "approved", "rejected", "needs_review")
+        - reviewed_by: User who reviewed (optional)
+        - comment: Optional comment
+    
+    Returns:
+        JSON response with updated document
+    """
+    if mongodb_storage is None:
+        return (
+            jsonify({"success": False, "error": "MongoDB storage not configured"}),
+            500,
+        )
+
+    try:
+        from bson import ObjectId
+        from bson.errors import InvalidId
+
+        data = request.get_json() or {}
+        status = data.get("status", "").strip()
+        reviewed_by = data.get("reviewed_by", "").strip() or None
+        comment = data.get("comment", "").strip() or None
+
+        if not status:
+            return (
+                jsonify({"success": False, "error": "status is required"}),
+                400,
+            )
+
+        valid_statuses = ["pending", "in_review", "approved", "rejected", "needs_review"]
+        if status not in valid_statuses:
+            return (
+                jsonify(
+                    {
+                        "success": False,
+                        "error": f"Invalid status. Must be one of: {valid_statuses}",
+                    }
+                ),
+                400,
+            )
+
+        # Find the item in all collections
+        all_categories = get_allowed_categories()
+        item = None
+        category = None
+
+        for cat in all_categories:
+            try:
+                items = mongodb_storage.find_documents(
+                    upload_category=cat,
+                    query={"_id": ObjectId(item_id)},
+                    limit=1,
+                )
+
+                if items:
+                    item = items[0]
+                    category = cat
+                    break
+            except InvalidId:
+                continue
+            except Exception as e:
+                logger.warning(f"Error searching category {cat}: {e}")
+                continue
+
+        if not item:
+            return (
+                jsonify({"success": False, "error": "Item not found"}),
+                404,
+            )
+
+        # Update review status
+        item = ReviewWorkflow.mark_reviewed(item, status, reviewed_by, comment)
+
+        # Update in MongoDB
+        mongodb_storage.update_document(
+            upload_category=category,
+            query={"_id": ObjectId(item_id)},
+            update={"$set": {"review": item["review"]}},
+        )
+
+        # Convert ObjectId to string
+        if "_id" in item:
+            item["_id"] = str(item["_id"])
+
+        return jsonify({"success": True, "item": item}), 200
+
+    except InvalidId:
+        return (
+            jsonify({"success": False, "error": "Invalid item ID"}),
+            400,
+        )
+    except Exception as e:
+        logger.error(f"Error updating review status: {e}")
+        return (
+            jsonify(
+                {
+                    "success": False,
+                    "error": f"Failed to update review status: {str(e)}",
+                }
+            ),
+            500,
+        )
+
+
+@app.route("/api/processed-data/<item_id>/comment", methods=["POST"])
+def add_comment(item_id: str):
+    """
+    Add a comment to a processed data item.
+    
+    Request Body (JSON):
+        - comment: Comment text (required)
+        - added_by: User who added comment (optional)
+    
+    Returns:
+        JSON response with updated document
+    """
+    if mongodb_storage is None:
+        return (
+            jsonify({"success": False, "error": "MongoDB storage not configured"}),
+            500,
+        )
+
+    try:
+        from bson import ObjectId
+        from bson.errors import InvalidId
+
+        data = request.get_json() or {}
+        comment = data.get("comment", "").strip()
+        added_by = data.get("added_by", "").strip() or None
+
+        if not comment:
+            return (
+                jsonify({"success": False, "error": "comment is required"}),
+                400,
+            )
+
+        # Find the item
+        all_categories = get_allowed_categories()
+        item = None
+        category = None
+
+        for cat in all_categories:
+            try:
+                items = mongodb_storage.find_documents(
+                    upload_category=cat,
+                    query={"_id": ObjectId(item_id)},
+                    limit=1,
+                )
+
+                if items:
+                    item = items[0]
+                    category = cat
+                    break
+            except InvalidId:
+                continue
+            except Exception as e:
+                logger.warning(f"Error searching category {cat}: {e}")
+                continue
+
+        if not item:
+            return (
+                jsonify({"success": False, "error": "Item not found"}),
+                404,
+            )
+
+        # Add comment
+        item = ReviewWorkflow.add_comment(item, comment, added_by)
+
+        # Update in MongoDB
+        mongodb_storage.update_document(
+            upload_category=category,
+            query={"_id": ObjectId(item_id)},
+            update={"$set": {"review": item["review"]}},
+        )
+
+        # Convert ObjectId to string
+        if "_id" in item:
+            item["_id"] = str(item["_id"])
+
+        return jsonify({"success": True, "item": item}), 200
+
+    except InvalidId:
+        return (
+            jsonify({"success": False, "error": "Invalid item ID"}),
+            400,
+        )
+    except Exception as e:
+        logger.error(f"Error adding comment: {e}")
+        return (
+            jsonify(
+                {
+                    "success": False,
+                    "error": f"Failed to add comment: {str(e)}",
+                }
+            ),
+            500,
+        )
+
+
+@app.route("/api/processed-data/<item_id>", methods=["PUT"])
+def update_processed_data_item(item_id: str):
+    """
+    Update a processed data item (for manual editing).
+    
+    Request Body (JSON):
+        - fields: Dictionary of fields to update
+    
+    Returns:
+        JSON response with updated document
+    """
+    if mongodb_storage is None:
+        return (
+            jsonify({"success": False, "error": "MongoDB storage not configured"}),
+            500,
+        )
+
+    try:
+        from bson import ObjectId
+        from bson.errors import InvalidId
+
+        data = request.get_json() or {}
+        fields_to_update = data.get("fields", {})
+
+        if not fields_to_update:
+            return (
+                jsonify({"success": False, "error": "fields to update are required"}),
+                400,
+            )
+
+        # Find the item
+        all_categories = get_allowed_categories()
+        item = None
+        category = None
+
+        for cat in all_categories:
+            try:
+                items = mongodb_storage.find_documents(
+                    upload_category=cat,
+                    query={"_id": ObjectId(item_id)},
+                    limit=1,
+                )
+
+                if items:
+                    item = items[0]
+                    category = cat
+                    break
+            except InvalidId:
+                continue
+            except Exception as e:
+                logger.warning(f"Error searching category {cat}: {e}")
+                continue
+
+        if not item:
+            return (
+                jsonify({"success": False, "error": "Item not found"}),
+                404,
+            )
+
+        # Update fields (excluding protected fields)
+        protected_fields = ["_id", "source_file", "upload_category", "secondary_type"]
+        update_dict = {}
+
+        for key, value in fields_to_update.items():
+            if key not in protected_fields:
+                update_dict[key] = value
+
+        if not update_dict:
+            return (
+                jsonify({"success": False, "error": "No valid fields to update"}),
+                400,
+            )
+
+        # Add edit history
+        from datetime import datetime
+
+        if "edit_history" not in item:
+            item["edit_history"] = []
+
+        item["edit_history"].append(
+            {
+                "edited_at": datetime.now().isoformat(),
+                "edited_by": data.get("edited_by"),
+                "fields_changed": list(update_dict.keys()),
+            }
+        )
+
+        # Update in MongoDB
+        update_dict["edit_history"] = item["edit_history"]
+        mongodb_storage.update_document(
+            upload_category=category,
+            query={"_id": ObjectId(item_id)},
+            update={"$set": update_dict},
+        )
+
+        # Fetch updated document
+        updated_items = mongodb_storage.find_documents(
+            upload_category=category,
+            query={"_id": ObjectId(item_id)},
+            limit=1,
+        )
+
+        if updated_items:
+            updated_item = updated_items[0]
+            if "_id" in updated_item:
+                updated_item["_id"] = str(updated_item["_id"])
+            return jsonify({"success": True, "item": updated_item}), 200
+        else:
+            return (
+                jsonify({"success": False, "error": "Failed to retrieve updated item"}),
+                500,
+            )
+
+    except InvalidId:
+        return (
+            jsonify({"success": False, "error": "Invalid item ID"}),
+            400,
+        )
+    except Exception as e:
+        logger.error(f"Error updating item: {e}")
+        return (
+            jsonify(
+                {
+                    "success": False,
+                    "error": f"Failed to update item: {str(e)}",
+                }
+            ),
+            500,
+        )
+
+
 if __name__ == "__main__":
     # Get port from environment or use default
     port = int(os.getenv("FLASK_PORT", 5000))
@@ -425,6 +1215,5 @@ if __name__ == "__main__":
     logger.info(f"Starting Flask application on port {port}")
     logger.info(f"Debug mode: {debug}")
     logger.info(f"Raw bucket: {s3_storage.raw_bucket if s3_storage else 'Not configured'}")
-    logger.info(f"Processed bucket: {s3_storage.processed_bucket if s3_storage else 'Not configured'}")
 
     app.run(host="0.0.0.0", port=port, debug=debug)

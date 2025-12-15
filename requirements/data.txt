@@ -3,7 +3,14 @@ pandas>=2.1.0
 numpy>=1.24.0  # Required by pandas
 pyarrow>=14.0.0  # Required for pandas parquet support
 
+# Database
+pymongo>=4.6.0  # MongoDB driver for storing processed data
+
+# AI/ML
+openai>=1.12.0  # OpenAI API client for AI extraction
+
 # File Format Support
 openpyxl>=3.1.0  # Required for pandas Excel support
 pdfplumber>=0.10.0  # Optional: Only needed for PDF ingestion
+python-docx>=1.1.0  # Optional: Only needed for DOCX file extraction
 requests>=2.31.0  # Optional: Only needed for API ingestion
