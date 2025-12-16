@@ -397,7 +397,5 @@ After setting up collections:
 
 ## Additional Resources
 
-- [MongoDB Setup Guide](MONGODB_SETUP_GUIDE.md) - Initial MongoDB setup
-- [MongoDB Database Plan](MONGODB_DATABASE_PLAN.md) - Detailed implementation plan
-- [Schema Definitions](../config/mongodb_schemas.py) - Python schema definitions
-
+- [Schema Definitions](../config/mongodb_schemas.py) - Python schema definitions used by these scripts
+- [Medical Data Classifications](MEDICAL_DATA_CLASSIFICATIONS.md) - Conceptual classification schema that the MongoDB collections implement

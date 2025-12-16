@@ -28,7 +28,21 @@ logger = logging.getLogger(__name__)
 
 
 class S3Storage:
-    """Utility class for S3 storage operations."""
+    """Utility class for S3 storage operations.
+    
+    Active design:
+        - Uses a *single* raw bucket (``AWS_S3_RAW_BUCKET``) for all objects.
+        - The ``data_type`` dimension (``raw``, ``metadata``, ``cleaned``,
+          ``standardized``) is encoded into the key prefix only.
+    
+    Legacy note:
+        - ``cleaned`` and ``standardized`` types exist for older pipelines
+          that wrote multi‑stage artifacts back to S3. The current
+          AI+Mongo pipeline only relies on:
+              * ``raw``   – uploaded source files
+              * ``metadata`` – auxiliary JSON like versions.json
+          and stores *processed* structured data in MongoDB, not S3.
+    """
 
     def __init__(
         self,

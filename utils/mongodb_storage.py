@@ -78,8 +78,15 @@ class MongoDBStorage:
             "epidemiology-data": "epidemiology_data",
         }
 
-        # Create indexes on common fields for better query performance
-        self._create_indexes()
+        # Optionally ensure indexes on common fields for better query performance.
+        #
+        # Historically this was always executed on initialization, but that causes
+        # unnecessary overhead for short-lived scripts and for applications that
+        # manage indexes separately (for example via `scripts/mongodb_setup.py`).
+        # To keep startup light by default, index creation is now opt‑in and
+        # controlled via an environment variable.
+        if os.getenv("MONGODB_AUTO_CREATE_INDEXES", "false").lower() == "true":
+            self._create_indexes()
 
     def _create_indexes(self) -> None:
         """Create indexes on common fields for better query performance."""
@@ -143,7 +150,10 @@ class MongoDBStorage:
             document["upload_category"] = upload_category
         if "metadata" not in document:
             document["metadata"] = {}
-        if "metadata.processed_at" not in document["metadata"]:
+        # Use the nested 'processed_at' field inside metadata; the previous
+        # check for a dotted key ('metadata.processed_at') was incorrect and
+        # would always evaluate as missing.
+        if "processed_at" not in document["metadata"]:
             document["metadata"]["processed_at"] = datetime.now().isoformat()
 
         try:
@@ -181,7 +191,7 @@ class MongoDBStorage:
                 doc["upload_category"] = upload_category
             if "metadata" not in doc:
                 doc["metadata"] = {}
-            if "metadata.processed_at" not in doc["metadata"]:
+            if "processed_at" not in doc["metadata"]:
                 doc["metadata"]["processed_at"] = datetime.now().isoformat()
 
         try:
@@ -311,35 +321,17 @@ class MongoDBStorage:
             raise
 
     def get_collection_stats(self, upload_category: str) -> Dict[str, Any]:
+        """(Deprecated) Placeholder for collection statistics helper.
+
+        This method is no longer used; stats are obtained directly via
+        scripts like `scripts/mongodb_manager.py`. It is kept only to
+        avoid breaking external callers and may be removed in a future
+        major version.
         """
-        Get statistics for a collection.
-
-        Args:
-            upload_category: Upload category (determines collection)
-
-        Returns:
-            Dictionary with collection statistics
-        """
-        collection_name = self._get_collection_name(upload_category)
-        collection: Collection = self.database[collection_name]
-
-        try:
-            count = collection.count_documents({})
-            stats = {
-                "collection_name": collection_name,
-                "document_count": count,
-                "upload_category": upload_category,
-            }
-
-            # Get sample document to show structure
-            sample = collection.find_one()
-            if sample:
-                stats["sample_fields"] = list(sample.keys())
-
-            return stats
-        except Exception as e:
-            logger.error(f"Failed to get stats for {collection_name}: {e}")
-            raise
+        raise NotImplementedError(
+            "MongoDBStorage.get_collection_stats is deprecated; "
+            "use scripts/mongodb_manager.py stats instead."
+        )
 
     def close(self) -> None:
         """Close MongoDB connection."""

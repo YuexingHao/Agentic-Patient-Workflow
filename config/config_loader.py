@@ -76,87 +76,6 @@ class ConfigLoader:
 
         return datasets[category]
 
-    def get_cleaning_rules(self, category: str) -> Dict[str, Any]:
-        """
-        Get cleaning rules for a specific dataset category.
-
-        Args:
-            category: Dataset category name
-
-        Returns:
-            Dictionary of cleaning rules
-        """
-        dataset_config = self.get_dataset_config(category)
-        cleaning_config = dataset_config.get("cleaning", {})
-        return cleaning_config.get("rules", {})
-
-    def get_standardization_schema(self, category: str) -> Dict[str, Any]:
-        """
-        Get standardization schema for a specific dataset category.
-
-        Args:
-            category: Dataset category name
-
-        Returns:
-            Dictionary containing schema definition
-        """
-        dataset_config = self.get_dataset_config(category)
-        standardization_config = dataset_config.get("standardization", {})
-        return standardization_config.get("schema", {})
-
-    def get_field_mapping(self, category: str) -> Dict[str, str]:
-        """
-        Get field mapping for a specific dataset category.
-
-        Args:
-            category: Dataset category name
-
-        Returns:
-            Dictionary mapping old field names to new field names
-        """
-        dataset_config = self.get_dataset_config(category)
-        standardization_config = dataset_config.get("standardization", {})
-        return standardization_config.get("field_mapping", {})
-
-    def get_output_config(self, category: str) -> Dict[str, Any]:
-        """
-        Get output configuration for a specific dataset category.
-
-        Args:
-            category: Dataset category name
-
-        Returns:
-            Dictionary containing output configuration
-        """
-        dataset_config = self.get_dataset_config(category)
-        return dataset_config.get("output", {})
-
-    def get_classification_config(self, category: str) -> Dict[str, Any]:
-        """
-        Get classification configuration for a specific dataset category.
-
-        Args:
-            category: Dataset category name
-
-        Returns:
-            Dictionary containing classification configuration
-        """
-        dataset_config = self.get_dataset_config(category)
-        return dataset_config.get("classification", {})
-
-    def get_versioning_config(self, category: str) -> Dict[str, Any]:
-        """
-        Get versioning configuration for a specific dataset category.
-
-        Args:
-            category: Dataset category name
-
-        Returns:
-            Dictionary containing versioning configuration
-        """
-        dataset_config = self.get_dataset_config(category)
-        return dataset_config.get("versioning", {})
-
     def list_datasets(self) -> list[str]:
         """
         List all available dataset categories.
@@ -169,10 +88,6 @@ class ConfigLoader:
 
 
 if __name__ == "__main__":
-    # Example usage
+    # This block is intentionally left minimal; richer examples live in the docs.
     loader = ConfigLoader()
     print("Available datasets:", loader.list_datasets())
-    print("\nExample config for medical-dictionaries:")
-    print(
-        yaml.dump(loader.get_dataset_config("medical-dictionaries"), default_flow_style=False)
-    )

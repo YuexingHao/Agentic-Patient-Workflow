@@ -11,6 +11,7 @@ help:
 	@echo "Upload & Processing Commands:"
 	@echo "  upload cat=<cat> file=<path> - Upload a file to S3 raw bucket"
 	@echo "  web                      - Start web interface (http://localhost:5001)"
+	@echo "  phi-scan files='<paths>' - Scan files for potential PHI/PII patterns"
 	@echo ""
 	@echo "Other Commands:"
 	@echo "  install                  - Install dependencies (core + data)"
@@ -95,3 +96,8 @@ mongodb-backup: $(VENV)
 
 mongodb-repair: $(VENV)
 	$(VENV_PYTHON) scripts/mongodb_repair.py --check
+
+# PHI / PII scanning helper
+phi-scan: $(VENV)
+	@test -n "$(files)" || (echo "Usage: make phi-scan files='<paths or glob>'"; exit 1)
+	$(VENV_PYTHON) scripts/phi_detector.py $(files)

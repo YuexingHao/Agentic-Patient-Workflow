@@ -10,33 +10,47 @@ datasets:
       primary_type: "structured"  # structured, unstructured_text, semi_structured
       secondary_type: "medical_dictionaries"  # medical_dictionaries, clinical_data, reference_data, medical_conversations, epidemiology_data
       content_category: "codes"  # codes, terminology
-      auto_classify: true  # Enable automatic classification
+      auto_classify: true  # Enable automatic classification for AI prompts (current pipeline)
     
     upload:
-      max_file_size: "100MB"  # Maximum file size
+      max_file_size: "100MB"  # Maximum file size (enforced client-side and by Flask)
       allowed_formats: [csv, json, jsonl, txt, pdf]  # Allowed file formats
       required_fields: []  # Required fields for structured data (empty = no validation)
-      phi_detection: false  # Enable PHI detection on upload (optional, required, disabled)
-      auto_classify: true  # Enable automatic classification on upload
+      # NOTE: phi_detection is a legacy flag from an earlier cleaning pipeline.
+      # The current AI+Mongo pipeline does not automatically invoke PHI scanning
+      # based on this setting. Use scripts/phi_detector.py explicitly if needed.
+      phi_detection: false
+      auto_classify: true  # Legacy flag; kept for compatibility, used only as metadata.
     
     source:
       type: json
-      path: s3://novitas-data-raw/medical-dictionaries/raw  # S3 path for raw data
-      files: []  # Files will be uploaded via web interface or CLI
+      # NOTE: Historically used by a multi-stage S3->clean->standardize pipeline.
+      # The active pipeline reads raw files from the single AWS_S3_RAW_BUCKET, and
+      # writes structured items directly to MongoDB collections.
+      path: s3://novitas-data-raw/medical-dictionaries/raw
+      files: []  # Files are uploaded via web interface or CLI; this list is informational only.
     
     versioning:
       version_scheme: "semantic"  # semantic, hash_based
       auto_increment: "minor"  # major, minor, patch
       require_review: false
     
+    # ---------------------------------------------------------------------------
+    # LEGACY PIPELINE SETTINGS
+    #
+    # The sections below describe an older local/S3-based cleaning +
+    # standardization pipeline. They are kept for documentation and backwards
+    # compatibility in case external tooling reads them, but the current
+    # AI+Mongo pipeline does NOT execute these steps.
+    # ---------------------------------------------------------------------------
     cleaning:
       enabled: true
       rules:
         normalize_whitespace: true
         remove_control_chars: true
-        handle_missing_values: "none"  # Options: "none", "empty_string", "remove"
+        handle_missing_values: "none"  # Legacy hint only
         remove_duplicates: true
-        enable_phi_detection: false  # Set to true to enable PHI detection
+        enable_phi_detection: false
     
     standardization:
       enabled: true
@@ -54,11 +68,13 @@ datasets:
         source_file:
           type: str
           required: true
-      field_mapping: {}  # Custom field mappings can be added as needed
+      field_mapping: {}
     
     output:
-      format: jsonl  # Options: jsonl, parquet, csv
-      path: s3://novitas-data-processed/medical-dictionaries/standardized  # S3 path for processed data
+      # NOTE: Output configuration is legacy. Processed data is currently stored
+      # in MongoDB collections, not written back to a separate S3 processed bucket.
+      format: jsonl
+      path: s3://novitas-data-processed/medical-dictionaries/standardized
       filename: standardized_data
 
   clinical-data:
@@ -71,11 +87,12 @@ datasets:
       auto_classify: true  # Enable automatic classification
     
     upload:
-      max_file_size: "100MB"  # Maximum file size
-      allowed_formats: [csv, json, jsonl, txt, pdf]  # Allowed file formats
-      required_fields: []  # Required fields for structured data (empty = no validation)
-      phi_detection: true  # Enable PHI detection on upload (required for clinical data)
-      auto_classify: true  # Enable automatic classification on upload
+      max_file_size: "100MB"
+      allowed_formats: [csv, json, jsonl, txt, pdf]
+      required_fields: []
+      # Legacy PHI flag; see note under medical-dictionaries.
+      phi_detection: true
+      auto_classify: true
     
     source:
       type: json
@@ -87,21 +104,22 @@ datasets:
       auto_increment: "minor"  # major, minor, patch
       require_review: false
     
+    # Legacy pipeline settings – see note under medical-dictionaries.
     cleaning:
       enabled: true
       rules:
         normalize_whitespace: true
         remove_control_chars: true
-        handle_missing_values: "none"  # Options: "none", "empty_string", "remove"
+        handle_missing_values: "none"
+        enable_phi_detection: true
         remove_duplicates: true
-        enable_phi_detection: true  # PHI detection enabled for clinical data
     
     standardization:
       enabled: true
       schema:
         patient_id:
           type: str
-          required: false  # May be de-identified
+          required: false
         test_name:
           type: str
           required: false
@@ -114,11 +132,11 @@ datasets:
         source_file:
           type: str
           required: true
-      field_mapping: {}  # Custom field mappings can be added as needed
+      field_mapping: {}
     
     output:
-      format: jsonl  # Options: jsonl, parquet, csv
-      path: s3://novitas-data-processed/clinical-data/standardized  # S3 path for processed data
+      format: jsonl
+      path: s3://novitas-data-processed/clinical-data/standardized
       filename: standardized_data
 
   reference-data:
@@ -131,11 +149,11 @@ datasets:
       auto_classify: true  # Enable automatic classification
     
     upload:
-      max_file_size: "100MB"  # Maximum file size
-      allowed_formats: [csv, json, jsonl, txt, pdf]  # Allowed file formats
-      required_fields: []  # Required fields for structured data (empty = no validation)
-      phi_detection: false  # Enable PHI detection on upload (optional, required, disabled)
-      auto_classify: true  # Enable automatic classification on upload
+      max_file_size: "100MB"
+      allowed_formats: [csv, json, jsonl, txt, pdf]
+      required_fields: []
+      phi_detection: false
+      auto_classify: true
     
     source:
       type: json
@@ -147,14 +165,15 @@ datasets:
       auto_increment: "minor"  # major, minor, patch
       require_review: false
     
+    # Legacy pipeline settings – see note under medical-dictionaries.
     cleaning:
       enabled: true
       rules:
         normalize_whitespace: true
         remove_control_chars: true
-        handle_missing_values: "none"  # Options: "none", "empty_string", "remove"
+        handle_missing_values: "none"
         remove_duplicates: true
-        enable_phi_detection: false  # Set to true to enable PHI detection
+        enable_phi_detection: false
     
     standardization:
       enabled: true
@@ -171,11 +190,11 @@ datasets:
         source_file:
           type: str
           required: true
-      field_mapping: {}  # Custom field mappings can be added as needed
+      field_mapping: {}
     
     output:
-      format: jsonl  # Options: jsonl, parquet, csv
-      path: s3://novitas-data-processed/reference-data/standardized  # S3 path for processed data
+      format: jsonl
+      path: s3://novitas-data-processed/reference-data/standardized
       filename: standardized_data
 
   medical-conversations:
@@ -188,11 +207,11 @@ datasets:
       auto_classify: true  # Enable automatic classification
     
     upload:
-      max_file_size: "100MB"  # Maximum file size
-      allowed_formats: [csv, json, jsonl, txt, pdf]  # Allowed file formats
-      required_fields: []  # Required fields for structured data (empty = no validation)
-      phi_detection: true  # Enable PHI detection on upload (required for conversations)
-      auto_classify: true  # Enable automatic classification on upload
+      max_file_size: "100MB"
+      allowed_formats: [csv, json, jsonl, txt, pdf]
+      required_fields: []
+      phi_detection: true
+      auto_classify: true
     
     source:
       type: json
@@ -204,14 +223,15 @@ datasets:
       auto_increment: "minor"  # major, minor, patch
       require_review: false
     
+    # Legacy pipeline settings – see note under medical-dictionaries.
     cleaning:
       enabled: true
       rules:
         normalize_whitespace: true
         remove_control_chars: true
-        handle_missing_values: "none"  # Options: "none", "empty_string", "remove"
+        handle_missing_values: "none"
         remove_duplicates: true
-        enable_phi_detection: true  # PHI detection enabled for conversations
+        enable_phi_detection: true
     
     standardization:
       enabled: true
@@ -231,11 +251,11 @@ datasets:
         source_file:
           type: str
           required: true
-      field_mapping: {}  # Custom field mappings can be added as needed
+      field_mapping: {}
     
     output:
-      format: jsonl  # Options: jsonl, parquet, csv
-      path: s3://novitas-data-processed/medical-conversations/standardized  # S3 path for processed data
+      format: jsonl
+      path: s3://novitas-data-processed/medical-conversations/standardized
       filename: standardized_data
 
   epidemiology-data:
@@ -248,11 +268,11 @@ datasets:
       auto_classify: true  # Enable automatic classification
     
     upload:
-      max_file_size: "100MB"  # Maximum file size
-      allowed_formats: [csv, json, jsonl, txt, pdf]  # Allowed file formats
-      required_fields: []  # Required fields for structured data (empty = no validation)
-      phi_detection: false  # Enable PHI detection on upload (optional, required, disabled)
-      auto_classify: true  # Enable automatic classification on upload
+      max_file_size: "100MB"
+      allowed_formats: [csv, json, jsonl, txt, pdf]
+      required_fields: []
+      phi_detection: false
+      auto_classify: true
     
     source:
       type: json
@@ -264,14 +284,15 @@ datasets:
       auto_increment: "minor"  # major, minor, patch
       require_review: false
     
+    # Legacy pipeline settings – see note under medical-dictionaries.
     cleaning:
       enabled: true
       rules:
         normalize_whitespace: true
         remove_control_chars: true
-        handle_missing_values: "none"  # Options: "none", "empty_string", "remove"
+        handle_missing_values: "none"
         remove_duplicates: true
-        enable_phi_detection: false  # Set to true to enable PHI detection
+        enable_phi_detection: false
     
     standardization:
       enabled: true
@@ -294,9 +315,9 @@ datasets:
         source_file:
           type: str
           required: true
-      field_mapping: {}  # Custom field mappings can be added as needed
+      field_mapping: {}
     
     output:
-      format: jsonl  # Options: jsonl, parquet, csv
-      path: s3://novitas-data-processed/epidemiology-data/standardized  # S3 path for processed data
+      format: jsonl
+      path: s3://novitas-data-processed/epidemiology-data/standardized
       filename: standardized_data

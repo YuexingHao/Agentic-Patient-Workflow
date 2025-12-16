@@ -138,18 +138,42 @@ class UploadValidator:
 
 
 class UploadTool:
-    """Main upload tool for medical data files."""
+    """Main upload tool for medical data files.
+    
+    NOTE (legacy API surface)
+    -------------------------
+    - The tool remains the supported CLI entry point for uploading files
+      into the *raw* S3 bucket used by the current AI+Mongo pipeline.
+    - The historical local ``output_directory`` concept is **deprecated**
+      and ignored: no standardized/cleaned artifacts are written to disk,
+      and there is no separate “processed” S3 bucket in the active design.
+    
+    This class is kept source‑compatible so older scripts still run, but
+    new code should treat it purely as an S3 raw‑upload helper.
+    """
 
     def __init__(self, category: str, output_directory: str = "data"):
         """
         Initialize the upload tool.
-
+        
         Args:
-            category: Dataset category name
-            output_directory: Base output directory (kept for compatibility, but data goes to S3)
+            category: Dataset category name.
+            output_directory: DEPRECATED. Kept for backwards compatibility
+                only and ignored in the current S3‑only upload workflow.
         """
+        import warnings
+
         self.category = category
-        # Note: output_directory parameter kept for compatibility but not used (data goes to S3)
+        # ``output_directory`` is intentionally unused – data is stored
+        # in S3. Emit a deprecation warning if callers pass a non‑default
+        # value so they know this parameter will go away in a future version.
+        if output_directory != "data":
+            warnings.warn(
+                "UploadTool(output_directory=...) is deprecated and ignored; "
+                "processed data is stored in MongoDB and raw files in S3 only.",
+                DeprecationWarning,
+                stacklevel=2,
+            )
         self.config_loader = ConfigLoader()
         self.validator = UploadValidator(category, self.config_loader)
         self.s3_storage = S3Storage()

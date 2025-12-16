@@ -25,7 +25,15 @@ logger = logging.getLogger(__name__)
 
 
 class VersionManager:
-    """Manages dataset versions with semantic versioning support."""
+    """Manages dataset versions with semantic versioning support.
+    
+    NOTE (legacy parameter)
+    -----------------------
+    - Historically, versions were tracked alongside local “data directories”.
+    - In the current architecture, **all version metadata is stored in S3**
+      under the configured raw bucket, and the ``data_directory`` argument
+      is kept only for backwards compatibility and *is not used*.
+    """
 
     SEMANTIC_VERSION_PATTERN = re.compile(
         r"^(\d+)\.(\d+)\.(\d+)(?:-([\w\-]+))?(?:\+([\w\-]+))?$"
@@ -34,13 +42,26 @@ class VersionManager:
     def __init__(self, category: str, data_directory: str = "data"):
         """
         Initialize the version manager.
-
+        
         Args:
-            category: Dataset category name
-            data_directory: Base data directory (kept for compatibility, but data is in S3)
+            category: Dataset category name.
+            data_directory: DEPRECATED. Previously used for local storage;
+                now ignored because versions are stored in S3 metadata under
+                the raw S3 bucket.
         """
+        import warnings
+
         self.category = category
-        # Note: data_directory parameter kept for compatibility but not used (data is in S3)
+        # ``data_directory`` is intentionally unused – version
+        # information lives in S3 only. Warn if callers rely on it so it
+        # can be safely removed in a future major version.
+        if data_directory != "data":
+            warnings.warn(
+                "VersionManager(data_directory=...) is deprecated and ignored; "
+                "version metadata is stored in S3 only.",
+                DeprecationWarning,
+                stacklevel=2,
+            )
         self.s3_storage = S3Storage()
 
     def get_current_version(self) -> Optional[str]:

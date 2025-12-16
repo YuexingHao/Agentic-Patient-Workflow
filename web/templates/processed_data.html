@@ -129,13 +129,10 @@ document.addEventListener('DOMContentLoaded', function() {
     loadData();
 });
 
-function debounceSearch() {
-    clearTimeout(searchTimeout);
-    searchTimeout = setTimeout(() => {
-        currentPage = 1; // Reset to first page on search
-        loadData();
-    }, 500);
-}
+const debounceSearch = debounce(() => {
+    currentPage = 1; // Reset to first page on search
+    loadData();
+}, 500);
 
 async function loadCategories() {
     try {
@@ -194,7 +191,7 @@ async function loadData() {
         if (data.success) {
             allData = data.items || [];
             totalPages = data.total_pages || 1;
-            displayData(allData);
+            displayData(allData, data.total || allData.length);
             updatePagination();
             loadingMessage.classList.add('d-none');
             dataTable.classList.remove('d-none');
@@ -244,7 +241,7 @@ function updateContentCategoryFilter(categories) {
     }
 }
 
-function displayData(items) {
+function displayData(items, totalCount) {
     const tbody = document.getElementById('dataTableBody');
     const dataCount = document.getElementById('dataCount');
     
@@ -323,8 +320,9 @@ function displayData(items) {
         tbody.appendChild(row);
     });
     
-    // Update count
-    const total = document.querySelector('[data-total]')?.getAttribute('data-total') || items.length;
+    // Update count using the total the API returned so the table reflects
+    // the real number of matching documents, not just the current page size.
+    const total = typeof totalCount === 'number' && totalCount >= 0 ? totalCount : items.length;
     dataCount.textContent = `Showing ${items.length} of ${total} items`;
 }
 
@@ -626,19 +624,7 @@ function formatContentCategoryName(category) {
     return category.split('_').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
 }
 
-function formatDate(dateString) {
-    if (!dateString || dateString === 'Unknown') return 'Unknown';
-    try {
-        return new Date(dateString).toLocaleString();
-    } catch (e) {
-        return dateString;
-    }
-}
-
-function escapeHtml(text) {
-    const div = document.createElement('div');
-    div.textContent = text;
-    return div.innerHTML;
-}
+// NOTE: formatDate and escapeHtml are provided by the shared static JS
+// (web/static/js/main.js) and are available globally.
 </script>
 {% endblock %}

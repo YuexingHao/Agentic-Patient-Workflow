@@ -595,19 +595,33 @@ def get_processed_data():
                 {"disease": search_regex},
             ]
 
-        # Query all relevant collections
+        # Query all relevant collections with a global safety cap to avoid
+        # loading unbounded data into memory when multiple categories are used.
         all_items = []
         content_categories = set()
-        
+
+        # Maximum number of documents to pull across all categories for a single
+        # request. This still allows cross‑category views while preventing
+        # pathological memory usage as data grows.
+        max_items = int(os.getenv("WEB_MAX_PROCESSED_ITEMS", "1000"))
+        remaining = max_items
+
         for cat in categories_to_query:
+            if remaining <= 0:
+                break
+
+            # Fetch at most 2 pages worth per category, but never exceed the
+            # global remaining budget.
+            per_cat_limit = min(remaining, page_size * 2)
+
             try:
                 items = mongodb_storage.find_documents(
                     upload_category=cat,
                     query=query,
-                    limit=page_size * 10,  # Get more to account for pagination across collections
-                    sort=[("metadata.processed_at", -1)]  # Sort by processed date, newest first
+                    limit=per_cat_limit,
+                    sort=[("metadata.processed_at", -1)],  # newest first
                 )
-                
+
                 # Convert ObjectId to string for JSON serialization
                 for item in items:
                     if "_id" in item:
@@ -615,6 +629,9 @@ def get_processed_data():
                     if item.get("content_category"):
                         content_categories.add(item["content_category"])
                     all_items.append(item)
+                    remaining -= 1
+                    if remaining <= 0:
+                        break
             except Exception as e:
                 logger.warning(f"Failed to query category {cat}: {e}")
                 continue
@@ -789,14 +806,25 @@ def export_processed_data():
             from bson import ObjectId
             query["_id"] = {"$in": [ObjectId(id) for id in item_ids]}
 
-        # Collect all items
+        # Collect all items with a hard cap to avoid generating extremely large
+        # in‑memory exports. This keeps the endpoint responsive even as the
+        # underlying collections grow.
+        max_export_items = int(os.getenv("WEB_MAX_EXPORT_ITEMS", "5000"))
         all_items = []
+
         for cat in categories_to_query:
+            if len(all_items) >= max_export_items:
+                break
+
+            # Use the remaining export budget for this category.
+            per_cat_limit = max_export_items - len(all_items)
+
             try:
                 items = mongodb_storage.find_documents(
                     upload_category=cat,
                     query=query,
-                    sort=[("metadata.processed_at", -1)]
+                    limit=per_cat_limit,
+                    sort=[("metadata.processed_at", -1)],
                 )
                 for item in items:
                     if "_id" in item:

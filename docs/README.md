@@ -4,16 +4,13 @@ This directory contains documentation for the Novitas Data Processing Pipeline.
 
 ## Available Documentation
 
-- **[Data Ingestion Tutorial](DATA_INGESTION_TUTORIAL.md)** - Comprehensive guide to ingesting data from various sources (CSV, JSON, Parquet, Excel, PDF, API endpoints)
-
-
-- **[Data Cleaning Guide](DATA_CLEANING_GUIDE.md)** - Guide to the data cleaning pipeline, including text normalization, duplicate removal, and PHI detection
-
-- **[Data Standardization Guide](DATA_STANDARDIZATION_GUIDE.md)** - Documentation on schema validation, field mapping, and data quality checks
+- **[MongoDB Scripts Guide](MONGODB_SCRIPTS_GUIDE.md)** - How to create, verify, and repair MongoDB collections used by the AI pipeline
+- **[OpenAI Setup Guide](OPENAI_SETUP_GUIDE.md)** - How to configure OpenAI for AI extraction
+- **[Web Interface User Guide](WEB_INTERFACE_USER_GUIDE.md)** - End‑user documentation for the Flask web UI
+- **[Medical Data Classifications](MEDICAL_DATA_CLASSIFICATIONS.md)** - Reference for the classification schema encoded in `config/mongodb_schemas.py`
+- **[Data Management Plan](DATA_MANAGEMENT_PLAN.md)** - High‑level data management and compliance considerations
 
 ## Quick Links
 
 - [Main README](../README.md) - Project overview and quick start
-- [Configuration Guide](../config/dataset_configs.yaml) - Dataset configuration reference
-- [Project Transformation Plan](../PROJECT_TRANSFORMATION_PLAN.md) - Detailed transformation documentation
-
+- [Configuration YAML](../config/dataset_configs.yaml) - Dataset configuration reference (includes notes on legacy cleaning/standardization fields)

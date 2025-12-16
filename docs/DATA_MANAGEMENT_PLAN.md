@@ -13,11 +13,10 @@
 ## Phase 1: Foundation ✅ COMPLETE
 
 - [x] Extend classification system in `config/dataset_configs.yaml`
-- [x] Create classification pipeline `pipelines/classify_data.py`
-- [x] Enhance metadata schema in `BaseIngestionPipeline`
-- [x] Add version metadata tracking
-- [x] Create version management utility `scripts/version_manager.py`
-- [x] Update pipeline to include classification stage
+- [x] Implement AI‑driven classification via `pipelines/ai_extraction.py`
+- [x] Define metadata schema in `config/mongodb_schemas.py`
+- [x] Add version metadata tracking via `scripts/version_manager.py`
+- [x] Integrate classification and metadata into the AI extraction + MongoDB pipeline
 
 **Deliverables:**
 - ✅ Classification system (5 secondary types, 16 content categories)
@@ -43,7 +42,7 @@
 
 ---
 
-## Phase 3: Versioning & Storage (Weeks 5-6)
+## Phase 3: Versioning & Storage (Roadmap)
 
 **Goal**: Robust versioning and storage management
 
@@ -60,7 +59,7 @@
 
 ---
 
-## Phase 4: Discovery & Governance (Weeks 7-8)
+## Phase 4: Discovery & Governance (Roadmap)
 
 **Goal**: Data discovery and compliance
 
@@ -77,7 +76,7 @@
 
 ---
 
-## Phase 5: API & Integration (Weeks 9-10)
+## Phase 5: API & Integration (Roadmap)
 
 **Goal**: Programmatic access and integration
 

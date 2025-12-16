@@ -26,22 +26,22 @@ novitas-data/
 │   └── config_loader.py      # Configuration loader utility
 │
 ├── pipelines/                 # Data processing pipelines
-│   └── ai_extraction.py      # AI-powered extraction pipeline
+│   └── ai_extraction.py      # AI-powered extraction pipeline (S3 raw → AI → MongoDB)
 │
 ├── utils/                     # Utility modules
-│   ├── s3_storage.py         # S3 storage operations
+│   ├── s3_storage.py         # S3 storage operations (single raw bucket)
 │   ├── mongodb_storage.py    # MongoDB storage operations
 │   ├── ai_extractor.py       # OpenAI integration
-│   └── data_quality.py       # Validation and deduplication
+│   └── data_quality.py       # Validation, deduplication, review helpers
 │
 ├── config/                    # Configuration
 │   ├── mongodb_schemas.py    # MongoDB schema definitions
 │   └── ai_prompts.py         # AI prompt templates
 │
 ├── scripts/                   # Utility scripts
-│   ├── phi_detector.py       # PHI detection utility
-│   ├── upload_tool.py        # CLI tool for uploading files
-│   └── version_manager.py   # Dataset version management
+│   ├── phi_detector.py       # PHI detection utility (manual use)
+│   ├── upload_tool.py        # CLI tool for uploading files to the raw bucket
+│   └── version_manager.py   # Dataset version metadata (stored in S3)
 │
 ├── web/                       # Web interface
 │   ├── app.py                # Flask web application
@@ -49,7 +49,6 @@ novitas-data/
 │   ├── templates/            # HTML templates
 │   └── static/               # CSS and JavaScript files
 │
-├── tests/                     # pytest unit & integration tests
 ├── docs/                      # Documentation
 ├── Makefile                   # Developer shortcuts
 ├── requirements/              # Python dependencies
@@ -118,7 +117,7 @@ pip install -r requirements/all.txt
 
 **Note**: This system requires:
 - AWS S3 for raw file storage (see `env.example` for configuration)
-- MongoDB for processed data storage (see `docs/MONGODB_SETUP_GUIDE.md`)
+- MongoDB for processed data storage (see `docs/MONGODB_SCRIPTS_GUIDE.md` for scripts that manage collections)
 - OpenAI API key for AI extraction (see `docs/OPENAI_SETUP_GUIDE.md`)
 
 ### Basic Usage
@@ -148,8 +147,7 @@ pip install -r requirements/all.txt
 ### Configuration
 
 1. **Set up AWS S3** (Required):
-   - Follow the [AWS S3 Setup Guide](docs/AWS_S3_SETUP.md) to create AWS account and S3 buckets
-   - Create two S3 buckets: one for raw data and one for processed data
+   - Create and configure a single S3 bucket for raw data (referenced by `AWS_S3_RAW_BUCKET` in `.env`)
 
 2. **Configure environment variables**:
    ```bash
@@ -166,14 +164,16 @@ pip install -r requirements/all.txt
 
 3. **Configure dataset processing** in `config/dataset_configs.yaml`:
    
-   All five categories are pre-configured:
+   All five categories are pre-configured for the current AI+Mongo pipeline:
    - `medical-dictionaries` - Medical dictionaries, terminology, and coding systems
    - `clinical-data` - Patient clinical information and documentation
    - `reference-data` - Clinical guidelines, protocols, and research literature
    - `medical-conversations` - Dialogue and communication records
    - `epidemiology-data` - Population health and epidemiological data
    
-   Example configuration for a category:
+   Example configuration snippet for a category (note: the `cleaning` /
+   `standardization` sections are **legacy** and kept for reference only;
+   the active pipeline just uses S3 raw files + MongoDB schemas):
    ```yaml
    datasets:
      clinical-data:
@@ -187,6 +187,7 @@ pip install -r requirements/all.txt
            patient_id:
              type: str
              required: false
+       # legacy output section – the active pipeline stores processed data in MongoDB
        output:
          format: jsonl
    ```
@@ -208,9 +209,10 @@ make web                                 # Start web interface
 
 # Web Interface
 make web                 # Start web interface server
-
-# Development
-make test                # Run tests
+    
+# Development (optional)
+# Add tests under a tests/ directory, then:
+# make test              # Run tests
 make lint                # Run linting
 make format              # Format code
 make clean-cache         # Clean cache and temporary files
