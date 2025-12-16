@@ -95,7 +95,7 @@ class AIExtractor:
                 messages=[
                     {
                         "role": "system",
-                        "content": "You are a medical data extraction specialist. Extract and classify medical data accurately according to the provided schema.",
+                        "content": "You are a medical data extraction specialist. You are able to differentiate between different types of medical data proficiently. Extract and classify medical data accurately according to the provided schema. If you are unsure about the classification, do not classify the data as we are optimizing for having a very high quality dataset.",
                     },
                     {"role": "user", "content": prompt},
                 ],
