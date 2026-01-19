@@ -20,6 +20,7 @@ def get_medical_dictionaries_prompt() -> str:
     return """You are extracting medical dictionary data from a file uploaded with category: {upload_category}
 
 **File:** {filename}
+**Classification Hint:** {classification_hint}
 
 **Task:**
 Extract ALL individual medical codes and terminology entries from the following content.
@@ -95,6 +96,7 @@ def get_clinical_data_prompt() -> str:
     return """You are extracting clinical data from a file uploaded with category: {upload_category}
 
 **File:** {filename}
+**Classification Hint:** {classification_hint}
 
 **Task:**
 Extract ALL individual clinical data entries from the following content.
@@ -195,6 +197,7 @@ def get_reference_data_prompt() -> str:
     return """You are extracting reference data from a file uploaded with category: {upload_category}
 
 **File:** {filename}
+**Classification Hint:** {classification_hint}
 
 **Task:**
 Extract ALL individual reference data entries from the following content.
@@ -318,6 +321,7 @@ def get_medical_conversations_prompt() -> str:
     return """You are extracting medical conversation data from a file uploaded with category: {upload_category}
 
 **File:** {filename}
+**Classification Hint:** {classification_hint}
 
 **Task:**
 Extract conversation data from the following content.
@@ -409,6 +413,7 @@ def get_epidemiology_data_prompt() -> str:
     return """You are extracting epidemiology data from a file uploaded with category: {upload_category}
 
 **File:** {filename}
+**Classification Hint:** {classification_hint}
 
 **Task:**
 Extract ALL individual epidemiology data entries from the following content.

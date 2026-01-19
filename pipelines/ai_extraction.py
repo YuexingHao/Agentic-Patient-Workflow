@@ -119,11 +119,23 @@ class AIExtractionPipeline:
                         "processing_time_seconds": time.time() - start_time,
                     }
 
-                # Step 3: Extract data items using AI
+                # Step 3: Classify document before extraction
+                classification = self.ai_extractor.classify_document(
+                    file_content=file_content,
+                    upload_category=self.upload_category,
+                    filename=filename,
+                )
+                classification_hint = (
+                    f"primary_type={classification.get('primary_type')}, "
+                    f"content_category={classification.get('content_category')}"
+                )
+
+                # Step 4: Extract data items using AI
                 data_items = self.ai_extractor.extract_with_retry(
                     file_content=file_content,
                     upload_category=self.upload_category,
                     filename=filename,
+                    classification_hint=classification_hint,
                 )
                 items_extracted = len(data_items)
                 

@@ -57,6 +57,7 @@ class AIExtractor:
         upload_category: str,
         filename: str,
         prompt_template: Optional[str] = None,
+        classification_hint: Optional[str] = None,
         max_tokens: int = 4000,
         temperature: float = 0.1,  # Low temperature for consistent extraction
     ) -> List[Dict[str, Any]]:
@@ -74,6 +75,8 @@ class AIExtractor:
         Returns:
             List of extracted and classified data items
         """
+        self._validate_content_length(file_content)
+
         # Get prompt template for this category
         if prompt_template is None:
             prompt_template = self._get_prompt_template(upload_category)
@@ -82,7 +85,8 @@ class AIExtractor:
         prompt = prompt_template.format(
             filename=filename,
             upload_category=upload_category,
-            file_content=file_content[:50000],  # Limit content to avoid token limits
+            classification_hint=classification_hint or "None",
+            file_content=file_content,
         )
 
         response_text = None
@@ -186,3 +190,56 @@ class AIExtractor:
                     raise
 
         return []  # Should never reach here
+
+    def classify_document(
+        self,
+        file_content: str,
+        upload_category: str,
+        filename: str,
+    ) -> Dict[str, Any]:
+        """
+        Classify a document before extraction (primary_type + content_category).
+        """
+        self._validate_content_length(file_content)
+
+        prompt = (
+            "You are classifying a medical data file before extraction.\n\n"
+            f"File: {filename}\n"
+            f"Upload category: {upload_category}\n\n"
+            "Return a JSON object with:\n"
+            "- primary_type: structured | unstructured_text | semi_structured\n"
+            "- content_category: one of the valid categories for this upload category\n"
+            "- reasoning: short reason\n\n"
+            "Content:\n"
+            f"{file_content}"
+        )
+
+        response = self.client.chat.completions.create(
+            model=self.model,
+            messages=[
+                {
+                    "role": "system",
+                    "content": "Classify medical data accurately. Return only JSON.",
+                },
+                {"role": "user", "content": prompt},
+            ],
+            max_tokens=500,
+            temperature=0,
+            response_format={"type": "json_object"},
+        )
+
+        if not response.choices or not response.choices[0].message.content:
+            raise ValueError("Empty response from OpenAI API during classification")
+
+        try:
+            return json.loads(response.choices[0].message.content)
+        except json.JSONDecodeError as e:
+            raise ValueError(f"Classification returned invalid JSON: {e}")
+
+    def _validate_content_length(self, file_content: str) -> None:
+        max_chars = int(os.getenv("AI_MAX_CONTENT_CHARS", "50000"))
+        if len(file_content) > max_chars:
+            raise ValueError(
+                f"File content exceeds max length ({len(file_content)} > {max_chars}). "
+                "Increase AI_MAX_CONTENT_CHARS or reduce file size."
+            )
