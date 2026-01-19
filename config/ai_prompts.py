@@ -120,6 +120,8 @@ For EACH entry (test result, report, note section), create a classified data ite
 - unit: Unit of measurement
 - reference_range: Normal range
 - abnormal_flag: H (high), L (low), N (normal), A (abnormal)
+- result_interpretation: Interpretation/summary if present
+- result_flags: Any result flags (hemolyzed, repeated, etc.)
 - For vital signs: Extract specific fields (systolic_bp, heart_rate, temperature, etc.)
 
 **For "reports" entries, extract:**
@@ -130,6 +132,7 @@ For EACH entry (test result, report, note section), create a classified data ite
 - diagnosis: Diagnosis from report
 - modality: For imaging (CT, MRI, X-Ray, etc.)
 - icd_codes: Any ICD codes mentioned
+- report_sections: Structured sections if available
 
 **For "clinical_notes" entries, extract:**
 - note_type: clinical_note, discharge_summary, progress_note, operative_report, etc.
@@ -139,6 +142,11 @@ For EACH entry (test result, report, note section), create a classified data ite
 - plan: Treatment plan
 - diagnoses: List of diagnoses with codes
 - medications: Current medications
+- note_sections: Sectioned note text (HPI, ROS, Assessment, Plan)
+- problem_list: Structured problem list
+- medication_orders: Structured medication orders (dose, route, frequency)
+- allergy_details: Structured allergies with reactions
+- vitals: Normalized vitals if present
 
 **Important:**
 - Anonymize patient identifiers (use "patient_XXXX" format)
@@ -215,6 +223,8 @@ For EACH entry (guideline, drug info, research paper, etc.), create a classified
 - evidence_level: Evidence level (A, B, C)
 - specialty: Medical specialty
 - condition: Medical condition addressed
+- decision_logic: Structured decision rules if present
+- recommendation_summary: High-level summary
 
 **For "drug_information" entries, extract:**
 - drug_name: Drug name (generic or brand)
@@ -226,6 +236,8 @@ For EACH entry (guideline, drug info, research paper, etc.), create a classified
 - drug_interactions: List of interactions with details
 - dosage: Dosage information
 - administration_route: Routes (oral, IV, etc.)
+- pharmacokinetics: PK details if present
+- pharmacodynamics: PD details if present
 
 **For "educational_materials" entries, extract:**
 - material_type: textbook, training_material, educational_guide, etc.
@@ -234,6 +246,7 @@ For EACH entry (guideline, drug info, research paper, etc.), create a classified
 - publisher: Publisher name
 - learning_objectives: Learning objectives
 - target_audience: Target audience
+- section_summaries: Summary per section/chapter if present
 
 **For "research_publications" entries, extract:**
 - publication_type: research_paper, journal_article, case_study, meta_analysis, systematic_review
@@ -245,6 +258,10 @@ For EACH entry (guideline, drug info, research paper, etc.), create a classified
 - conclusions: Conclusions
 - doi: Digital Object Identifier
 - pmid: PubMed ID if available
+- abstract_sections: Structured abstract sections if present
+- methods: Methods section text
+- results: Results section text
+- outcomes: Outcomes/metrics if present
 
 **For "clinical_trials" entries, extract:**
 - trial_id: Clinical trial identifier (NCT number)
@@ -254,6 +271,8 @@ For EACH entry (guideline, drug info, research paper, etc.), create a classified
 - intervention: Intervention details
 - primary_outcome: Primary outcome measure
 - eligibility_criteria: Inclusion/exclusion criteria
+- arms: Trial arms and interventions if present
+- outcome_measures: Detailed outcome measures if present
 
 **Important:**
 - Break large documents into logical entries (one guideline = one item, one drug = one item, one paper = one item)
@@ -315,7 +334,7 @@ Break into logical conversation segments if the file contains multiple conversat
 
 **For "patient_interactions" entries, extract:**
 - participants: List of participants with roles [{{"name": "...", "role": "patient|physician|nurse|..."}}]
-- conversation: List of conversation turns [{{"speaker": "...", "text": "...", "timestamp": "...", "turn_number": 1}}]
+- conversation: List of conversation turns [{{"speaker": "...", "text": "...", "timestamp": "...", "turn_number": 1, "speaker_role": "...", "intent": "...", "utterance_type": "question|answer|statement"}}]
 - conversation_type: telemedicine, in-person, phone, video, etc.
 - chief_complaint: Chief complaint discussed
 - symptoms: List of symptoms mentioned
@@ -324,6 +343,8 @@ Break into logical conversation segments if the file contains multiple conversat
 - medications_discussed: Medications discussed
 - summary: AI-generated summary of conversation
 - key_topics: List of key topics discussed
+- conversation_segments: Segment-level topics/summaries if present
+- conversation_actions: Action items or follow-ups if present
 
 **For "provider_interactions" entries, extract:**
 - consultation_type: provider_consultation, case_discussion, peer_review, call_center

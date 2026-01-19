@@ -152,6 +152,9 @@ class AIExtractionPipeline:
                         # Add review workflow fields
                         document = ReviewWorkflow.add_review_fields(document)
 
+                        # Add normalized search text
+                        document["search_text"] = self._build_search_text(document)
+
                         # Enhanced validation
                         is_valid, validation_error_list = EnhancedValidator.validate_document(
                             self.upload_category, document
@@ -161,16 +164,8 @@ class AIExtractionPipeline:
                             error_msg = "; ".join(validation_error_list)
                             errors.append(f"Validation failed for item: {error_msg}")
                             logger.warning(f"Validation failed: {error_msg}")
-                            
-                            # Store document with validation errors for review
-                            document["validation_errors"] = validation_error_list
-                            document["review"]["status"] = "needs_review"
-                            
-                            # Still store it for manual review
-                            self.mongodb_storage.insert_document(
-                                self.upload_category, document
-                            )
-                            items_stored += 1
+
+                            # Reject invalid documents (do not store)
                             continue
 
                         # Check for duplicates
@@ -423,6 +418,32 @@ class AIExtractionPipeline:
         document["secondary_type"] = self.upload_category.replace("-", "_")
 
         return document
+
+    def _build_search_text(self, document: Dict[str, Any]) -> str:
+        """Flatten document into a searchable text string."""
+        parts: List[str] = []
+
+        def walk(value: Any) -> None:
+            if value is None:
+                return
+            if isinstance(value, str):
+                parts.append(value)
+                return
+            if isinstance(value, (int, float, bool)):
+                parts.append(str(value))
+                return
+            if isinstance(value, dict):
+                for item in value.values():
+                    walk(item)
+                return
+            if isinstance(value, list):
+                for item in value:
+                    walk(item)
+                return
+
+        walk(document)
+        combined = " ".join(parts)
+        return combined[:50000]
 
 
 def process_file(

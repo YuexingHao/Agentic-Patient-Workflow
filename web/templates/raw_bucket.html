@@ -166,7 +166,7 @@ function displayFiles(files) {
         const categoryDisplay = formatCategoryName(category);
         
         const s3Key = escapeHtml(file.key || '');
-        const processingStatus = file.processing_status || 'pending'; // pending, processing, completed, failed
+        const processingStatus = file.processing_status || 'pending'; // pending, processing, complete, failed
         
         // Determine button states
         const canProcess = processingStatus === 'pending' || processingStatus === 'failed';
@@ -178,7 +178,7 @@ function displayFiles(files) {
         if (isProcessing) {
             statusBadge = '<span class="badge bg-warning text-dark">Processing</span>';
         } else if (isCompleted) {
-            statusBadge = '<span class="badge bg-success">Completed</span>';
+            statusBadge = '<span class="badge bg-success">Complete</span>';
         } else if (processingStatus === 'failed') {
             statusBadge = '<span class="badge bg-danger">Failed</span>';
         } else {

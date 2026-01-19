@@ -10,10 +10,11 @@ Complete step-by-step instructions for using the Novitas Data Processing Pipelin
 2. [Starting the Web Server](#starting-the-web-server)
 3. [Accessing the Web Interface](#accessing-the-web-interface)
 4. [Uploading Files](#uploading-files)
-5. [Viewing Raw Bucket Contents](#viewing-raw-bucket-contents)
-6. [Processing Files with AI](#processing-files-with-ai)
-7. [Reviewing Processed Data](#reviewing-processed-data)
-8. [Troubleshooting](#troubleshooting)
+5. [Upload History](#upload-history)
+6. [Viewing Raw Bucket Contents](#viewing-raw-bucket-contents)
+7. [Processing Files with AI](#processing-files-with-ai)
+8. [Reviewing Processed Data](#reviewing-processed-data)
+9. [Troubleshooting](#troubleshooting)
 
 ---
 
@@ -166,10 +167,9 @@ Press CTRL+C to stop the server
 ### What Happens During Upload
 
 1. File is validated (size, format, required fields)
-2. File is automatically classified (if enabled in config)
-3. File is uploaded to S3 raw bucket: `s3://<raw-bucket>/<category>/raw/<filename>`
-4. Metadata is created and versioning is handled
-5. File is processed through the ingestion pipeline
+2. File is uploaded to S3 raw bucket: `s3://<raw-bucket>/<category>/raw/<filename>`
+3. An upload history record is created in MongoDB
+4. File is processed only when you click **Process**
 
 ### Upload Tips
 
@@ -177,6 +177,24 @@ Press CTRL+C to stop the server
 - **File Format**: Ensure your file format matches the allowed formats for your category
 - **Category**: Select the correct category to ensure proper processing
 - **Network**: Keep your connection stable during upload
+
+---
+
+## Upload History
+
+The Upload History page tracks every uploaded file and its processing status.
+
+### What You See
+- **Upload time**
+- **Filename**
+- **Category**
+- **S3 key**
+- **Status**: `pending`, `processing`, `complete`, `failed`
+- **Processing attempts**
+- **Last processed time**
+
+### Reprocessing
+Use the **Process** button to (re)run AI extraction for a file.
 
 ---
 
@@ -266,7 +284,10 @@ The Processed Data page shows all data items extracted from files and stored in 
 
 1. **Click "Processed Data"** in the navigation bar (or go to `http://localhost:5001/processed-data`)
 
-2. **Filter and search**:
+2. **Select a category**:
+   - A category is required before data will load
+
+3. **Filter and search**:
    - Use category filter to view specific categories
    - Use primary type filter to filter by data structure
    - Use content category filter to filter by content type
@@ -415,28 +436,8 @@ python3 web/run.py
 
 After uploading files through the web interface:
 
-1. **Run Classification Pipeline** (optional):
-   ```bash
-   make classify cat=<category>
-   ```
-
-2. **Run Cleaning Pipeline**:
-   ```bash
-   make clean cat=<category>
-   ```
-
-3. **Run Standardization Pipeline**:
-   ```bash
-   make standardize cat=<category>
-   ```
-
-4. **Or run the full pipeline**:
-   ```bash
-   make pipeline cat=<category>
-   ```
-
-5. **Process files** using the Process button in Raw Bucket
-6. **Review processed data** in the Processed Data page
+1. **Process files** using the Process button in Upload History or Raw Bucket
+2. **Review processed data** in the Processed Data page
 
 ---
 

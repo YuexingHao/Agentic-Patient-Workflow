@@ -29,7 +29,7 @@ logger = logging.getLogger(__name__)
 
 class S3Storage:
     """Utility class for S3 storage operations.
-
+    
     Active design:
         - Uses a *single* raw bucket (``AWS_S3_RAW_BUCKET``) for all objects.
         - The ``data_type`` dimension (``raw`` or ``metadata``) is encoded

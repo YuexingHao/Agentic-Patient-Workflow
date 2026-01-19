@@ -126,10 +126,10 @@ def _build_search_query(category: str, search: str) -> Dict[str, Any]:
     from bson.regex import Regex
 
     search_fields = _get_searchable_fields(category)
-    if not search_fields:
-        return {}
     search_regex = Regex(search, "i")
-    return {"$or": [{field: search_regex} for field in search_fields]}
+    or_clauses = [{"search_text": search_regex}]
+    or_clauses.extend([{field: search_regex} for field in search_fields])
+    return {"$or": or_clauses}
 
 
 def get_allowed_categories() -> list:
@@ -304,7 +304,7 @@ def upload_file():
                         "filename": filename,
                         "category": category,
                         "uploaded_at": now,
-                        "processing_status": "processing",
+                        "processing_status": "pending",
                         "processing_attempts": 0,
                         "last_started_at": None,
                         "last_processed_at": None,
@@ -390,7 +390,25 @@ def list_raw_bucket():
         # Add processing status to each file (default to 'pending' for now)
         # TODO: Phase 3 - Track processing status in MongoDB or metadata
         for file in files:
-            file["processing_status"] = "pending"  # pending, processing, completed, failed
+            file["processing_status"] = "pending"  # pending, processing, complete, failed
+
+        # Overlay upload history status when MongoDB is available
+        history_collection = _get_upload_history_collection()
+        if history_collection is not None and files:
+            keys = [file.get("key") for file in files if file.get("key")]
+            if keys:
+                history_records = history_collection.find(
+                    {"s3_key": {"$in": keys}},
+                    {"s3_key": 1, "processing_status": 1},
+                )
+                status_map = {
+                    record.get("s3_key"): record.get("processing_status")
+                    for record in history_records
+                }
+                for file in files:
+                    s3_key = file.get("key")
+                    if s3_key in status_map and status_map[s3_key]:
+                        file["processing_status"] = status_map[s3_key]
 
         # Include additional metadata for convenience
         response = {

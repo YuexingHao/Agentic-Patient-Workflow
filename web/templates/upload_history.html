@@ -25,6 +25,7 @@
                         <label for="statusFilter" class="form-label">Status</label>
                         <select class="form-select" id="statusFilter" onchange="loadHistory()">
                             <option value="">All Statuses</option>
+                            <option value="pending">Pending</option>
                             <option value="processing">Processing</option>
                             <option value="complete">Complete</option>
                             <option value="failed">Failed</option>
@@ -198,6 +199,9 @@ function displayHistory(items) {
 }
 
 function formatStatusBadge(status) {
+    if (status === 'pending') {
+        return '<span class="badge bg-secondary">Pending</span>';
+    }
     if (status === 'complete') {
         return '<span class="badge bg-success">Complete</span>';
     }

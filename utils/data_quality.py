@@ -81,31 +81,79 @@ class EnhancedValidator:
         if "metadata" in document and not isinstance(document["metadata"], dict):
             errors.append("Field 'metadata' must be a dictionary")
 
-        # Check optional list fields
+        # Check optional list fields (list of strings)
         list_fields = [
             "child_codes",
+            "related_codes",
+            "code_hierarchy",
             "snomed_synonyms",
             "snomed_hierarchy",
             "brand_names",
             "modifier_codes",
-            "diagnoses",
-            "medications",
-            "recommendations",
             "adverse_effects",
-            "drug_interactions",
-            "authors",
             "key_findings",
-            "participants",
-            "conversation",
             "key_topics",
             "control_measures",
             "data_sources",
+            "limitations",
+            "secondary_outcomes",
+            "locations",
+            "recommendations_given",
+            "questions_asked",
+            "answers_provided",
+            "patient_concerns",
+            "provider_recommendations",
+            "informed_consent_topics",
+            "symptoms",
+            "diagnosis_discussed",
+            "medications_discussed",
+            "contraindications",
+            "warnings",
+            "precautions",
+            "administration_route",
+            "ndc",
+            "authors",
         ]
         for field in list_fields:
             if field in document and not isinstance(document[field], (list, type(None))):
                 errors.append(
                     f"Field '{field}' must be a list or None, got {type(document[field]).__name__}"
                 )
+
+        list_of_dict_fields = [
+            "diagnoses",
+            "procedures",
+            "medications",
+            "drug_interactions",
+            "chapters",
+            "recommendations",
+            "care_pathway_steps",
+            "conversation",
+            "participants",
+            "conversation_segments",
+            "conversation_actions",
+            "problem_list",
+            "medication_orders",
+            "allergy_details",
+            "outcomes",
+            "arms",
+            "outcome_measures",
+            "time_series",
+            "section_summaries",
+        ]
+        for field in list_of_dict_fields:
+            if field in document and document[field] is not None:
+                if not isinstance(document[field], list):
+                    errors.append(
+                        f"Field '{field}' must be a list of objects or None, got {type(document[field]).__name__}"
+                    )
+                    continue
+                for entry in document[field]:
+                    if entry is not None and not isinstance(entry, dict):
+                        errors.append(
+                            f"Field '{field}' must contain objects, got {type(entry).__name__}"
+                        )
+                        break
 
         # Check optional float fields
         float_fields = ["extraction_confidence", "incidence_rate", "prevalence_rate"]
@@ -162,18 +210,113 @@ class EnhancedValidator:
                 code = document["code"]
                 if not isinstance(code, str) or len(code.strip()) == 0:
                     errors.append("Field 'code' must be a non-empty string")
+            else:
+                errors.append("Field 'code' is required for content_category 'codes'")
+
+        if content_category == "terminology":
+            term = document.get("term")
+            if not term or not isinstance(term, str):
+                errors.append("Field 'term' is required for content_category 'terminology'")
 
         # Clinical data - test_results
         if content_category == "test_results":
             if "test_name" in document and document["test_name"]:
                 if not isinstance(document["test_name"], str):
                     errors.append("Field 'test_name' must be a string")
+            else:
+                errors.append("Field 'test_name' is required for content_category 'test_results'")
+
+            if not any(
+                document.get(field) is not None
+                for field in ["test_value", "numeric_value", "text_value"]
+            ):
+                errors.append(
+                    "At least one of 'test_value', 'numeric_value', or 'text_value' is required for test_results"
+                )
+
+        if content_category == "reports":
+            if not any(
+                document.get(field)
+                for field in ["report_text", "findings", "impression"]
+            ):
+                errors.append(
+                    "At least one of 'report_text', 'findings', or 'impression' is required for reports"
+                )
+
+        if content_category == "clinical_notes":
+            if not any(
+                document.get(field)
+                for field in [
+                    "note_text",
+                    "history_of_present_illness",
+                    "assessment",
+                    "plan",
+                ]
+            ):
+                errors.append(
+                    "Clinical notes require 'note_text' or key sections like HPI/assessment/plan"
+                )
 
         # Reference data - drug_information
         if content_category == "drug_information":
             if "drug_name" in document and document["drug_name"]:
                 if not isinstance(document["drug_name"], str):
                     errors.append("Field 'drug_name' must be a string")
+            else:
+                errors.append("Field 'drug_name' is required for content_category 'drug_information'")
+
+        if content_category == "guidelines_protocols":
+            if not (document.get("protocol_name") or document.get("title")):
+                errors.append(
+                    "Guidelines require 'protocol_name' or 'title' to be set"
+                )
+
+        if content_category == "educational_materials":
+            if not (document.get("title") or document.get("subject")):
+                errors.append(
+                    "Educational materials require 'title' or 'subject' to be set"
+                )
+
+        if content_category == "research_publications":
+            if not document.get("title"):
+                errors.append("Research publications require 'title'")
+            authors = document.get("authors")
+            if authors is not None and isinstance(authors, list):
+                if authors and not isinstance(authors[0], dict):
+                    errors.append("Field 'authors' must be a list of objects for research_publications")
+
+        if content_category == "clinical_trials":
+            if not (document.get("trial_id") or document.get("trial_name")):
+                errors.append("Clinical trials require 'trial_id' or 'trial_name'")
+
+        if content_category in ["patient_interactions", "provider_interactions"]:
+            conversation = document.get("conversation")
+            participants = document.get("participants")
+            if not conversation or not isinstance(conversation, list):
+                errors.append("Conversations require a non-empty 'conversation' list")
+            else:
+                for turn in conversation:
+                    if not isinstance(turn, dict):
+                        errors.append("Conversation turns must be objects")
+                        break
+                    if not turn.get("speaker") or not turn.get("text"):
+                        errors.append("Each conversation turn requires 'speaker' and 'text'")
+                        break
+
+            if not participants or not isinstance(participants, list):
+                errors.append("Conversations require a non-empty 'participants' list")
+            else:
+                for participant in participants:
+                    if not isinstance(participant, dict):
+                        errors.append("Participants must be objects")
+                        break
+                    if not participant.get("role"):
+                        errors.append("Participants require a 'role'")
+                        break
+
+        if content_category in ["surveillance", "public_health_reports", "statistics"]:
+            if not document.get("disease"):
+                errors.append("Epidemiology items require 'disease'")
 
         return errors
 

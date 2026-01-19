@@ -21,6 +21,7 @@ COMMON_FIELDS = {
     "primary_type": str,  # "structured", "unstructured_text", "semi_structured"
     "secondary_type": str,  # Matches collection name (e.g., "medical_dictionaries")
     "content_category": str,  # Granular subcategory from MEDICAL_DATA_CLASSIFICATIONS.md
+    "search_text": Optional[str],  # Normalized text for full-field search
     "metadata": {
         "uploaded_at": str,  # ISO format datetime
         "processed_at": str,  # ISO format datetime
@@ -61,6 +62,8 @@ def get_medical_dictionaries_schema() -> Dict[str, Any]:
         "effective_date": Optional[str],  # Date when code became effective
         "retired_date": Optional[str],  # Date when code was retired (if applicable)
         "is_active": Optional[bool],  # Whether code is currently active
+        "related_codes": Optional[List[str]],  # Related codes (e.g., mapping/crosswalk)
+        "code_hierarchy": Optional[List[str]],  # Normalized hierarchy path
         
         # ICD-specific fields
         "icd_chapter": Optional[str],  # ICD chapter (e.g., "Diseases of the circulatory system")
@@ -115,6 +118,8 @@ def get_medical_dictionaries_schema() -> Dict[str, Any]:
         "usage_context": Optional[str],  # Context where term is used
         "abbreviations": Optional[List[str]],  # Common abbreviations
         "etymology": Optional[str],  # Etymology/word origin
+        "preferred_term": Optional[str],  # Normalized preferred term
+        "semantic_type": Optional[str],  # Semantic type label (e.g., "disease", "procedure")
     }
 
 
@@ -141,6 +146,8 @@ def get_clinical_data_schema() -> Dict[str, Any]:
         "provider_id": Optional[str],  # Anonymized provider identifier
         "facility": Optional[str],  # Healthcare facility name (anonymized)
         "department": Optional[str],  # Department/specialty
+        "record_source": Optional[str],  # Source system (EHR, lab, dictation, etc.)
+        "encounter_type": Optional[str],  # inpatient, outpatient, emergency, telemedicine
         
         # ===== Fields for content_category="test_results" =====
         "test_name": Optional[str],  # Name of the test (e.g., "Complete Blood Count")
@@ -157,6 +164,9 @@ def get_clinical_data_schema() -> Dict[str, Any]:
         "specimen_type": Optional[str],  # Type of specimen (e.g., "blood", "urine", "tissue")
         "specimen_collection_date": Optional[str],  # When specimen was collected
         "result_status": Optional[str],  # "final", "preliminary", "corrected", "cancelled"
+        "result_interpretation": Optional[str],  # Interpretation/summary of result
+        "result_flags": Optional[List[str]],  # Additional flags (e.g., "hemolyzed")
+        "result_detail": Optional[Dict[str, Any]],  # Normalized result detail payload
         
         # Vital signs specific
         "vital_sign_type": Optional[str],  # "blood_pressure", "heart_rate", "temperature", "respiratory_rate", "oxygen_saturation", "weight", "height", "bmi"
@@ -191,6 +201,7 @@ def get_clinical_data_schema() -> Dict[str, Any]:
         "cpt_codes": Optional[List[str]],  # CPT procedure codes
         "radiologist": Optional[str],  # Anonymized radiologist identifier
         "pathologist": Optional[str],  # Anonymized pathologist identifier
+        "report_sections": Optional[Dict[str, Any]],  # Structured sections (e.g., {"findings": "...", "impression": "..."})
         
         # ===== Fields for content_category="clinical_notes" =====
         "note_type": Optional[str],  # "clinical_note", "discharge_summary", "progress_note", "operative_report", "consultation", "history_physical"
@@ -212,6 +223,11 @@ def get_clinical_data_schema() -> Dict[str, Any]:
         "anesthesia_type": Optional[str],  # Type of anesthesia
         "complications": Optional[str],  # Any complications
         "post_operative_diagnosis": Optional[str],  # Post-operative diagnosis
+        "note_sections": Optional[Dict[str, str]],  # Normalized section text (e.g., {"assessment": "...", "plan": "..."})
+        "problem_list": Optional[List[Dict[str, Any]]],  # Normalized problems list
+        "medication_orders": Optional[List[Dict[str, Any]]],  # Structured meds with dose/route/frequency
+        "allergy_details": Optional[List[Dict[str, Any]]],  # Structured allergies with reaction/severity
+        "vitals": Optional[Dict[str, Any]],  # Normalized vitals (bp, hr, temp, etc.)
     }
 
 
@@ -260,6 +276,8 @@ def get_reference_data_schema() -> Dict[str, Any]:
         "decision_criteria": Optional[Dict[str, Any]],  # Decision support criteria
         "contraindications": Optional[List[str]],  # Contraindications
         "warnings": Optional[List[str]],  # Warnings
+        "decision_logic": Optional[Dict[str, Any]],  # Normalized decision flow/logic
+        "recommendation_summary": Optional[str],  # High-level summary
         
         # ===== Fields for content_category="drug_information" =====
         "drug_name": Optional[str],  # Drug name (generic or brand)
@@ -281,6 +299,8 @@ def get_reference_data_schema() -> Dict[str, Any]:
         "storage": Optional[str],  # Storage requirements
         "rxcui": Optional[str],  # RxNorm code
         "ndc": Optional[List[str]],  # NDC codes
+        "pharmacokinetics": Optional[Dict[str, Any]],  # PK details (absorption, metabolism, etc.)
+        "pharmacodynamics": Optional[Dict[str, Any]],  # PD details
         
         # ===== Fields for content_category="educational_materials" =====
         "material_type": Optional[str],  # "textbook", "training_material", "educational_guide", "continuing_education", "course_material"
@@ -294,6 +314,7 @@ def get_reference_data_schema() -> Dict[str, Any]:
         "chapters": Optional[List[Dict[str, Any]]],  # Chapter information
         "learning_objectives": Optional[List[str]],  # Learning objectives
         "target_audience": Optional[str],  # Target audience
+        "section_summaries": Optional[List[Dict[str, Any]]],  # Summaries per section/chapter
         
         # ===== Fields for content_category="research_publications" =====
         "publication_type": Optional[str],  # "research_paper", "journal_article", "case_study", "meta_analysis", "systematic_review", "conference_proceeding"
@@ -316,6 +337,12 @@ def get_reference_data_schema() -> Dict[str, Any]:
         "citation": Optional[str],  # Full citation
         "pmid": Optional[str],  # PubMed ID
         "doi": Optional[str],  # Digital Object Identifier
+        "abstract_sections": Optional[Dict[str, str]],  # Structured abstract sections
+        "methods": Optional[str],  # Methods section text
+        "results": Optional[str],  # Results section text
+        "study_population": Optional[Dict[str, Any]],  # Population details
+        "outcomes": Optional[List[Dict[str, Any]]],  # Outcomes and metrics
+        "limitations": Optional[List[str]],  # Limitations
         
         # Case study specific
         "case_description": Optional[str],  # Case description
@@ -347,6 +374,8 @@ def get_reference_data_schema() -> Dict[str, Any]:
         "principal_investigator": Optional[str],  # Principal investigator
         "locations": Optional[List[str]],  # Trial locations
         "results": Optional[Dict[str, Any]],  # Trial results if available
+        "arms": Optional[List[Dict[str, Any]]],  # Trial arms with interventions
+        "outcome_measures": Optional[List[Dict[str, Any]]],  # Detailed outcome measures
     }
 
 
@@ -376,6 +405,8 @@ def get_medical_conversations_schema() -> Dict[str, Any]:
         "key_topics": Optional[List[str]],  # AI-extracted key topics discussed
         "sentiment": Optional[Dict[str, Any]],  # Sentiment analysis {"overall": "...", "by_speaker": {...}}
         "language": Optional[str],  # Language of conversation (ISO code)
+        "conversation_segments": Optional[List[Dict[str, Any]]],  # Segment-level summaries/topics
+        "conversation_actions": Optional[List[Dict[str, Any]]],  # Action items and follow-ups
         
         # ===== Fields for content_category="patient_interactions" =====
         "patient_id": Optional[str],  # Anonymized patient identifier
@@ -394,6 +425,8 @@ def get_medical_conversations_schema() -> Dict[str, Any]:
         "follow_up_instructions": Optional[str],  # Follow-up instructions
         "consent_obtained": Optional[bool],  # Whether consent was obtained
         "informed_consent_topics": Optional[List[str]],  # Topics covered in informed consent
+        "patient_goals": Optional[List[str]],  # Patient goals/preferences
+        "education_provided": Optional[List[str]],  # Education topics provided
         
         # Telemedicine specific
         "platform": Optional[str],  # Telemedicine platform used
@@ -412,6 +445,7 @@ def get_medical_conversations_schema() -> Dict[str, Any]:
         "call_center_type": Optional[str],  # Type of call center interaction
         "call_reason": Optional[str],  # Reason for call
         "resolution": Optional[str],  # Resolution of the call
+        "handoff_details": Optional[Dict[str, Any]],  # Handoff/escalation details
     }
 
 
@@ -438,6 +472,7 @@ def get_epidemiology_data_schema() -> Dict[str, Any]:
         "disease": Optional[str],  # Disease name or condition
         "disease_code": Optional[str],  # ICD code for disease
         "population": Optional[Dict[str, Any]],  # Population demographics {"total": int, "age_groups": {...}, "gender": {...}, "ethnicity": {...}}
+        "time_series": Optional[List[Dict[str, Any]]],  # Time-series points for metrics
         
         # ===== Fields for content_category="surveillance" =====
         "surveillance_type": Optional[str],  # "active", "passive", "syndromic", "sentinel"

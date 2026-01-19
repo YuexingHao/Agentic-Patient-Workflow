@@ -26,7 +26,7 @@ logger = logging.getLogger(__name__)
 
 class VersionManager:
     """Manages dataset versions with semantic versioning support.
-
+    
     All version metadata is stored in S3 under the configured raw bucket.
     """
 

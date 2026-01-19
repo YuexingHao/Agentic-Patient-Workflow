@@ -139,7 +139,7 @@ class UploadValidator:
 
 class UploadTool:
     """Main upload tool for medical data files.
-
+    
     The tool is the supported CLI entry point for uploading files into the
     *raw* S3 bucket used by the current AI+Mongo pipeline.
     """
