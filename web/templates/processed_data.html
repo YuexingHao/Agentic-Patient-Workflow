@@ -27,7 +27,7 @@
                     <div class="col-md-3">
                         <label for="categoryFilter" class="form-label">Category</label>
                         <select class="form-select" id="categoryFilter" onchange="loadData()">
-                            <option value="">All Categories</option>
+                            <option value="">Select a category</option>
                         </select>
                     </div>
                     <div class="col-md-3">
@@ -126,7 +126,6 @@ let searchTimeout = null;
 
 document.addEventListener('DOMContentLoaded', function() {
     loadCategories();
-    loadData();
 });
 
 const debounceSearch = debounce(() => {
@@ -169,6 +168,22 @@ async function loadData() {
     const contentCategory = document.getElementById('contentCategoryFilter').value;
     const search = document.getElementById('searchInput').value.trim();
 
+    if (!category) {
+        loadingMessage.classList.add('d-none');
+        dataTable.classList.add('d-none');
+        errorMessage.className = 'alert alert-info';
+        errorMessage.innerHTML = `
+            <div class="d-flex align-items-center">
+                <strong class="me-2">ℹ</strong>
+                <span>Select a category to load processed data.</span>
+            </div>
+        `;
+        errorMessage.classList.remove('d-none');
+        document.getElementById('exportBtn').disabled = true;
+        refreshSpinner.classList.add('d-none');
+        return;
+    }
+
     try {
         const params = new URLSearchParams({
             page: currentPage,
@@ -206,6 +221,7 @@ async function loadData() {
         }
     } catch (error) {
         loadingMessage.classList.add('d-none');
+        errorMessage.className = 'alert alert-danger';
         errorMessage.innerHTML = `
             <div class="d-flex align-items-center">
                 <strong class="me-2">✗</strong>
@@ -577,7 +593,11 @@ async function exportData() {
     if (!format) return;
     
     const itemIds = Array.from(checked).map(cb => cb.value);
-    const category = document.getElementById('categoryFilter').value || 'all';
+    const category = document.getElementById('categoryFilter').value;
+    if (!category) {
+        alert('Please select a category before exporting');
+        return;
+    }
     
     try {
         const params = new URLSearchParams({

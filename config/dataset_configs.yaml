@@ -1,5 +1,5 @@
 # Dataset configuration for data processing pipelines
-# Each dataset category has its own configuration for ingestion, cleaning, and standardization
+# Each dataset category has its own configuration for ingestion and upload
 # Categories align with MEDICAL_DATA_CLASSIFICATIONS.md schema
 
 datasets:
@@ -34,48 +34,6 @@ datasets:
       version_scheme: "semantic"  # semantic, hash_based
       auto_increment: "minor"  # major, minor, patch
       require_review: false
-    
-    # ---------------------------------------------------------------------------
-    # LEGACY PIPELINE SETTINGS
-    #
-    # The sections below describe an older local/S3-based cleaning +
-    # standardization pipeline. They are kept for documentation and backwards
-    # compatibility in case external tooling reads them, but the current
-    # AI+Mongo pipeline does NOT execute these steps.
-    # ---------------------------------------------------------------------------
-    cleaning:
-      enabled: true
-      rules:
-        normalize_whitespace: true
-        remove_control_chars: true
-        handle_missing_values: "none"  # Legacy hint only
-        remove_duplicates: true
-        enable_phi_detection: false
-    
-    standardization:
-      enabled: true
-      schema:
-        code:
-          type: str
-          required: true
-          min_length: 1
-        description:
-          type: str
-          required: false
-        code_system:
-          type: str
-          required: false
-        source_file:
-          type: str
-          required: true
-      field_mapping: {}
-    
-    output:
-      # NOTE: Output configuration is legacy. Processed data is currently stored
-      # in MongoDB collections, not written back to a separate S3 processed bucket.
-      format: jsonl
-      path: s3://novitas-data-processed/medical-dictionaries/standardized
-      filename: standardized_data
 
   clinical-data:
     description: "Patient clinical information, measurements, and documentation (lab results, vital signs, diagnostic codes, imaging reports, pathology reports, clinical notes)"
@@ -103,41 +61,6 @@ datasets:
       version_scheme: "semantic"  # semantic, hash_based
       auto_increment: "minor"  # major, minor, patch
       require_review: false
-    
-    # Legacy pipeline settings – see note under medical-dictionaries.
-    cleaning:
-      enabled: true
-      rules:
-        normalize_whitespace: true
-        remove_control_chars: true
-        handle_missing_values: "none"
-        enable_phi_detection: true
-        remove_duplicates: true
-    
-    standardization:
-      enabled: true
-      schema:
-        patient_id:
-          type: str
-          required: false
-        test_name:
-          type: str
-          required: false
-        test_result:
-          type: str
-          required: false
-        date:
-          type: str
-          required: false
-        source_file:
-          type: str
-          required: true
-      field_mapping: {}
-    
-    output:
-      format: jsonl
-      path: s3://novitas-data-processed/clinical-data/standardized
-      filename: standardized_data
 
   reference-data:
     description: "Clinical guidelines, protocols, reference information, educational content, and research literature (drug interactions, treatment protocols, clinical guidelines, research papers, clinical trials)"
@@ -164,38 +87,6 @@ datasets:
       version_scheme: "semantic"  # semantic, hash_based
       auto_increment: "minor"  # major, minor, patch
       require_review: false
-    
-    # Legacy pipeline settings – see note under medical-dictionaries.
-    cleaning:
-      enabled: true
-      rules:
-        normalize_whitespace: true
-        remove_control_chars: true
-        handle_missing_values: "none"
-        remove_duplicates: true
-        enable_phi_detection: false
-    
-    standardization:
-      enabled: true
-      schema:
-        title:
-          type: str
-          required: false
-        content:
-          type: str
-          required: false
-        document_type:
-          type: str
-          required: false
-        source_file:
-          type: str
-          required: true
-      field_mapping: {}
-    
-    output:
-      format: jsonl
-      path: s3://novitas-data-processed/reference-data/standardized
-      filename: standardized_data
 
   medical-conversations:
     description: "Dialogue and communication records (patient-provider dialogues, telemedicine transcripts, clinical consultations, patient interviews, provider consultations, call center transcripts)"
@@ -222,41 +113,6 @@ datasets:
       version_scheme: "semantic"  # semantic, hash_based
       auto_increment: "minor"  # major, minor, patch
       require_review: false
-    
-    # Legacy pipeline settings – see note under medical-dictionaries.
-    cleaning:
-      enabled: true
-      rules:
-        normalize_whitespace: true
-        remove_control_chars: true
-        handle_missing_values: "none"
-        remove_duplicates: true
-        enable_phi_detection: true
-    
-    standardization:
-      enabled: true
-      schema:
-        speaker:
-          type: str
-          required: false
-        message:
-          type: str
-          required: false
-        timestamp:
-          type: str
-          required: false
-        conversation_id:
-          type: str
-          required: false
-        source_file:
-          type: str
-          required: true
-      field_mapping: {}
-    
-    output:
-      format: jsonl
-      path: s3://novitas-data-processed/medical-conversations/standardized
-      filename: standardized_data
 
   epidemiology-data:
     description: "Population health and epidemiological data (disease surveillance, public health reports, population statistics, outbreak data, health trends, incidence/prevalence data)"
@@ -283,41 +139,3 @@ datasets:
       version_scheme: "semantic"  # semantic, hash_based
       auto_increment: "minor"  # major, minor, patch
       require_review: false
-    
-    # Legacy pipeline settings – see note under medical-dictionaries.
-    cleaning:
-      enabled: true
-      rules:
-        normalize_whitespace: true
-        remove_control_chars: true
-        handle_missing_values: "none"
-        remove_duplicates: true
-        enable_phi_detection: false
-    
-    standardization:
-      enabled: true
-      schema:
-        disease_name:
-          type: str
-          required: false
-        region:
-          type: str
-          required: false
-        date:
-          type: str
-          required: false
-        incidence:
-          type: float
-          required: false
-        prevalence:
-          type: float
-          required: false
-        source_file:
-          type: str
-          required: true
-      field_mapping: {}
-    
-    output:
-      format: jsonl
-      path: s3://novitas-data-processed/epidemiology-data/standardized
-      filename: standardized_data

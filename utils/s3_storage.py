@@ -29,19 +29,12 @@ logger = logging.getLogger(__name__)
 
 class S3Storage:
     """Utility class for S3 storage operations.
-    
+
     Active design:
         - Uses a *single* raw bucket (``AWS_S3_RAW_BUCKET``) for all objects.
-        - The ``data_type`` dimension (``raw``, ``metadata``, ``cleaned``,
-          ``standardized``) is encoded into the key prefix only.
-    
-    Legacy note:
-        - ``cleaned`` and ``standardized`` types exist for older pipelines
-          that wrote multi‑stage artifacts back to S3. The current
-          AI+Mongo pipeline only relies on:
-              * ``raw``   – uploaded source files
-              * ``metadata`` – auxiliary JSON like versions.json
-          and stores *processed* structured data in MongoDB, not S3.
+        - The ``data_type`` dimension (``raw`` or ``metadata``) is encoded
+          into the key prefix only.
+        - Processed structured data is stored in MongoDB, not S3.
     """
 
     def __init__(
@@ -121,7 +114,7 @@ class S3Storage:
 
         Args:
             category: Dataset category (e.g., 'medical-dictionaries', 'clinical-data', 'reference-data', 'medical-conversations', 'epidemiology-data')
-            data_type: Type of data ('raw', 'metadata', 'cleaned', 'standardized' - all stored in raw bucket)
+            data_type: Type of data ('raw' or 'metadata')
             filename: Filename
 
         Returns:
@@ -143,7 +136,7 @@ class S3Storage:
         Args:
             local_path: Local file path
             category: Dataset category
-            data_type: Type of data ('raw', 'metadata', 'cleaned', 'standardized' - all stored in raw bucket)
+            data_type: Type of data ('raw' or 'metadata')
             filename: Optional filename (defaults to local file name)
             bucket: Optional bucket name (defaults to raw bucket)
 
@@ -157,14 +150,10 @@ class S3Storage:
         if filename is None:
             filename = local_path.name
 
-        # Only raw bucket is supported now (all data_types go to raw bucket)
-        # Note: 'cleaned' and 'standardized' are for deprecated pipelines only
         if bucket is None:
-            # Allow 'raw', 'metadata', 'cleaned', 'standardized' but all go to raw bucket
-            # Processed data from AI extraction goes to MongoDB, not S3
-            if data_type not in ["raw", "metadata", "cleaned", "standardized"]:
+            if data_type not in ["raw", "metadata"]:
                 raise ValueError(
-                    f"Invalid data_type '{data_type}'. Valid types: 'raw', 'metadata', 'cleaned', 'standardized'. "
+                    f"Invalid data_type '{data_type}'. Valid types: 'raw', 'metadata'. "
                     f"Note: Processed data from AI extraction should be stored in MongoDB."
                 )
             bucket = self.raw_bucket
@@ -205,21 +194,17 @@ class S3Storage:
         Args:
             data: Data to upload (string, bytes, dict, or list)
             category: Dataset category
-            data_type: Type of data ('raw', 'metadata', 'cleaned', 'standardized' - all stored in raw bucket)
+            data_type: Type of data ('raw' or 'metadata')
             filename: Filename
             bucket: Optional bucket name (defaults to raw bucket)
 
         Returns:
             S3 key path of uploaded file
         """
-        # Only raw bucket is supported now (all data_types go to raw bucket)
-        # Note: 'cleaned' and 'standardized' are for deprecated pipelines only
         if bucket is None:
-            # Allow 'raw', 'metadata', 'cleaned', 'standardized' but all go to raw bucket
-            # Processed data from AI extraction goes to MongoDB, not S3
-            if data_type not in ["raw", "metadata", "cleaned", "standardized"]:
+            if data_type not in ["raw", "metadata"]:
                 raise ValueError(
-                    f"Invalid data_type '{data_type}'. Valid types: 'raw', 'metadata', 'cleaned', 'standardized'. "
+                    f"Invalid data_type '{data_type}'. Valid types: 'raw', 'metadata'. "
                     f"Note: Processed data from AI extraction should be stored in MongoDB."
                 )
             bucket = self.raw_bucket
@@ -270,7 +255,7 @@ class S3Storage:
 
         Args:
             category: Dataset category
-            data_type: Type of data ('raw', 'metadata', 'cleaned', 'standardized' - all stored in raw bucket)
+            data_type: Type of data ('raw' or 'metadata')
             filename: Filename
             local_path: Local file path to save to
             bucket: Optional bucket name
@@ -281,14 +266,10 @@ class S3Storage:
         local_path = Path(local_path)
         local_path.parent.mkdir(parents=True, exist_ok=True)
 
-        # Only raw bucket is supported now (all data_types go to raw bucket)
-        # Note: 'cleaned' and 'standardized' are for deprecated pipelines only
         if bucket is None:
-            # Allow 'raw', 'metadata', 'cleaned', 'standardized' but all go to raw bucket
-            # Processed data from AI extraction goes to MongoDB, not S3
-            if data_type not in ["raw", "metadata", "cleaned", "standardized"]:
+            if data_type not in ["raw", "metadata"]:
                 raise ValueError(
-                    f"Invalid data_type '{data_type}'. Valid types: 'raw', 'metadata', 'cleaned', 'standardized'. "
+                    f"Invalid data_type '{data_type}'. Valid types: 'raw', 'metadata'. "
                     f"Note: Processed data from AI extraction should be stored in MongoDB."
                 )
             bucket = self.raw_bucket
@@ -317,21 +298,17 @@ class S3Storage:
 
         Args:
             category: Dataset category
-            data_type: Type of data ('raw', 'metadata', 'cleaned', 'standardized' - all stored in raw bucket)
+            data_type: Type of data ('raw' or 'metadata')
             filename: Filename
             bucket: Optional bucket name (defaults to raw bucket)
 
         Returns:
             Data as string, dict, or list
         """
-        # Only raw bucket is supported now (all data_types go to raw bucket)
-        # Note: 'cleaned' and 'standardized' are for deprecated pipelines only
         if bucket is None:
-            # Allow 'raw', 'metadata', 'cleaned', 'standardized' but all go to raw bucket
-            # Processed data from AI extraction goes to MongoDB, not S3
-            if data_type not in ["raw", "metadata", "cleaned", "standardized"]:
+            if data_type not in ["raw", "metadata"]:
                 raise ValueError(
-                    f"Invalid data_type '{data_type}'. Valid types: 'raw', 'metadata', 'cleaned', 'standardized'. "
+                    f"Invalid data_type '{data_type}'. Valid types: 'raw', 'metadata'. "
                     f"Note: Processed data from AI extraction should be stored in MongoDB."
                 )
             bucket = self.raw_bucket
@@ -365,21 +342,17 @@ class S3Storage:
 
         Args:
             category: Dataset category
-            data_type: Type of data ('raw', 'metadata', 'cleaned', 'standardized' - all stored in raw bucket)
+            data_type: Type of data ('raw' or 'metadata')
             filename: Filename
             bucket: Optional bucket name (defaults to raw bucket)
 
         Returns:
             True if file exists, False otherwise
         """
-        # Only raw bucket is supported now (all data_types go to raw bucket)
-        # Note: 'cleaned' and 'standardized' are for deprecated pipelines only
         if bucket is None:
-            # Allow 'raw', 'metadata', 'cleaned', 'standardized' but all go to raw bucket
-            # Processed data from AI extraction goes to MongoDB, not S3
-            if data_type not in ["raw", "metadata", "cleaned", "standardized"]:
+            if data_type not in ["raw", "metadata"]:
                 raise ValueError(
-                    f"Invalid data_type '{data_type}'. Valid types: 'raw', 'metadata', 'cleaned', 'standardized'. "
+                    f"Invalid data_type '{data_type}'. Valid types: 'raw', 'metadata'. "
                     f"Note: Processed data from AI extraction should be stored in MongoDB."
                 )
             bucket = self.raw_bucket
@@ -406,21 +379,17 @@ class S3Storage:
 
         Args:
             category: Dataset category
-            data_type: Type of data ('raw', 'metadata', 'cleaned', 'standardized' - all stored in raw bucket)
+            data_type: Type of data ('raw' or 'metadata')
             bucket: Optional bucket name (defaults to raw bucket)
             prefix: Optional prefix filter
 
         Returns:
             List of filenames
         """
-        # Only raw bucket is supported now (all data_types go to raw bucket)
-        # Note: 'cleaned' and 'standardized' are for deprecated pipelines only
         if bucket is None:
-            # Allow 'raw', 'metadata', 'cleaned', 'standardized' but all go to raw bucket
-            # Processed data from AI extraction goes to MongoDB, not S3
-            if data_type not in ["raw", "metadata", "cleaned", "standardized"]:
+            if data_type not in ["raw", "metadata"]:
                 raise ValueError(
-                    f"Invalid data_type '{data_type}'. Valid types: 'raw', 'metadata', 'cleaned', 'standardized'. "
+                    f"Invalid data_type '{data_type}'. Valid types: 'raw', 'metadata'. "
                     f"Note: Processed data from AI extraction should be stored in MongoDB."
                 )
             bucket = self.raw_bucket

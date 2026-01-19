@@ -320,19 +320,6 @@ class MongoDBStorage:
             logger.error(f"Failed to list collections: {e}")
             raise
 
-    def get_collection_stats(self, upload_category: str) -> Dict[str, Any]:
-        """(Deprecated) Placeholder for collection statistics helper.
-
-        This method is no longer used; stats are obtained directly via
-        scripts like `scripts/mongodb_manager.py`. It is kept only to
-        avoid breaking external callers and may be removed in a future
-        major version.
-        """
-        raise NotImplementedError(
-            "MongoDBStorage.get_collection_stats is deprecated; "
-            "use scripts/mongodb_manager.py stats instead."
-        )
-
     def close(self) -> None:
         """Close MongoDB connection."""
         if self.client:

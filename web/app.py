@@ -11,8 +11,11 @@ Provides web interface for:
 
 import logging
 import os
+from datetime import datetime
 from pathlib import Path
-from typing import Dict, Any, Tuple
+from typing import Dict, Any, Tuple, List
+from functools import lru_cache
+from typing import get_args, get_origin
 
 from flask import Flask, request, jsonify, render_template
 from werkzeug.exceptions import RequestEntityTooLarge
@@ -24,6 +27,7 @@ from scripts.upload_tool import UploadTool
 from utils.logging_config import setup_logging
 from utils.s3_storage import S3Storage
 from utils.mongodb_storage import MongoDBStorage
+from config.mongodb_schemas import get_schema
 from utils.data_quality import ReviewWorkflow
 
 # Load environment variables
@@ -69,6 +73,63 @@ try:
 except Exception as e:
     logger.error(f"Failed to initialize MongoDB storage: {e}")
     mongodb_storage = None
+
+
+def _get_upload_history_collection():
+    """Get MongoDB collection for upload history."""
+    if mongodb_storage is None:
+        return None
+    return mongodb_storage.database["upload_history"]
+
+
+def _is_string_type(type_def: Any) -> bool:
+    """Return True if a schema field represents a string or list of strings."""
+    if type_def is str:
+        return True
+    origin = get_origin(type_def)
+    if origin is None:
+        return False
+    args = get_args(type_def)
+    if origin in (list, List):
+        return any(arg is str for arg in args)
+    if origin is dict:
+        return False
+    if origin is tuple:
+        return any(_is_string_type(arg) for arg in args)
+    return any(_is_string_type(arg) for arg in args)
+
+
+def _extract_string_fields(schema: Dict[str, Any], prefix: str = "") -> list:
+    """Recursively extract string field paths from a schema dict."""
+    fields = []
+    for key, value in schema.items():
+        path = f"{prefix}{key}" if not prefix else f"{prefix}.{key}"
+        if isinstance(value, dict):
+            fields.extend(_extract_string_fields(value, path))
+            continue
+        if _is_string_type(value):
+            fields.append(path)
+    return fields
+
+
+@lru_cache(maxsize=32)
+def _get_searchable_fields(category: str) -> Tuple[str, ...]:
+    """Get searchable string fields for a category schema."""
+    schema = get_schema(category)
+    fields = _extract_string_fields(schema)
+    # Ensure deterministic ordering for stable queries
+    return tuple(sorted(set(fields)))
+
+
+def _build_search_query(category: str, search: str) -> Dict[str, Any]:
+    """Build a MongoDB search query over all string fields in the schema."""
+    from bson.regex import Regex
+
+    search_fields = _get_searchable_fields(category)
+    if not search_fields:
+        return {}
+    search_regex = Regex(search, "i")
+    return {"$or": [{field: search_regex} for field in search_fields]}
 
 
 def get_allowed_categories() -> list:
@@ -143,6 +204,12 @@ def index():
 def raw_bucket_page():
     """Page displaying raw bucket contents."""
     return render_template("raw_bucket.html")
+
+
+@app.route("/upload-history")
+def upload_history_page():
+    """Page displaying upload history."""
+    return render_template("upload_history.html")
 
 
 @app.route("/processed-data")
@@ -221,13 +288,32 @@ def upload_file():
 
         # Use UploadTool for proper validation and S3 upload
         # Note: No automatic processing - files are stored in S3 raw bucket only
-        upload_tool = UploadTool(category, output_directory="data")
+        upload_tool = UploadTool(category)
         
         # Upload file (this includes validation and S3 upload, but NO classification or processing)
-        upload_result = upload_tool.upload_file(temp_path, skip_auto_classify=True)
+        upload_result = upload_tool.upload_file(temp_path)
 
-        # DO NOT process upload through pipeline - processing happens manually via "Process" button
-        # upload_tool.process_upload([upload_result])  # REMOVED - manual processing only
+        # Record upload history in MongoDB (if configured)
+        history_collection = _get_upload_history_collection()
+        if history_collection is not None:
+            now = datetime.now().isoformat()
+            history_collection.update_one(
+                {"s3_key": upload_result["s3_key"]},
+                {
+                    "$set": {
+                        "filename": filename,
+                        "category": category,
+                        "uploaded_at": now,
+                        "processing_status": "processing",
+                        "processing_attempts": 0,
+                        "last_started_at": None,
+                        "last_processed_at": None,
+                        "last_error": None,
+                        "last_result": None,
+                    }
+                },
+                upsert=True,
+            )
 
         # Clean up temporary file
         if temp_path.exists():
@@ -339,6 +425,73 @@ def list_raw_bucket():
         )
 
 
+@app.route("/api/upload-history", methods=["GET"])
+def list_upload_history():
+    """
+    List upload history records from MongoDB.
+
+    Query Parameters:
+        - status: Optional processing status filter (processing, complete, failed)
+        - category: Optional category filter
+        - search: Optional search term for filename or S3 key
+        - limit: Optional maximum number of records (default: 1000)
+    """
+    if mongodb_storage is None:
+        return (
+            jsonify({"success": False, "error": "MongoDB storage not configured"}),
+            500,
+        )
+
+    history_collection = _get_upload_history_collection()
+    if history_collection is None:
+        return (
+            jsonify({"success": False, "error": "Upload history collection unavailable"}),
+            500,
+        )
+
+    try:
+        status = request.args.get("status", "").strip()
+        category = request.args.get("category", "").strip()
+        search = request.args.get("search", "").strip()
+        limit = request.args.get("limit", type=int) or 1000
+        limit = min(max(limit, 1), 1000)
+
+        query: Dict[str, Any] = {}
+        if status:
+            query["processing_status"] = status
+        if category:
+            query["category"] = category
+        if search:
+            from bson.regex import Regex
+
+            search_regex = Regex(search, "i")
+            query["$or"] = [
+                {"filename": search_regex},
+                {"s3_key": search_regex},
+            ]
+
+        cursor = history_collection.find(query).sort("uploaded_at", -1).limit(limit)
+        items = list(cursor)
+
+        for item in items:
+            if "_id" in item:
+                item["_id"] = str(item["_id"])
+
+        return jsonify({"success": True, "items": items, "total": len(items)}), 200
+
+    except Exception as e:
+        logger.error(f"Error listing upload history: {e}")
+        return (
+            jsonify(
+                {
+                    "success": False,
+                    "error": f"Failed to list upload history: {str(e)}",
+                }
+            ),
+            500,
+        )
+
+
 @app.route("/api/process-file", methods=["POST"])
 def process_file():
     """
@@ -395,6 +548,32 @@ def process_file():
 
         logger.info(f"Processing file: {s3_key} for category: {category}")
 
+        # Update upload history to processing state
+        history_collection = _get_upload_history_collection()
+        if history_collection is not None:
+            filename = Path(s3_key).name
+            now = datetime.now().isoformat()
+            history_collection.update_one(
+                {"s3_key": s3_key},
+                {
+                    "$set": {
+                        "filename": filename,
+                        "category": category,
+                        "processing_status": "processing",
+                        "last_started_at": now,
+                    },
+                    "$setOnInsert": {
+                        "uploaded_at": now,
+                        "processing_attempts": 0,
+                        "last_processed_at": None,
+                        "last_error": None,
+                        "last_result": None,
+                    },
+                    "$inc": {"processing_attempts": 1},
+                },
+                upsert=True,
+            )
+
         # Import here to avoid circular imports
         from pipelines.ai_extraction import process_file as extract_and_store
 
@@ -402,6 +581,27 @@ def process_file():
         result = extract_and_store(s3_key, category)
 
         if result["success"]:
+            if history_collection is not None:
+                history_collection.update_one(
+                    {"s3_key": s3_key},
+                    {
+                        "$set": {
+                            "processing_status": "complete",
+                            "last_processed_at": datetime.now().isoformat(),
+                            "last_error": None,
+                            "last_result": {
+                                "items_extracted": result.get("items_extracted"),
+                                "items_stored": result.get("items_stored"),
+                                "processing_time_seconds": result.get(
+                                    "processing_time_seconds"
+                                ),
+                                "validation_errors": result.get("validation_errors"),
+                                "duplicates_found": result.get("duplicates_found"),
+                                "errors": result.get("errors", []),
+                            },
+                        }
+                    },
+                )
             return jsonify(
                 {
                     "success": True,
@@ -415,6 +615,25 @@ def process_file():
                 }
             ), 200
         else:
+            if history_collection is not None:
+                history_collection.update_one(
+                    {"s3_key": s3_key},
+                    {
+                        "$set": {
+                            "processing_status": "failed",
+                            "last_processed_at": datetime.now().isoformat(),
+                            "last_error": "; ".join(result.get("errors", [])),
+                            "last_result": {
+                                "items_extracted": result.get("items_extracted"),
+                                "items_stored": result.get("items_stored"),
+                                "processing_time_seconds": result.get(
+                                    "processing_time_seconds"
+                                ),
+                                "errors": result.get("errors", []),
+                            },
+                        }
+                    },
+                )
             return jsonify(
                 {
                     "success": False,
@@ -432,6 +651,22 @@ def process_file():
         return jsonify({"success": False, "error": str(e)}), 400
     except Exception as e:
         logger.error(f"Error processing file: {e}")
+        try:
+            if "s3_key" in locals():
+                history_collection = _get_upload_history_collection()
+                if history_collection is not None:
+                    history_collection.update_one(
+                        {"s3_key": s3_key},
+                        {
+                            "$set": {
+                                "processing_status": "failed",
+                                "last_processed_at": datetime.now().isoformat(),
+                                "last_error": str(e),
+                            }
+                        },
+                    )
+        except Exception as history_error:
+            logger.warning(f"Failed to update upload history on error: {history_error}")
         return (
             jsonify(
                 {
@@ -566,75 +801,46 @@ def get_processed_data():
         page = int(request.args.get("page", 1))
         page_size = int(request.args.get("page_size", 20))
 
+        if not category:
+            return (
+                jsonify({"success": False, "error": "category is required"}),
+                400,
+            )
+
+        is_valid, error_msg = validate_category(category)
+        if not is_valid:
+            return jsonify({"success": False, "error": error_msg}), 400
+
         # Build MongoDB query
         query = {}
-        
-        # Build query for all categories or specific category
-        all_categories = get_allowed_categories()
-        categories_to_query = [category] if category and category in all_categories else all_categories
         
         if primary_type:
             query["primary_type"] = primary_type
         if content_category:
             query["content_category"] = content_category
         
-        # Search across multiple fields
+        # Search across all string fields in the schema
         if search:
-            from bson.regex import Regex
-            search_regex = Regex(search, "i")  # Case-insensitive
-            query["$or"] = [
-                {"code": search_regex},
-                {"term": search_regex},
-                {"description": search_regex},
-                {"test_name": search_regex},
-                {"report_title": search_regex},
-                {"note_text": search_regex},
-                {"drug_name": search_regex},
-                {"title": search_regex},
-                {"conversation": search_regex},
-                {"disease": search_regex},
-            ]
+            query.update(_build_search_query(category, search))
 
-        # Query all relevant collections with a global safety cap to avoid
-        # loading unbounded data into memory when multiple categories are used.
+        # Cap total records per request
         all_items = []
         content_categories = set()
-
-        # Maximum number of documents to pull across all categories for a single
-        # request. This still allows cross‑category views while preventing
-        # pathological memory usage as data grows.
         max_items = int(os.getenv("WEB_MAX_PROCESSED_ITEMS", "1000"))
-        remaining = max_items
 
-        for cat in categories_to_query:
-            if remaining <= 0:
-                break
+        items = mongodb_storage.find_documents(
+            upload_category=category,
+            query=query,
+            limit=max_items,
+            sort=[("metadata.processed_at", -1)],  # newest first
+        )
 
-            # Fetch at most 2 pages worth per category, but never exceed the
-            # global remaining budget.
-            per_cat_limit = min(remaining, page_size * 2)
-
-            try:
-                items = mongodb_storage.find_documents(
-                    upload_category=cat,
-                    query=query,
-                    limit=per_cat_limit,
-                    sort=[("metadata.processed_at", -1)],  # newest first
-                )
-
-                # Convert ObjectId to string for JSON serialization
-                for item in items:
-                    if "_id" in item:
-                        item["_id"] = str(item["_id"])
-                    if item.get("content_category"):
-                        content_categories.add(item["content_category"])
-                    all_items.append(item)
-                    remaining -= 1
-                    if remaining <= 0:
-                        break
-            except Exception as e:
-                logger.warning(f"Failed to query category {cat}: {e}")
-                continue
+        for item in items:
+            if "_id" in item:
+                item["_id"] = str(item["_id"])
+            if item.get("content_category"):
+                content_categories.add(item["content_category"])
+            all_items.append(item)
 
         # Sort all items by processed date
         all_items.sort(
@@ -775,10 +981,19 @@ def export_processed_data():
         search = request.args.get("search", "").strip()
         item_ids = request.args.getlist("ids")
 
+        if not category:
+            return (
+                jsonify({"success": False, "error": "category is required"}),
+                400,
+            )
+
+        is_valid, error_msg = validate_category(category)
+        if not is_valid:
+            return jsonify({"success": False, "error": error_msg}), 400
+
         # Build query (same as get_processed_data)
         query = {}
-        all_categories = get_allowed_categories()
-        categories_to_query = [category] if category and category in all_categories else all_categories
+        categories_to_query = [category]
 
         if primary_type:
             query["primary_type"] = primary_type
@@ -786,20 +1001,7 @@ def export_processed_data():
             query["content_category"] = content_category
 
         if search:
-            from bson.regex import Regex
-            search_regex = Regex(search, "i")
-            query["$or"] = [
-                {"code": search_regex},
-                {"term": search_regex},
-                {"description": search_regex},
-                {"test_name": search_regex},
-                {"report_title": search_regex},
-                {"note_text": search_regex},
-                {"drug_name": search_regex},
-                {"title": search_regex},
-                {"conversation": search_regex},
-                {"disease": search_regex},
-            ]
+            query.update(_build_search_query(category, search))
 
         # If specific IDs provided, use those
         if item_ids:

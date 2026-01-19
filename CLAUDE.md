@@ -118,14 +118,10 @@ python scripts/version_manager.py medical-dictionaries --current
 
 ## Core Architecture
 
-### Data Pipeline Flow (4-Stage Pipeline)
-The system follows a structured pipeline per dataset category:
-1. **ingest**: Raw data ingestion with provenance tracking and metadata generation (generic pipeline)
-2. **classify**: Automatic classification based on content, filename patterns, and configuration
-3. **clean**: Data cleaning, normalization, duplicate removal, and PHI detection (optional, generic pipeline)
-4. **standardize**: Schema validation, field mapping, and data quality checks (generic pipeline)
-
-All pipelines are generic and work with any category via configuration in `dataset_configs.yaml`.
+### Data Pipeline Flow (Current Pipeline)
+The current pipeline is intentionally simple and uses the same flow for every category:
+1. **upload**: Raw files are uploaded to the single S3 raw bucket.
+2. **process**: AI extraction validates, de‑duplicates, and stores structured items in MongoDB for review.
 
 ### Classification System
 Three-level classification structure:

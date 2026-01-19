@@ -171,25 +171,16 @@ pip install -r requirements/all.txt
    - `medical-conversations` - Dialogue and communication records
    - `epidemiology-data` - Population health and epidemiological data
    
-   Example configuration snippet for a category (note: the `cleaning` /
-   `standardization` sections are **legacy** and kept for reference only;
-   the active pipeline just uses S3 raw files + MongoDB schemas):
+   Example configuration snippet for a category:
    ```yaml
    datasets:
      clinical-data:
-       # Note: Legacy cleaning/standardization configs kept for reference but not used in new workflow
-       cleaning:
-         rules:
-           remove_duplicates: true
-           enable_phi_detection: true  # Required for clinical data
-       standardization:
-         schema:
-           patient_id:
-             type: str
-             required: false
-       # legacy output section – the active pipeline stores processed data in MongoDB
-       output:
-         format: jsonl
+      upload:
+        max_file_size: "100MB"
+        allowed_formats: [csv, json, jsonl, txt, pdf]
+      versioning:
+        version_scheme: "semantic"
+        auto_increment: "minor"
    ```
 
 ---
@@ -303,7 +294,6 @@ pip install -r requirements/all.txt
 - [AWS S3 Setup Guide](docs/AWS_S3_SETUP.md) - **Start here**: Complete guide to setting up AWS account and S3 buckets
 - [MongoDB Setup Guide](docs/MONGODB_SETUP_GUIDE.md) - MongoDB installation and configuration
 - [OpenAI Setup Guide](docs/OPENAI_SETUP_GUIDE.md) - OpenAI API setup and configuration
-- [Data Standardization Guide](docs/DATA_STANDARDIZATION_GUIDE.md) - Schema validation and standardization
 
 ---
 
@@ -320,10 +310,10 @@ pip install -r requirements/all.txt
 
 ### Data Storage
 
-All data is stored in AWS S3 buckets:
+All data is stored in AWS S3 and MongoDB:
 - **Raw data**: Stored in `s3://<raw-bucket>/<category>/raw/`
 - **Processed data**: Stored in MongoDB collections (one per category)
-- **Metadata**: Stored in `s3://<processed-bucket>/<category>/metadata/`
+- **Metadata**: Stored in `s3://<raw-bucket>/<category>/metadata/`
 
 The local `data/` directory is only used for temporary operations if needed.
 

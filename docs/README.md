@@ -13,4 +13,4 @@ This directory contains documentation for the Novitas Data Processing Pipeline.
 ## Quick Links
 
 - [Main README](../README.md) - Project overview and quick start
-- [Configuration YAML](../config/dataset_configs.yaml) - Dataset configuration reference (includes notes on legacy cleaning/standardization fields)
+- [Configuration YAML](../config/dataset_configs.yaml) - Dataset configuration reference
