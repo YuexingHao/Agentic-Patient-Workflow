@@ -6,6 +6,25 @@ This repository provides an AI-powered data extraction and processing system for
 
 ---
 
+## Overview (Start Here)
+
+This project provides a web interface to upload raw files to S3, process them with AI, and review structured records in MongoDB.
+
+### Run It
+```bash
+pip install -r requirements/all.txt
+cp env.example .env
+make web
+```
+
+### Access the UI
+- Open `http://localhost:5001`
+- Use **Upload** to add files
+- Use **Upload History** or **Raw Bucket** to process files
+- Use **Processed Data** to search and export
+
+---
+
 ## Core Concepts
 
 | Term                 | Meaning                                                                                                 |
@@ -290,10 +309,9 @@ pip install -r requirements/all.txt
 
 ## Documentation
 
-- [Web Interface User Guide](docs/WEB_INTERFACE_USER_GUIDE.md) - **Web Interface**: Complete user guide for the web interface
-- [AWS S3 Setup Guide](docs/AWS_S3_SETUP.md) - **Start here**: Complete guide to setting up AWS account and S3 buckets
-- [MongoDB Setup Guide](docs/MONGODB_SETUP_GUIDE.md) - MongoDB installation and configuration
-- [OpenAI Setup Guide](docs/OPENAI_SETUP_GUIDE.md) - OpenAI API setup and configuration
+- [Docs Index](docs/README.md) - Quick links to user guide + references
+- [Web Interface Guide](docs/WEB_INTERFACE_USER_GUIDE.md) - UI usage and API endpoints
+- [Medical Data Classifications](docs/MEDICAL_DATA_CLASSIFICATIONS.md) - Schema and classification reference
 
 ---
 
