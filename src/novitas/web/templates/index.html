@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Novitas - Proactive Health Engine</title>
+    <link rel="stylesheet" href="/static/styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="app">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="logo">
+                <span class="logo-icon">💊</span>
+                <span class="logo-text">Novitas</span>
+            </div>
+            <nav class="nav">
+                <a href="#" class="nav-item active" data-view="feed">
+                    <span class="nav-icon">📋</span>
+                    <span>Health Feed</span>
+                </a>
+                <a href="#" class="nav-item" data-view="chat">
+                    <span class="nav-icon">💬</span>
+                    <span>Health Concierge</span>
+                </a>
+                <a href="#" class="nav-item" data-view="providers">
+                    <span class="nav-icon">🏥</span>
+                    <span>Find Providers</span>
+                </a>
+                <a href="#" class="nav-item" data-view="profile">
+                    <span class="nav-icon">👤</span>
+                    <span>Profile</span>
+                </a>
+            </nav>
+            <div class="sidebar-footer">
+                <div class="savings-badge">
+                    <span class="savings-label">Potential Savings</span>
+                    <span class="savings-amount" id="total-savings">$0</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Header -->
+            <header class="header">
+                <div class="header-left">
+                    <h1 class="page-title" id="page-title">Health Feed</h1>
+                    <p class="page-subtitle" id="page-subtitle">Personalized recommendations based on your health profile</p>
+                </div>
+                <div class="header-right">
+                    <div class="user-info">
+                        <span class="user-name" id="user-name">Loading...</span>
+                        <span class="user-avatar">👤</span>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Feed View -->
+            <section class="view active" id="feed-view">
+                <!-- Stats Grid -->
+                <div class="stats-grid">
+                    <div class="stat-card urgent">
+                        <div class="stat-icon">🔴</div>
+                        <div class="stat-content">
+                            <span class="stat-value" id="stat-urgent">0</span>
+                            <span class="stat-label">Urgent</span>
+                        </div>
+                    </div>
+                    <div class="stat-card high">
+                        <div class="stat-icon">🟠</div>
+                        <div class="stat-content">
+                            <span class="stat-value" id="stat-high">0</span>
+                            <span class="stat-label">High Priority</span>
+                        </div>
+                    </div>
+                    <div class="stat-card medium">
+                        <div class="stat-icon">🟡</div>
+                        <div class="stat-content">
+                            <span class="stat-value" id="stat-medium">0</span>
+                            <span class="stat-label">Medium</span>
+                        </div>
+                    </div>
+                    <div class="stat-card low">
+                        <div class="stat-icon">🟢</div>
+                        <div class="stat-content">
+                            <span class="stat-value" id="stat-low">0</span>
+                            <span class="stat-label">Suggestions</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Filter Tabs -->
+                <div class="filter-tabs">
+                    <button class="filter-tab active" data-filter="all">All</button>
+                    <button class="filter-tab" data-filter="price_arbitrage">💰 Savings</button>
+                    <button class="filter-tab" data-filter="benefit_discovery">🎁 Benefits</button>
+                    <button class="filter-tab" data-filter="error_detection">⚠️ Errors</button>
+                    <button class="filter-tab" data-filter="preventive_care">📅 Preventive</button>
+                </div>
+
+                <!-- Cards Container -->
+                <div class="cards-container" id="cards-container">
+                    <div class="loading">
+                        <div class="spinner"></div>
+                        <p>Analyzing your health data...</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Chat View -->
+            <section class="view" id="chat-view">
+                <div class="chat-container">
+                    <div class="chat-main">
+                        <div class="chat-messages" id="chat-messages">
+                            <div class="chat-welcome">
+                                <div class="welcome-icon">🧠</div>
+                                <h2>Health Concierge</h2>
+                                <p>Ask me anything about your health, insurance, or finding the right care.</p>
+                                <div class="quick-prompts">
+                                    <button class="quick-prompt" data-prompt="My knee hurts when I run">
+                                        🦵 "My knee hurts when I run"
+                                    </button>
+                                    <button class="quick-prompt" data-prompt="Find me an in-network orthopedic specialist">
+                                        🏥 Find in-network specialist
+                                    </button>
+                                    <button class="quick-prompt" data-prompt="How much of my deductible have I used?">
+                                        💰 Check my deductible
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="chat-input-container">
+                            <div class="chat-input-wrapper">
+                                <input type="text" id="chat-input" placeholder="Ask about your health, insurance, or finding care..." />
+                                <button class="voice-btn" id="voice-btn" title="Voice input">
+                                    <span class="voice-icon">🎙️</span>
+                                </button>
+                                <button class="send-btn" id="send-btn" title="Send message">
+                                    <span class="send-icon">➤</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    <aside class="guidance-panel" id="guidance-panel">
+                        <div class="guidance-header">
+                            <h3>📍 Guided Navigation</h3>
+                        </div>
+                        <div class="guidance-content" id="guidance-content">
+                            <p class="guidance-empty">Provider recommendations and booking options will appear here based on your conversation.</p>
+                        </div>
+                        <div class="voice-execution" id="voice-execution" style="display: none;">
+                            <div class="voice-exec-header">
+                                <span class="voice-exec-icon">📞</span>
+                                <span>Voice Execution Ready</span>
+                            </div>
+                            <p class="voice-exec-description">I can call the provider to book your appointment. Just approve to proceed.</p>
+                            <div class="voice-exec-actions">
+                                <button class="btn-approve" id="approve-call">✓ Approve Call</button>
+                                <button class="btn-decline" id="decline-call">✕ Cancel</button>
+                            </div>
+                        </div>
+                    </aside>
+                </div>
+            </section>
+
+            <!-- Providers View -->
+            <section class="view" id="providers-view">
+                <div class="search-container">
+                    <div class="search-form">
+                        <div class="form-group">
+                            <label for="specialty">Specialty</label>
+                            <input type="text" id="specialty" placeholder="e.g., Cardiology, Orthopedic">
+                        </div>
+                        <div class="form-group">
+                            <label for="state">State</label>
+                            <input type="text" id="state" placeholder="e.g., CA, NY" maxlength="2">
+                        </div>
+                        <div class="form-group">
+                            <label for="city">City</label>
+                            <input type="text" id="city" placeholder="e.g., San Francisco">
+                        </div>
+                        <button class="btn-primary" id="search-providers">Search Providers</button>
+                    </div>
+                </div>
+                <div class="providers-results" id="providers-results">
+                    <p class="empty-state">Search for healthcare providers using the form above</p>
+                </div>
+            </section>
+
+            <!-- Profile View -->
+            <section class="view" id="profile-view">
+                <div class="profile-container">
+                    <div class="profile-card">
+                        <h2>User Profile</h2>
+                        <div id="profile-content" class="profile-content">
+                            <div class="loading">
+                                <div class="spinner"></div>
+                                <p>Loading profile...</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Card Detail Modal -->
+    <div class="modal" id="card-modal">
+        <div class="modal-content">
+            <button class="modal-close" id="modal-close">&times;</button>
+            <div id="modal-body"></div>
+        </div>
+    </div>
+
+    <script src="/static/app.js"></script>
+</body>
+</html>
