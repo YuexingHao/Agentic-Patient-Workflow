@@ -58,7 +58,7 @@ class AIExtractor:
         filename: str,
         prompt_template: Optional[str] = None,
         classification_hint: Optional[str] = None,
-        max_tokens: int = 4000,
+        max_tokens: int = 8000,  # Increased for larger files
         temperature: float = 0.1,  # Low temperature for consistent extraction
     ) -> List[Dict[str, Any]]:
         """
@@ -75,31 +75,33 @@ class AIExtractor:
         Returns:
             List of extracted and classified data items
         """
-        self._validate_content_length(file_content)
-
         # Get prompt template for this category
         if prompt_template is None:
             prompt_template = self._get_prompt_template(upload_category)
 
         # Format prompt with file content
+        # Note: We send the ENTIRE file content as-is - no parsing, no processing
         prompt = prompt_template.format(
             filename=filename,
             upload_category=upload_category,
             classification_hint=classification_hint or "None",
             file_content=file_content,
         )
+        
+        logger.info(f"Sending {len(file_content)} chars to OpenAI")
 
         response_text = None
         try:
             logger.info(f"Extracting data from {filename} using {self.model}")
 
             # Call OpenAI API
+            logger.info(f"Calling OpenAI API with model: {self.model}, max_tokens: {max_tokens}")
             response = self.client.chat.completions.create(
                 model=self.model,
                 messages=[
                     {
                         "role": "system",
-                        "content": "You are a medical data extraction specialist. You are able to differentiate between different types of medical data proficiently. Extract and classify medical data accurately according to the provided schema. If you are unsure about the classification, do not classify the data as we are optimizing for having a very high quality dataset.",
+                        "content": "You are a medical data extraction specialist. Transform the input file data into the target schema format. The input file may have a completely different structure - your job is to intelligently map the input data to the target schema fields. Return ONLY valid JSON - no markdown, no explanations, no extra text.",
                     },
                     {"role": "user", "content": prompt},
                 ],
@@ -113,7 +115,27 @@ class AIExtractor:
                 raise ValueError("Empty response from OpenAI API")
 
             response_text = response.choices[0].message.content
-            result = json.loads(response_text)
+            logger.info(f"OpenAI response received (length: {len(response_text)} chars)")
+            print(f"[AI Extractor] OpenAI response received: {len(response_text)} chars")
+            
+            # Log first and last 500 chars for debugging
+            logger.debug(f"Response start: {response_text[:500]}")
+            logger.debug(f"Response end: {response_text[-500:]}")
+            print(f"[AI Extractor] Response preview (first 200 chars): {response_text[:200]}")
+            
+            # Simple JSON parsing - just extract first complete JSON object if needed
+            try:
+                result = self._parse_json_response(response_text)
+                logger.info("Successfully parsed JSON response")
+                print(f"[AI Extractor] Successfully parsed JSON response")
+            except (ValueError, json.JSONDecodeError) as e:
+                error_msg = str(e)
+                logger.error(f"Failed to parse JSON response: {error_msg}")
+                logger.error(f"Full response (first 2000 chars): {response_text[:2000]}")
+                logger.error(f"Full response (last 2000 chars): {response_text[-2000:]}")
+                print(f"[AI Extractor] ERROR: Failed to parse JSON: {error_msg}")
+                print(f"[AI Extractor] Response (first 500 chars): {response_text[:500]}")
+                raise
 
             # Extract data items from response
             data_items = result.get("data_items", [])
@@ -127,11 +149,21 @@ class AIExtractor:
             logger.info(f"Extracted {len(data_items)} data items from {filename}")
             return data_items
 
-        except json.JSONDecodeError as e:
-            logger.error(f"Failed to parse AI response as JSON: {e}")
+        except (json.JSONDecodeError, ValueError) as e:
+            error_msg = str(e)
+            logger.error(f"Failed to parse AI response as JSON: {error_msg}")
             if response_text:
-                logger.error(f"Response was: {response_text[:500]}")
-            raise ValueError(f"AI returned invalid JSON: {e}")
+                logger.error(f"Response length: {len(response_text)}")
+                logger.error(f"Response (first 2000 chars): {response_text[:2000]}")
+                # Try to show where the error might be
+                if isinstance(e, json.JSONDecodeError) and hasattr(e, 'pos'):
+                    pos = e.pos
+                    logger.error(f"JSON error position: {pos}")
+                    if pos and pos < len(response_text):
+                        start = max(0, pos - 200)
+                        end = min(len(response_text), pos + 200)
+                        logger.error(f"Context around error position:\n...{response_text[start:end]}...")
+            raise ValueError(f"AI returned invalid JSON: {error_msg}")
         except Exception as e:
             logger.error(f"AI extraction failed: {e}")
             raise
@@ -179,67 +211,137 @@ class AIExtractor:
                     file_content, upload_category, filename, **kwargs
                 )
             except Exception as e:
+                error_type = type(e).__name__
+                error_msg = str(e)
+                logger.error(f"Extraction error (attempt {attempt + 1}/{max_retries}): {error_type}: {error_msg}")
+                
                 if attempt < max_retries - 1:
                     wait_time = 2 ** attempt  # Exponential backoff
-                    logger.warning(
-                        f"Extraction failed (attempt {attempt + 1}/{max_retries}): {e}. Retrying in {wait_time}s..."
-                    )
+                    logger.warning(f"Retrying in {wait_time}s...")
                     time.sleep(wait_time)
                 else:
-                    logger.error(f"Extraction failed after {max_retries} attempts: {e}")
+                    logger.error(f"Extraction failed after {max_retries} attempts: {error_type}: {error_msg}")
+                    # Re-raise with more context if it's a JSON parsing error
+                    if "json" in error_msg.lower() or "extra data" in error_msg.lower():
+                        raise ValueError(
+                            f"Failed to parse AI response as JSON: {error_msg}. "
+                            f"Check server logs for full response details."
+                        ) from e
                     raise
 
         return []  # Should never reach here
 
-    def classify_document(
-        self,
-        file_content: str,
-        upload_category: str,
-        filename: str,
-    ) -> Dict[str, Any]:
+    def _parse_json_response(self, response_text: str) -> Dict[str, Any]:
         """
-        Classify a document before extraction (primary_type + content_category).
+        Simple JSON parser - extract first complete JSON object and parse it.
+        
+        Since we use response_format={"type": "json_object"}, OpenAI should return
+        only JSON. But if there's any extra content, we extract just the first
+        complete JSON object.
+        
+        Args:
+            response_text: Raw response text from AI
+            
+        Returns:
+            Parsed JSON dictionary
+            
+        Raises:
+            ValueError: If JSON cannot be parsed
         """
-        self._validate_content_length(file_content)
-
-        prompt = (
-            "You are classifying a medical data file before extraction.\n\n"
-            f"File: {filename}\n"
-            f"Upload category: {upload_category}\n\n"
-            "Return a JSON object with:\n"
-            "- primary_type: structured | unstructured_text | semi_structured\n"
-            "- content_category: one of the valid categories for this upload category\n"
-            "- reasoning: short reason\n\n"
-            "Content:\n"
-            f"{file_content}"
-        )
-
-        response = self.client.chat.completions.create(
-            model=self.model,
-            messages=[
-                {
-                    "role": "system",
-                    "content": "Classify medical data accurately. Return only JSON.",
-                },
-                {"role": "user", "content": prompt},
-            ],
-            max_tokens=500,
-            temperature=0,
-            response_format={"type": "json_object"},
-        )
-
-        if not response.choices or not response.choices[0].message.content:
-            raise ValueError("Empty response from OpenAI API during classification")
-
+        if not response_text or not response_text.strip():
+            raise ValueError("Empty response text")
+        
+        original_text = response_text
+        response_text = response_text.strip()
+        
+        # Strategy 0: Remove markdown code blocks if present (sometimes OpenAI adds them)
+        import re
+        json_block_pattern = r'```(?:json)?\s*\n?(.*?)\n?```'
+        match = re.search(json_block_pattern, response_text, re.DOTALL)
+        if match:
+            response_text = match.group(1).strip()
+            logger.debug("Removed markdown code block wrapper")
+        
+        # Strategy 1: Try direct parse first (should work with response_format)
         try:
-            return json.loads(response.choices[0].message.content)
+            result = json.loads(response_text)
+            logger.debug("Successfully parsed JSON directly")
+            return result
         except json.JSONDecodeError as e:
-            raise ValueError(f"Classification returned invalid JSON: {e}")
+            error_msg = str(e).lower()
+            logger.debug(f"Direct parse failed: {e}")
+            
+            # Strategy 2: If "extra data" error, use the error position
+            if "extra data" in error_msg:
+                if hasattr(e, 'pos') and e.pos is not None and e.pos > 0:
+                    logger.debug(f"Got 'extra data' error at position {e.pos}, extracting up to that position")
+                    try:
+                        json_candidate = response_text[:e.pos].strip()
+                        result = json.loads(json_candidate)
+                        logger.info(f"Successfully parsed JSON by extracting up to position {e.pos}")
+                        return result
+                    except json.JSONDecodeError as e2:
+                        logger.debug(f"Position-based extraction failed: {e2}")
+                else:
+                    logger.debug("'extra data' error but no position available")
+            
+            # Strategy 3: Extract first complete JSON object by finding matching braces
+            logger.debug("Attempting to extract first complete JSON object via brace matching")
+            first_brace = response_text.find('{')
+            if first_brace == -1:
+                raise ValueError(f"No JSON object found in response. Response starts with: {response_text[:100]}")
+            
+            # Find matching closing brace (handling strings and escapes)
+            brace_count = 0
+            in_string = False
+            escape = False
+            json_end = -1
+            
+            for i in range(first_brace, len(response_text)):
+                char = response_text[i]
+                
+                if escape:
+                    escape = False
+                    continue
+                
+                if char == '\\':
+                    escape = True
+                    continue
+                
+                if char == '"' and not escape:
+                    in_string = not in_string
+                    continue
+                
+                if not in_string:
+                    if char == '{':
+                        brace_count += 1
+                    elif char == '}':
+                        brace_count -= 1
+                        if brace_count == 0:
+                            json_end = i + 1
+                            break
+            
+            if json_end == -1:
+                raise ValueError(
+                    f"Could not find complete JSON object (unmatched braces). "
+                    f"Response length: {len(response_text)}, first 500 chars: {response_text[:500]}"
+                )
+            
+            # Extract and parse the JSON object
+            json_candidate = response_text[first_brace:json_end]
+            try:
+                result = json.loads(json_candidate)
+                logger.info(f"Successfully parsed JSON after extracting {len(json_candidate)} chars via brace matching")
+                return result
+            except json.JSONDecodeError as e3:
+                logger.error(f"Failed to parse extracted JSON: {e3}")
+                logger.error(f"Extracted JSON (first 1000 chars): {json_candidate[:1000]}")
+                logger.error(f"Extracted JSON (last 500 chars): {json_candidate[-500:]}")
+                logger.error(f"Original response (first 1000 chars): {original_text[:1000]}")
+                logger.error(f"Original response (last 500 chars): {original_text[-500:]}")
+                raise ValueError(
+                    f"Could not parse JSON from AI response. "
+                    f"Error: {e3}. "
+                    f"See server logs for full response details."
+                )
 
-    def _validate_content_length(self, file_content: str) -> None:
-        max_chars = int(os.getenv("AI_MAX_CONTENT_CHARS", "50000"))
-        if len(file_content) > max_chars:
-            raise ValueError(
-                f"File content exceeds max length ({len(file_content)} > {max_chars}). "
-                "Increase AI_MAX_CONTENT_CHARS or reduce file size."
-            )

@@ -171,7 +171,7 @@ function displayFiles(files) {
         // Determine button states
         const canProcess = processingStatus === 'pending' || processingStatus === 'failed';
         const isProcessing = processingStatus === 'processing';
-        const isCompleted = processingStatus === 'completed';
+        const isCompleted = processingStatus === 'complete';
         
         // Status badge
         let statusBadge = '';
@@ -471,7 +471,16 @@ async function processFile(s3Key, filename, category) {
             // Reload files list to show updated status
             loadFiles();
         } else {
-            throw new Error(data.error || data.message || 'Failed to process file');
+            // Build detailed error message
+            const errorMsg = data.error || data.message || 'Failed to process file';
+            const errors = data.errors || [];
+            let fullErrorMsg = errorMsg;
+            
+            if (errors.length > 0) {
+                fullErrorMsg += '\n\nDetails:\n' + errors.map((e, i) => `${i + 1}. ${e}`).join('\n');
+            }
+            
+            throw new Error(fullErrorMsg);
         }
     } catch (error) {
         // Remove processing notification
@@ -501,10 +510,15 @@ async function processFile(s3Key, filename, category) {
         
         const errorMessage = document.getElementById('errorMessage');
         if (errorMessage) {
+            // Format error message with line breaks
+            const formattedError = error.message.replace(/\n/g, '<br>');
             errorMessage.innerHTML = `
-                <div class="d-flex align-items-center">
+                <div class="d-flex align-items-start">
                     <strong class="me-2">✗</strong>
-                    <span>Error processing file: ${error.message}</span>
+                    <div>
+                        <div><strong>Error processing file:</strong></div>
+                        <div class="mt-1">${formattedError}</div>
+                    </div>
                 </div>
                 <button class="btn btn-sm btn-outline-danger mt-2" onclick="processFile('${escapeHtml(s3Key)}', '${escapeHtml(filename)}', '${escapeHtml(category)}')">Retry</button>
             `;

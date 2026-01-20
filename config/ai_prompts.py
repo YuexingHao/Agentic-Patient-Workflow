@@ -17,14 +17,56 @@ def get_medical_dictionaries_prompt() -> str:
     Focuses on extracting medical codes (ICD-10, SNOMED, RxNorm, CPT, etc.)
     and medical terminology.
     """
-    return """You are extracting medical dictionary data from a file uploaded with category: {upload_category}
+    return """You are transforming medical dictionary data from a file into the target schema format.
 
 **File:** {filename}
-**Classification Hint:** {classification_hint}
+**Category:** {upload_category}
+
+**IMPORTANT:**
+I am sending you the ENTIRE file content below. The file may have ANY structure (CSV, JSON, text, PDF text, etc.). Your job is to:
+1. Read and understand the ENTIRE file content
+2. Transform ALL data from the file into the target schema format below
+3. Map fields intelligently - if the file has different field names, map them to the schema fields
+4. Use null for any schema fields that don't exist in the input file
+5. Extract ALL entries from the file - don't skip any data
+
+**Target Schema:**
+You must return data in this exact format. The file below may have a completely different structure - transform it to match this schema:
+
+**Classification Fields (REQUIRED for every item):**
+- primary_type: "structured" | "unstructured_text" | "semi_structured"
+- secondary_type: "medical_dictionaries" (always this value)
+- content_category: "codes" | "terminology"
+
+**For content_category="codes", extract these fields:**
+- code: The actual code value (string)
+- code_system_id: "ICD-10" | "ICD-11" | "SNOMED-CT" | "RxNorm" | "CPT" | "HCPCS" | "LOINC" | "NDC"
+- code_type: "diagnosis" | "procedure" | "medication" | "lab_test" | "device" | "supply"
+- description: Human-readable description
+- code_version: Version if available
+- parent_code, child_codes, related_codes: If hierarchical
+- icd_chapter, icd_block, icd_category: If ICD codes
+- snomed_concept_id, snomed_fsn, snomed_synonyms: If SNOMED
+- rxcui, drug_name, drug_strength, drug_form, ingredient, brand_names: If RxNorm
+- procedure_description: If procedure codes
+- test_name: If LOINC
+- effective_date, retired_date, is_active: If available
+- All other schema fields as applicable (use null if not present)
+
+**For content_category="terminology", extract these fields:**
+- term: The medical term
+- definition: Definition of the term
+- synonyms: List of synonyms (array)
+- domain: Medical domain (e.g., "cardiology", "oncology")
+- vocabulary: Source vocabulary (e.g., "SNOMED", "UMLS")
+- concept_id: Concept identifier
+- hierarchy_path: Path in terminology hierarchy (array)
+- related_terms: Related medical terms (array)
+- usage_context, abbreviations, etymology, preferred_term, semantic_type: If available
+- All other schema fields as applicable (use null if not present)
 
 **Task:**
-Extract ALL individual medical codes and terminology entries from the following content.
-For EACH entry, create a classified data item.
+Transform ALL data from the file below into the target schema. Create one data item per entry (one code = one item, one term = one item).
 
 **Classification Requirements (from MEDICAL_DATA_CLASSIFICATIONS.md):**
 1. **Primary Type**: Determine if data is:
@@ -59,9 +101,12 @@ For EACH entry, create a classified data item.
 - Extract all available fields from the schema
 - If a field is not present, use null
 - Be precise with code systems and classifications
+- **ADAPT to the file's actual structure** - map fields intelligently even if names differ
+- If the file has a completely different structure, extract what you can and map it to the closest schema fields
+- Don't force data into fields that don't make sense - use null instead
 
 **Return Format:**
-Return a JSON object with this structure:
+Return ONLY a valid JSON object with this structure (no markdown, no extra text, no explanations):
 {{
   "data_items": [
     {{
@@ -82,8 +127,10 @@ Return a JSON object with this structure:
   ]
 }}
 
-**Content to extract from:**
+**ENTIRE FILE CONTENT (transform this entire file to match the schema above):**
 {file_content}
+
+**Remember:** Return ONLY valid JSON - no markdown, no explanations, no extra text. Just the raw JSON object with the structure shown above.
 """
 
 
@@ -97,6 +144,14 @@ def get_clinical_data_prompt() -> str:
 
 **File:** {filename}
 **Classification Hint:** {classification_hint}
+
+**IMPORTANT - Schema Adaptation:**
+The input file may have a DIFFERENT structure than the target schema. Your job is to:
+1. Understand the ACTUAL structure of the input file (whatever format it's in)
+2. Map the input fields to the target schema fields intelligently
+3. Extract data even if field names don't match exactly
+4. Use null for fields that don't exist in the input
+5. Adapt to the file's structure - don't force it into a structure it doesn't have
 
 **Task:**
 Extract ALL individual clinical data entries from the following content.
@@ -123,7 +178,6 @@ For EACH entry (test result, report, note section), create a classified data ite
 - reference_range: Normal range
 - abnormal_flag: H (high), L (low), N (normal), A (abnormal)
 - result_interpretation: Interpretation/summary if present
-- result_flags: Any result flags (hemolyzed, repeated, etc.)
 - For vital signs: Extract specific fields (systolic_bp, heart_rate, temperature, etc.)
 
 **For "reports" entries, extract:**
@@ -157,9 +211,12 @@ For EACH entry (test result, report, note section), create a classified data ite
 - Classify each entry independently
 - Extract all available fields from the schema
 - Preserve medical accuracy
+- **ADAPT to the file's actual structure** - map fields intelligently even if names differ
+- If the file has a completely different structure, extract what you can and map it to the closest schema fields
+- Don't force data into fields that don't make sense - use null instead
 
 **Return Format:**
-Return a JSON object with this structure:
+Return ONLY a valid JSON object with this structure (no markdown, no extra text, no explanations):
 {{
   "data_items": [
     {{
@@ -183,8 +240,10 @@ Return a JSON object with this structure:
   ]
 }}
 
-**Content to extract from:**
+**ENTIRE FILE CONTENT (transform this entire file to match the schema above):**
 {file_content}
+
+**Remember:** Return ONLY valid JSON - no markdown, no explanations, no extra text. Just the raw JSON object with the structure shown above.
 """
 
 
@@ -198,6 +257,14 @@ def get_reference_data_prompt() -> str:
 
 **File:** {filename}
 **Classification Hint:** {classification_hint}
+
+**IMPORTANT - Schema Adaptation:**
+The input file may have a DIFFERENT structure than the target schema. Your job is to:
+1. Understand the ACTUAL structure of the input file (whatever format it's in)
+2. Map the input fields to the target schema fields intelligently
+3. Extract data even if field names don't match exactly
+4. Use null for fields that don't exist in the input
+5. Adapt to the file's structure - don't force it into a structure it doesn't have
 
 **Task:**
 Extract ALL individual reference data entries from the following content.
@@ -239,14 +306,11 @@ For EACH entry (guideline, drug info, research paper, etc.), create a classified
 - drug_interactions: List of interactions with details
 - dosage: Dosage information
 - administration_route: Routes (oral, IV, etc.)
-- pharmacokinetics: PK details if present
-- pharmacodynamics: PD details if present
 
 **For "educational_materials" entries, extract:**
 - material_type: textbook, training_material, educational_guide, etc.
 - subject: Subject/topic
 - authors: List of authors
-- publisher: Publisher name
 - learning_objectives: Learning objectives
 - target_audience: Target audience
 - section_summaries: Summary per section/chapter if present
@@ -260,7 +324,6 @@ For EACH entry (guideline, drug info, research paper, etc.), create a classified
 - findings: Key findings
 - conclusions: Conclusions
 - doi: Digital Object Identifier
-- pmid: PubMed ID if available
 - abstract_sections: Structured abstract sections if present
 - methods: Methods section text
 - results: Results section text
@@ -283,9 +346,12 @@ For EACH entry (guideline, drug info, research paper, etc.), create a classified
 - Preserve citations, references, and metadata
 - Classify each entry independently
 - Extract all available fields from the schema
+- **ADAPT to the file's actual structure** - map fields intelligently even if names differ
+- If the file has a completely different structure, extract what you can and map it to the closest schema fields
+- Don't force data into fields that don't make sense - use null instead
 
 **Return Format:**
-Return a JSON object with this structure:
+Return ONLY a valid JSON object with this structure (no markdown, no extra text, no explanations):
 {{
   "data_items": [
     {{
@@ -307,8 +373,10 @@ Return a JSON object with this structure:
   ]
 }}
 
-**Content to extract from:**
+**ENTIRE FILE CONTENT (transform this entire file to match the schema above):**
 {file_content}
+
+**Remember:** Return ONLY valid JSON - no markdown, no explanations, no extra text. Just the raw JSON object with the structure shown above.
 """
 
 
@@ -399,8 +467,10 @@ Return a JSON object with this structure:
   ]
 }}
 
-**Content to extract from:**
+**ENTIRE FILE CONTENT (transform this entire file to match the schema above):**
 {file_content}
+
+**Remember:** Return ONLY valid JSON - no markdown, no explanations, no extra text. Just the raw JSON object with the structure shown above.
 """
 
 
@@ -504,8 +574,10 @@ Return a JSON object with this structure:
   ]
 }}
 
-**Content to extract from:**
+**ENTIRE FILE CONTENT (transform this entire file to match the schema above):**
 {file_content}
+
+**Remember:** Return ONLY valid JSON - no markdown, no explanations, no extra text. Just the raw JSON object with the structure shown above.
 """
 
 

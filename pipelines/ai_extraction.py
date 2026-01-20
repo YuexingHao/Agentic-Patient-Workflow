@@ -13,10 +13,7 @@ from typing import Any, Dict, List, Optional
 
 from dotenv import load_dotenv
 
-from config.mongodb_schemas import (
-    create_document_template,
-    validate_document,
-)
+from config.mongodb_schemas import create_document_template
 from utils.ai_extractor import AIExtractor
 from utils.data_quality import (
     DeduplicationChecker,
@@ -104,39 +101,38 @@ class AIExtractionPipeline:
             temp_path = self._download_file(s3_key)
 
             try:
-                # Step 2: Extract file content
-                file_content = self._extract_file_content(temp_path)
+                # Step 2: Read file as raw text (no parsing, no processing)
                 filename = Path(s3_key).name
-
+                logger.info(f"Reading file {filename} as raw text")
+                print(f"[Pipeline] Reading file {filename} as raw text")
+                
+                with open(temp_path, "r", encoding="utf-8", errors="ignore") as f:
+                    file_content = f.read()
+                
                 # Check if file is empty
                 if not file_content or not file_content.strip():
-                    logger.warning(f"File {s3_key} is empty or contains no extractable content")
+                    logger.warning(f"File {s3_key} is empty")
+                    print(f"[Pipeline] ERROR: File is empty")
                     return {
                         "success": False,
                         "items_extracted": 0,
                         "items_stored": 0,
-                        "errors": ["File is empty or contains no extractable content"],
+                        "errors": ["File is empty"],
                         "processing_time_seconds": time.time() - start_time,
                     }
+                
+                logger.info(f"File content length: {len(file_content)} chars")
+                print(f"[Pipeline] File content length: {len(file_content)} chars")
 
-                # Step 3: Classify document before extraction
-                classification = self.ai_extractor.classify_document(
-                    file_content=file_content,
-                    upload_category=self.upload_category,
-                    filename=filename,
-                )
-                classification_hint = (
-                    f"primary_type={classification.get('primary_type')}, "
-                    f"content_category={classification.get('content_category')}"
-                )
-
-                # Step 4: Extract data items using AI
+                # Step 3: Send entire file to OpenAI and get structured data back
+                logger.info(f"Sending entire file to OpenAI for transformation")
+                print(f"[Pipeline] Sending entire file to OpenAI for transformation")
                 data_items = self.ai_extractor.extract_with_retry(
                     file_content=file_content,
                     upload_category=self.upload_category,
                     filename=filename,
-                    classification_hint=classification_hint,
                 )
+                print(f"[Pipeline] Received {len(data_items)} data items from OpenAI")
                 items_extracted = len(data_items)
                 
                 # Check if AI extracted any items
@@ -290,102 +286,7 @@ class AIExtractionPipeline:
         logger.debug(f"Downloaded {s3_key} to {temp_path}")
         return temp_path
 
-    def _extract_file_content(self, file_path: Path) -> str:
-        """
-        Extract text content from file.
-
-        Args:
-            file_path: Path to file
-
-        Returns:
-            Extracted text content
-        """
-        suffix = file_path.suffix.lower()
-
-        if suffix == ".pdf":
-            return self._extract_pdf(file_path)
-        elif suffix == ".txt":
-            return self._extract_text(file_path)
-        elif suffix == ".json":
-            return self._extract_json(file_path)
-        elif suffix == ".csv":
-            return self._extract_csv(file_path)
-        elif suffix in [".docx", ".doc"]:
-            return self._extract_docx(file_path)
-        else:
-            # Try text extraction as fallback
-            logger.warning(f"Unknown file type {suffix}, attempting text extraction")
-            return self._extract_text(file_path)
-
-    def _extract_pdf(self, file_path: Path) -> str:
-        """Extract text from PDF file."""
-        try:
-            import pdfplumber
-
-            text_parts = []
-            with pdfplumber.open(file_path) as pdf:
-                for page in pdf.pages:
-                    text = page.extract_text()
-                    if text:
-                        text_parts.append(text)
-            return "\n\n".join(text_parts)
-        except ImportError:
-            logger.error("pdfplumber not installed. Install with: pip install pdfplumber")
-            raise
-        except Exception as e:
-            logger.error(f"Failed to extract PDF: {e}")
-            raise
-
-    def _extract_text(self, file_path: Path) -> str:
-        """Extract text from plain text file."""
-        try:
-            with open(file_path, "r", encoding="utf-8", errors="ignore") as f:
-                return f.read()
-        except Exception as e:
-            logger.error(f"Failed to extract text: {e}")
-            raise
-
-    def _extract_json(self, file_path: Path) -> str:
-        """Extract and format JSON file."""
-        try:
-            import json
-
-            with open(file_path, "r", encoding="utf-8") as f:
-                data = json.load(f)
-            # Convert to formatted string for AI processing
-            return json.dumps(data, indent=2, ensure_ascii=False)
-        except Exception as e:
-            logger.error(f"Failed to extract JSON: {e}")
-            raise
-
-    def _extract_csv(self, file_path: Path) -> str:
-        """Extract and format CSV file."""
-        try:
-            import pandas as pd
-
-            df = pd.read_csv(file_path)
-            # Convert to formatted string for AI processing
-            return df.to_string(index=False)
-        except Exception as e:
-            logger.error(f"Failed to extract CSV: {e}")
-            raise
-
-    def _extract_docx(self, file_path: Path) -> str:
-        """Extract text from DOCX file."""
-        try:
-            from docx import Document
-
-            doc = Document(file_path)
-            text_parts = [paragraph.text for paragraph in doc.paragraphs]
-            return "\n".join(text_parts)
-        except ImportError:
-            logger.error(
-                "python-docx not installed. Install with: pip install python-docx"
-            )
-            raise
-        except Exception as e:
-            logger.error(f"Failed to extract DOCX: {e}")
-            raise
+    # Removed all file extraction methods - we now just read files as raw text
 
     def _prepare_document(
         self, item: Dict[str, Any], s3_key: str, filename: str

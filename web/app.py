@@ -582,7 +582,6 @@ def process_file():
                     },
                     "$setOnInsert": {
                         "uploaded_at": now,
-                        "processing_attempts": 0,
                         "last_processed_at": None,
                         "last_error": None,
                         "last_result": None,
@@ -652,15 +651,27 @@ def process_file():
                         }
                     },
                 )
+            # Build detailed error message
+            error_count = len(result.get("errors", []))
+            error_details = result.get("errors", [])
+            base_error = f"Processing completed with errors. {result['items_stored']} items stored, {error_count} error(s)."
+            
+            if error_details:
+                detailed_error = base_error + " " + "; ".join(error_details[:3])  # Show first 3 errors
+                if error_count > 3:
+                    detailed_error += f" (and {error_count - 3} more)"
+            else:
+                detailed_error = base_error
+            
             return jsonify(
                 {
                     "success": False,
-                    "error": f"Processing completed with errors. {result['items_stored']} items stored, {len(result.get('errors', []))} errors.",
+                    "error": detailed_error,
                     "s3_key": s3_key,
                     "category": category,
                     "items_extracted": result["items_extracted"],
                     "items_stored": result["items_stored"],
-                    "errors": result.get("errors", []),
+                    "errors": error_details,
                 }
             ), 200
 
@@ -1024,7 +1035,14 @@ def export_processed_data():
         # If specific IDs provided, use those
         if item_ids:
             from bson import ObjectId
-            query["_id"] = {"$in": [ObjectId(id) for id in item_ids]}
+            from bson.errors import InvalidId
+            try:
+                query["_id"] = {"$in": [ObjectId(id) for id in item_ids]}
+            except InvalidId:
+                return (
+                    jsonify({"success": False, "error": "Invalid item ID(s) provided"}),
+                    400,
+                )
 
         # Collect all items with a hard cap to avoid generating extremely large
         # in‑memory exports. This keeps the endpoint responsive even as the

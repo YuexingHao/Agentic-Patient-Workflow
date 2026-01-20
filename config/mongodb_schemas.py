@@ -85,26 +85,13 @@ def get_medical_dictionaries_schema() -> Dict[str, Any]:
         "brand_names": Optional[List[str]],  # Brand names
         "generic_name": Optional[str],  # Generic name
         
-        # CPT/HCPCS-specific fields (procedures)
+        # Procedure fields (kept high-level for clinical context)
         "procedure_description": Optional[str],  # Procedure description
-        "cpt_category": Optional[str],  # CPT category (I, II, III)
-        "modifier_codes": Optional[List[str]],  # CPT/HCPCS modifiers
-        "billing_code": Optional[str],  # Billing code
         
-        # LOINC-specific fields (lab tests)
-        "loinc_component": Optional[str],  # Component being measured
-        "loinc_property": Optional[str],  # Property type (e.g., "MCnc" for mass concentration)
-        "loinc_time": Optional[str],  # Time aspect
-        "loinc_system": Optional[str],  # System/specimen type
-        "loinc_scale": Optional[str],  # Scale type (e.g., "Qn" for quantitative)
-        "loinc_method": Optional[str],  # Method type
+        # LOINC (kept minimal for training relevance)
         "test_name": Optional[str],  # Common test name
         
-        # NDC-specific fields (drugs/devices)
-        "ndc_labeler": Optional[str],  # Labeler code
-        "ndc_product": Optional[str],  # Product code
-        "ndc_package": Optional[str],  # Package code
-        "package_description": Optional[str],  # Package description
+        # NDC packaging details omitted (not needed for conversational training)
         
         # ===== Fields for content_category="terminology" =====
         "term": Optional[str],  # Medical term
@@ -143,10 +130,6 @@ def get_clinical_data_schema() -> Dict[str, Any]:
         "patient_id": Optional[str],  # Anonymized patient identifier
         "encounter_id": Optional[str],  # Encounter/visit identifier
         "date": Optional[str],  # ISO format datetime of the clinical event
-        "provider_id": Optional[str],  # Anonymized provider identifier
-        "facility": Optional[str],  # Healthcare facility name (anonymized)
-        "department": Optional[str],  # Department/specialty
-        "record_source": Optional[str],  # Source system (EHR, lab, dictation, etc.)
         "encounter_type": Optional[str],  # inpatient, outpatient, emergency, telemedicine
         
         # ===== Fields for content_category="test_results" =====
@@ -160,13 +143,9 @@ def get_clinical_data_schema() -> Dict[str, Any]:
         "reference_range": Optional[Dict[str, Any]],  # {"min": value, "max": value, "normal_range": "..."}
         "abnormal_flag": Optional[str],  # "H" (high), "L" (low), "N" (normal), "A" (abnormal)
         "critical_flag": Optional[bool],  # Whether result is critical
-        "test_method": Optional[str],  # Method used for testing
         "specimen_type": Optional[str],  # Type of specimen (e.g., "blood", "urine", "tissue")
-        "specimen_collection_date": Optional[str],  # When specimen was collected
         "result_status": Optional[str],  # "final", "preliminary", "corrected", "cancelled"
         "result_interpretation": Optional[str],  # Interpretation/summary of result
-        "result_flags": Optional[List[str]],  # Additional flags (e.g., "hemolyzed")
-        "result_detail": Optional[Dict[str, Any]],  # Normalized result detail payload
         
         # Vital signs specific
         "vital_sign_type": Optional[str],  # "blood_pressure", "heart_rate", "temperature", "respiratory_rate", "oxygen_saturation", "weight", "height", "bmi"
@@ -199,8 +178,6 @@ def get_clinical_data_schema() -> Dict[str, Any]:
         "diagnosis": Optional[str],  # Diagnosis from report
         "icd_codes": Optional[List[str]],  # ICD codes mentioned in report
         "cpt_codes": Optional[List[str]],  # CPT procedure codes
-        "radiologist": Optional[str],  # Anonymized radiologist identifier
-        "pathologist": Optional[str],  # Anonymized pathologist identifier
         "report_sections": Optional[Dict[str, Any]],  # Structured sections (e.g., {"findings": "...", "impression": "..."})
         
         # ===== Fields for content_category="clinical_notes" =====
@@ -219,8 +196,6 @@ def get_clinical_data_schema() -> Dict[str, Any]:
         "discharge_disposition": Optional[str],  # Discharge disposition (for discharge summaries)
         "discharge_instructions": Optional[str],  # Discharge instructions
         "operative_procedure": Optional[str],  # Operative procedure (for operative reports)
-        "surgeon": Optional[str],  # Anonymized surgeon identifier
-        "anesthesia_type": Optional[str],  # Type of anesthesia
         "complications": Optional[str],  # Any complications
         "post_operative_diagnosis": Optional[str],  # Post-operative diagnosis
         "note_sections": Optional[Dict[str, str]],  # Normalized section text (e.g., {"assessment": "...", "plan": "..."})
@@ -253,8 +228,6 @@ def get_reference_data_schema() -> Dict[str, Any]:
         "title": Optional[str],  # Title of the reference
         "content": Optional[str],  # Extracted text content
         "structured_data": Optional[Dict[str, Any]],  # AI-extracted structured fields
-        "source": Optional[str],  # Source of the reference
-        "url": Optional[str],  # URL if available
         "doi": Optional[str],  # Digital Object Identifier
         "keywords": Optional[List[str]],  # Keywords/tags
         
@@ -298,19 +271,13 @@ def get_reference_data_schema() -> Dict[str, Any]:
         "overdose": Optional[str],  # Overdose information
         "storage": Optional[str],  # Storage requirements
         "rxcui": Optional[str],  # RxNorm code
-        "ndc": Optional[List[str]],  # NDC codes
-        "pharmacokinetics": Optional[Dict[str, Any]],  # PK details (absorption, metabolism, etc.)
-        "pharmacodynamics": Optional[Dict[str, Any]],  # PD details
         
         # ===== Fields for content_category="educational_materials" =====
         "material_type": Optional[str],  # "textbook", "training_material", "educational_guide", "continuing_education", "course_material"
         "subject": Optional[str],  # Subject/topic
         "level": Optional[str],  # Educational level (e.g., "undergraduate", "graduate", "continuing_education")
         "authors": Optional[List[str]],  # Authors
-        "publisher": Optional[str],  # Publisher
         "publication_date": Optional[str],  # Publication date
-        "edition": Optional[str],  # Edition number
-        "isbn": Optional[str],  # ISBN
         "chapters": Optional[List[Dict[str, Any]]],  # Chapter information
         "learning_objectives": Optional[List[str]],  # Learning objectives
         "target_audience": Optional[str],  # Target audience
@@ -319,11 +286,7 @@ def get_reference_data_schema() -> Dict[str, Any]:
         # ===== Fields for content_category="research_publications" =====
         "publication_type": Optional[str],  # "research_paper", "journal_article", "case_study", "meta_analysis", "systematic_review", "conference_proceeding"
         "authors": Optional[List[Dict[str, str]]],  # Authors [{"first_name": "...", "last_name": "...", "affiliation": "..."}]
-        "affiliations": Optional[List[str]],  # Author affiliations
         "journal": Optional[str],  # Journal name
-        "journal_volume": Optional[str],  # Volume
-        "journal_issue": Optional[str],  # Issue
-        "pages": Optional[str],  # Page numbers
         "publication_date": Optional[str],  # Publication date
         "abstract": Optional[str],  # Abstract
         "keywords": Optional[List[str]],  # Keywords
@@ -334,8 +297,6 @@ def get_reference_data_schema() -> Dict[str, Any]:
         "findings": Optional[str],  # Key findings
         "conclusions": Optional[str],  # Conclusions
         "references": Optional[List[str]],  # References
-        "citation": Optional[str],  # Full citation
-        "pmid": Optional[str],  # PubMed ID
         "doi": Optional[str],  # Digital Object Identifier
         "abstract_sections": Optional[Dict[str, str]],  # Structured abstract sections
         "methods": Optional[str],  # Methods section text
@@ -370,9 +331,6 @@ def get_reference_data_schema() -> Dict[str, Any]:
         "enrollment": Optional[int],  # Number of participants
         "start_date": Optional[str],  # Trial start date
         "completion_date": Optional[str],  # Expected/completed date
-        "sponsor": Optional[str],  # Sponsor organization
-        "principal_investigator": Optional[str],  # Principal investigator
-        "locations": Optional[List[str]],  # Trial locations
         "results": Optional[Dict[str, Any]],  # Trial results if available
         "arms": Optional[List[Dict[str, Any]]],  # Trial arms with interventions
         "outcome_measures": Optional[List[Dict[str, Any]]],  # Detailed outcome measures

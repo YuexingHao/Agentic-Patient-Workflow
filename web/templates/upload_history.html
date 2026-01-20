@@ -186,7 +186,7 @@ function displayHistory(items) {
             <td>
                 <div class="d-flex align-items-center gap-2">
                     <button class="btn btn-sm btn-primary" onclick="processHistoryFile('${escapeHtml(item.s3_key)}', '${escapeHtml(category)}', '${escapeHtml(filename)}')">
-                        ${item.processing_status === 'processing' ? 'Reprocess' : 'Process'}
+                        ${item.processing_status === 'complete' ? 'Reprocess' : 'Process'}
                     </button>
                     ${item.processing_status === 'complete' ? `<a class="btn btn-sm btn-outline-secondary" href="/processed-data?category=${encodeURIComponent(category)}">View Data</a>` : ''}
                 </div>
@@ -232,10 +232,19 @@ async function processHistoryFile(s3Key, category, filename) {
             showSuccessMessage(`Processed "${filename}" successfully`);
             loadHistory();
         } else {
-            throw new Error(data.error || 'Failed to process file');
+            // Build detailed error message
+            const errorMsg = data.error || 'Failed to process file';
+            const errors = data.errors || [];
+            let fullErrorMsg = errorMsg;
+            
+            if (errors.length > 0) {
+                fullErrorMsg += '\n\nDetails:\n' + errors.map((e, i) => `${i + 1}. ${e}`).join('\n');
+            }
+            
+            throw new Error(fullErrorMsg);
         }
     } catch (error) {
-        alert(`Error processing file: ${error.message}`);
+        alert(`Error processing file:\n\n${error.message}`);
     }
 }
 

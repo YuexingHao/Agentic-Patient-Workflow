@@ -28,16 +28,6 @@ function escapeHtml(text) {
 }
 
 /**
- * Show a toast notification (if needed in future)
- * @param {string} message - Message to display
- * @param {string} type - Type of notification (success, error, info, warning)
- */
-function showToast(message, type = 'info') {
-    // Can be implemented with a toast library if needed
-    console.log(`[${type.toUpperCase()}] ${message}`);
-}
-
-/**
  * Format date to locale string
  * @param {string} dateString - ISO date string
  * @returns {string} Formatted date
@@ -63,4 +53,18 @@ function debounce(func, wait) {
         clearTimeout(timeout);
         timeout = setTimeout(later, wait);
     };
+}
+
+/**
+ * Format category name from kebab-case to Title Case
+ * @param {string} category - Category name in kebab-case (e.g., "medical-dictionaries")
+ * @returns {string} Formatted category name (e.g., "Medical Dictionaries")
+ */
+function formatCategoryName(category) {
+    if (!category) return 'Unknown';
+    // Convert kebab-case to Title Case
+    return category
+        .split('-')
+        .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+        .join(' ');
 }

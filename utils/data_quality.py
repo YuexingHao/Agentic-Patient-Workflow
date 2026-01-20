@@ -89,7 +89,6 @@ class EnhancedValidator:
             "snomed_synonyms",
             "snomed_hierarchy",
             "brand_names",
-            "modifier_codes",
             "adverse_effects",
             "key_findings",
             "key_topics",
@@ -111,7 +110,6 @@ class EnhancedValidator:
             "warnings",
             "precautions",
             "administration_route",
-            "ndc",
             "authors",
         ]
         for field in list_fields:
