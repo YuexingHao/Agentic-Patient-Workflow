@@ -3,6 +3,21 @@
  * Contains shared utility functions
  */
 
+const PROCESSING_STATUS = {
+    PENDING: 'pending',
+    PROCESSING: 'processing',
+    COMPLETE: 'complete',
+    FAILED: 'failed',
+};
+
+const REVIEW_STATUS = {
+    PENDING: 'pending',
+    IN_REVIEW: 'in_review',
+    APPROVED: 'approved',
+    REJECTED: 'rejected',
+    NEEDS_REVIEW: 'needs_review',
+};
+
 /**
  * Format file size in bytes to human-readable format
  * @param {number} bytes - File size in bytes
@@ -67,4 +82,43 @@ function formatCategoryName(category) {
         .split('-')
         .map(word => word.charAt(0).toUpperCase() + word.slice(1))
         .join(' ');
+}
+
+/**
+ * Format message text for safe HTML display.
+ * @param {string} message - Message to format
+ * @param {boolean} escape - Escape HTML before formatting
+ * @returns {string} HTML-safe message with line breaks
+ */
+function formatMessageForHtml(message, escape = true) {
+    const text = message == null ? '' : String(message);
+    const safeText = escape ? escapeHtml(text) : text;
+    return safeText.replace(/\n/g, '<br>');
+}
+
+/**
+ * Show a success toast-style notification.
+ * @param {string} message - Message to display
+ * @param {Object} options - Display options
+ * @param {boolean} options.escape - Escape HTML content
+ * @param {number} options.autoDismissMs - Auto-dismiss delay in ms (0 disables)
+ */
+function showSuccessMessage(message, { escape = true, autoDismissMs = 3000 } = {}) {
+    const successDiv = document.createElement('div');
+    successDiv.className = 'alert alert-success alert-dismissible fade show position-fixed top-0 start-50 translate-middle-x mt-3';
+    successDiv.style.zIndex = '9999';
+    successDiv.innerHTML = `
+        <strong>✓</strong> ${formatMessageForHtml(message, escape)}
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    `;
+    document.body.appendChild(successDiv);
+
+    if (autoDismissMs > 0) {
+        setTimeout(() => {
+            if (successDiv.parentNode) {
+                const bsAlert = new bootstrap.Alert(successDiv);
+                bsAlert.close();
+            }
+        }, autoDismissMs);
+    }
 }

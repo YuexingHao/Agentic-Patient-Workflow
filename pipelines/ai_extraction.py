@@ -104,7 +104,6 @@ class AIExtractionPipeline:
                 # Step 2: Read file as raw text (no parsing, no processing)
                 filename = Path(s3_key).name
                 logger.info(f"Reading file {filename} as raw text")
-                print(f"[Pipeline] Reading file {filename} as raw text")
                 
                 with open(temp_path, "r", encoding="utf-8", errors="ignore") as f:
                     file_content = f.read()
@@ -112,7 +111,6 @@ class AIExtractionPipeline:
                 # Check if file is empty
                 if not file_content or not file_content.strip():
                     logger.warning(f"File {s3_key} is empty")
-                    print(f"[Pipeline] ERROR: File is empty")
                     return {
                         "success": False,
                         "items_extracted": 0,
@@ -122,17 +120,15 @@ class AIExtractionPipeline:
                     }
                 
                 logger.info(f"File content length: {len(file_content)} chars")
-                print(f"[Pipeline] File content length: {len(file_content)} chars")
 
                 # Step 3: Send entire file to OpenAI and get structured data back
-                logger.info(f"Sending entire file to OpenAI for transformation")
-                print(f"[Pipeline] Sending entire file to OpenAI for transformation")
+                logger.info("Sending entire file to OpenAI for transformation")
                 data_items = self.ai_extractor.extract_with_retry(
                     file_content=file_content,
                     upload_category=self.upload_category,
                     filename=filename,
                 )
-                print(f"[Pipeline] Received {len(data_items)} data items from OpenAI")
+                logger.info(f"Received {len(data_items)} data items from OpenAI")
                 items_extracted = len(data_items)
                 
                 # Check if AI extracted any items

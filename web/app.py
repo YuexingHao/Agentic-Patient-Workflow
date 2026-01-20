@@ -14,8 +14,6 @@ import os
 from datetime import datetime
 from pathlib import Path
 from typing import Dict, Any, Tuple, List
-from functools import lru_cache
-from typing import get_args, get_origin
 
 from flask import Flask, request, jsonify, render_template
 from werkzeug.exceptions import RequestEntityTooLarge
@@ -27,8 +25,22 @@ from scripts.upload_tool import UploadTool
 from utils.logging_config import setup_logging
 from utils.s3_storage import S3Storage
 from utils.mongodb_storage import MongoDBStorage
-from config.mongodb_schemas import get_schema
 from utils.data_quality import ReviewWorkflow
+from web.app_helpers import (
+    build_search_query,
+    find_processed_item,
+    flatten_dict,
+    get_allowed_categories,
+    get_upload_history_collection,
+    validate_category,
+)
+from web.constants import (
+    PROCESSING_STATUS_COMPLETE,
+    PROCESSING_STATUS_FAILED,
+    PROCESSING_STATUS_PENDING,
+    PROCESSING_STATUS_PROCESSING,
+    REVIEW_STATUSES,
+)
 
 # Load environment variables
 load_dotenv()
@@ -75,95 +87,12 @@ except Exception as e:
     mongodb_storage = None
 
 
-def _get_upload_history_collection():
-    """Get MongoDB collection for upload history."""
-    if mongodb_storage is None:
-        return None
-    return mongodb_storage.database["upload_history"]
+def _get_allowed_categories() -> List[str]:
+    return get_allowed_categories(config_loader, logger)
 
 
-def _is_string_type(type_def: Any) -> bool:
-    """Return True if a schema field represents a string or list of strings."""
-    if type_def is str:
-        return True
-    origin = get_origin(type_def)
-    if origin is None:
-        return False
-    args = get_args(type_def)
-    if origin in (list, List):
-        return any(arg is str for arg in args)
-    if origin is dict:
-        return False
-    if origin is tuple:
-        return any(_is_string_type(arg) for arg in args)
-    return any(_is_string_type(arg) for arg in args)
-
-
-def _extract_string_fields(schema: Dict[str, Any], prefix: str = "") -> list:
-    """Recursively extract string field paths from a schema dict."""
-    fields = []
-    for key, value in schema.items():
-        path = f"{prefix}{key}" if not prefix else f"{prefix}.{key}"
-        if isinstance(value, dict):
-            fields.extend(_extract_string_fields(value, path))
-            continue
-        if _is_string_type(value):
-            fields.append(path)
-    return fields
-
-
-@lru_cache(maxsize=32)
-def _get_searchable_fields(category: str) -> Tuple[str, ...]:
-    """Get searchable string fields for a category schema."""
-    schema = get_schema(category)
-    fields = _extract_string_fields(schema)
-    # Ensure deterministic ordering for stable queries
-    return tuple(sorted(set(fields)))
-
-
-def _build_search_query(category: str, search: str) -> Dict[str, Any]:
-    """Build a MongoDB search query over all string fields in the schema."""
-    from bson.regex import Regex
-
-    search_fields = _get_searchable_fields(category)
-    search_regex = Regex(search, "i")
-    or_clauses = [{"search_text": search_regex}]
-    or_clauses.extend([{field: search_regex} for field in search_fields])
-    return {"$or": or_clauses}
-
-
-def get_allowed_categories() -> list:
-    """Get list of allowed dataset categories from config."""
-    if config_loader is None:
-        return []
-    try:
-        return config_loader.list_datasets()
-    except Exception as e:
-        logger.warning(f"Failed to load categories: {e}")
-        return []
-
-
-def validate_category(category: str) -> Tuple[bool, str]:
-    """
-    Validate that a category exists in the configuration.
-
-    Args:
-        category: Category name to validate
-
-    Returns:
-        Tuple of (is_valid, error_message)
-    """
-    if not category:
-        return False, "Category is required"
-
-    allowed_categories = get_allowed_categories()
-    if allowed_categories and category not in allowed_categories:
-        return (
-            False,
-            f"Category '{category}' not found. Available categories: {', '.join(allowed_categories)}",
-        )
-
-    return True, ""
+def _validate_category(category: str) -> Tuple[bool, str]:
+    return validate_category(category, config_loader, logger)
 
 
 @app.errorhandler(404)
@@ -196,7 +125,7 @@ def handle_file_too_large(error):
 @app.route("/")
 def index():
     """Main page with upload form."""
-    categories = get_allowed_categories()
+    categories = _get_allowed_categories()
     return render_template("index.html", categories=categories)
 
 
@@ -263,14 +192,14 @@ def upload_file():
     category = request.form.get("category", "").strip()
     if not category:
         # Get first available category from config as default
-        allowed_categories = get_allowed_categories()
+        allowed_categories = _get_allowed_categories()
         if allowed_categories:
             category = allowed_categories[0]
         else:
             return jsonify({"success": False, "message": "No dataset categories configured"}), 400
 
     # Validate category exists in config
-    is_valid, error_msg = validate_category(category)
+    is_valid, error_msg = _validate_category(category)
     if not is_valid:
         return jsonify({"success": False, "message": error_msg}), 400
 
@@ -294,7 +223,7 @@ def upload_file():
         upload_result = upload_tool.upload_file(temp_path)
 
         # Record upload history in MongoDB (if configured)
-        history_collection = _get_upload_history_collection()
+        history_collection = get_upload_history_collection(mongodb_storage)
         if history_collection is not None:
             now = datetime.now().isoformat()
             history_collection.update_one(
@@ -304,7 +233,7 @@ def upload_file():
                         "filename": filename,
                         "category": category,
                         "uploaded_at": now,
-                        "processing_status": "pending",
+                        "processing_status": PROCESSING_STATUS_PENDING,
                         "processing_attempts": 0,
                         "last_started_at": None,
                         "last_processed_at": None,
@@ -390,10 +319,10 @@ def list_raw_bucket():
         # Add processing status to each file (default to 'pending' for now)
         # TODO: Phase 3 - Track processing status in MongoDB or metadata
         for file in files:
-            file["processing_status"] = "pending"  # pending, processing, complete, failed
+            file["processing_status"] = PROCESSING_STATUS_PENDING
 
         # Overlay upload history status when MongoDB is available
-        history_collection = _get_upload_history_collection()
+        history_collection = get_upload_history_collection(mongodb_storage)
         if history_collection is not None and files:
             keys = [file.get("key") for file in files if file.get("key")]
             if keys:
@@ -460,7 +389,7 @@ def list_upload_history():
             500,
         )
 
-    history_collection = _get_upload_history_collection()
+    history_collection = get_upload_history_collection(mongodb_storage)
     if history_collection is None:
         return (
             jsonify({"success": False, "error": "Upload history collection unavailable"}),
@@ -547,7 +476,7 @@ def process_file():
 
         # Validate category
         if category:
-            is_valid, error_msg = validate_category(category)
+            is_valid, error_msg = _validate_category(category)
             if not is_valid:
                 return (
                     jsonify({"success": False, "error": error_msg}),
@@ -567,7 +496,7 @@ def process_file():
         logger.info(f"Processing file: {s3_key} for category: {category}")
 
         # Update upload history to processing state
-        history_collection = _get_upload_history_collection()
+        history_collection = get_upload_history_collection(mongodb_storage)
         if history_collection is not None:
             filename = Path(s3_key).name
             now = datetime.now().isoformat()
@@ -577,7 +506,7 @@ def process_file():
                     "$set": {
                         "filename": filename,
                         "category": category,
-                        "processing_status": "processing",
+                        "processing_status": PROCESSING_STATUS_PROCESSING,
                         "last_started_at": now,
                     },
                     "$setOnInsert": {
@@ -603,7 +532,7 @@ def process_file():
                     {"s3_key": s3_key},
                     {
                         "$set": {
-                            "processing_status": "complete",
+                            "processing_status": PROCESSING_STATUS_COMPLETE,
                             "last_processed_at": datetime.now().isoformat(),
                             "last_error": None,
                             "last_result": {
@@ -637,7 +566,7 @@ def process_file():
                     {"s3_key": s3_key},
                     {
                         "$set": {
-                            "processing_status": "failed",
+                            "processing_status": PROCESSING_STATUS_FAILED,
                             "last_processed_at": datetime.now().isoformat(),
                             "last_error": "; ".join(result.get("errors", [])),
                             "last_result": {
@@ -682,13 +611,13 @@ def process_file():
         logger.error(f"Error processing file: {e}")
         try:
             if "s3_key" in locals():
-                history_collection = _get_upload_history_collection()
+                history_collection = get_upload_history_collection(mongodb_storage)
                 if history_collection is not None:
                     history_collection.update_one(
                         {"s3_key": s3_key},
                         {
                             "$set": {
-                                "processing_status": "failed",
+                                "processing_status": PROCESSING_STATUS_FAILED,
                                 "last_processed_at": datetime.now().isoformat(),
                                 "last_error": str(e),
                             }
@@ -716,7 +645,7 @@ def list_categories():
         JSON response with list of categories
     """
     try:
-        categories = get_allowed_categories()
+        categories = _get_allowed_categories()
         return jsonify(
             {
                 "success": True,
@@ -836,7 +765,7 @@ def get_processed_data():
                 400,
             )
 
-        is_valid, error_msg = validate_category(category)
+        is_valid, error_msg = _validate_category(category)
         if not is_valid:
             return jsonify({"success": False, "error": error_msg}), 400
 
@@ -850,7 +779,7 @@ def get_processed_data():
         
         # Search across all string fields in the schema
         if search:
-            query.update(_build_search_query(category, search))
+            query.update(build_search_query(category, search))
 
         # Cap total records per request
         all_items = []
@@ -870,12 +799,6 @@ def get_processed_data():
             if item.get("content_category"):
                 content_categories.add(item["content_category"])
             all_items.append(item)
-
-        # Sort all items by processed date
-        all_items.sort(
-            key=lambda x: x.get("metadata", {}).get("processed_at", ""),
-            reverse=True
-        )
 
         # Calculate pagination
         total = len(all_items)
@@ -926,35 +849,19 @@ def get_processed_data_item(item_id: str):
         )
 
     try:
-        from bson import ObjectId
-        from bson.errors import InvalidId
-
-        # Try to find the item in all collections
-        all_categories = get_allowed_categories()
-        
-        for category in all_categories:
-            try:
-                items = mongodb_storage.find_documents(
-                    upload_category=category,
-                    query={"_id": ObjectId(item_id)},
-                    limit=1
-                )
-                
-                if items:
-                    item = items[0]
-                    if "_id" in item:
-                        item["_id"] = str(item["_id"])
-                    return jsonify({"success": True, "item": item}), 200
-            except InvalidId:
-                continue
-            except Exception as e:
-                logger.warning(f"Error searching category {category}: {e}")
-                continue
-
-        return (
-            jsonify({"success": False, "error": "Item not found"}),
-            404,
+        item, _, error = find_processed_item(
+            item_id,
+            mongodb_storage,
+            _get_allowed_categories(),
+            logger,
         )
+        if error:
+            message, status_code = error
+            return jsonify({"success": False, "error": message}), status_code
+
+        if "_id" in item:
+            item["_id"] = str(item["_id"])
+        return jsonify({"success": True, "item": item}), 200
 
     except Exception as e:
         logger.error(f"Error fetching processed data item: {e}")
@@ -1016,7 +923,7 @@ def export_processed_data():
                 400,
             )
 
-        is_valid, error_msg = validate_category(category)
+        is_valid, error_msg = _validate_category(category)
         if not is_valid:
             return jsonify({"success": False, "error": error_msg}), 400
 
@@ -1030,7 +937,7 @@ def export_processed_data():
             query["content_category"] = content_category
 
         if search:
-            query.update(_build_search_query(category, search))
+            query.update(build_search_query(category, search))
 
         # If specific IDs provided, use those
         if item_ids:
@@ -1122,22 +1029,6 @@ def export_processed_data():
         )
 
 
-def flatten_dict(d, parent_key="", sep="."):
-    """Flatten a nested dictionary."""
-    items = []
-    for k, v in d.items():
-        new_key = f"{parent_key}{sep}{k}" if parent_key else k
-        if isinstance(v, dict):
-            items.extend(flatten_dict(v, new_key, sep=sep).items())
-        elif isinstance(v, list):
-            # Convert lists to JSON strings for CSV
-            import json
-            items.append((new_key, json.dumps(v, default=str)))
-        else:
-            items.append((new_key, v))
-    return dict(items)
-
-
 @app.route("/api/processed-data/<item_id>/review", methods=["POST"])
 def update_review_status(item_id: str):
     """
@@ -1159,7 +1050,6 @@ def update_review_status(item_id: str):
 
     try:
         from bson import ObjectId
-        from bson.errors import InvalidId
 
         data = request.get_json() or {}
         status = data.get("status", "").strip()
@@ -1184,34 +1074,15 @@ def update_review_status(item_id: str):
                 400,
             )
 
-        # Find the item in all collections
-        all_categories = get_allowed_categories()
-        item = None
-        category = None
-
-        for cat in all_categories:
-            try:
-                items = mongodb_storage.find_documents(
-                    upload_category=cat,
-                    query={"_id": ObjectId(item_id)},
-                    limit=1,
-                )
-
-                if items:
-                    item = items[0]
-                    category = cat
-                    break
-            except InvalidId:
-                continue
-            except Exception as e:
-                logger.warning(f"Error searching category {cat}: {e}")
-                continue
-
-        if not item:
-            return (
-                jsonify({"success": False, "error": "Item not found"}),
-                404,
-            )
+        item, category, error = find_processed_item(
+            item_id,
+            mongodb_storage,
+            _get_allowed_categories(),
+            logger,
+        )
+        if error:
+            message, status_code = error
+            return jsonify({"success": False, "error": message}), status_code
 
         # Update review status
         item = ReviewWorkflow.mark_reviewed(item, status, reviewed_by, comment)
@@ -1229,11 +1100,6 @@ def update_review_status(item_id: str):
 
         return jsonify({"success": True, "item": item}), 200
 
-    except InvalidId:
-        return (
-            jsonify({"success": False, "error": "Invalid item ID"}),
-            400,
-        )
     except Exception as e:
         logger.error(f"Error updating review status: {e}")
         return (
@@ -1267,7 +1133,6 @@ def add_comment(item_id: str):
 
     try:
         from bson import ObjectId
-        from bson.errors import InvalidId
 
         data = request.get_json() or {}
         comment = data.get("comment", "").strip()
@@ -1279,34 +1144,15 @@ def add_comment(item_id: str):
                 400,
             )
 
-        # Find the item
-        all_categories = get_allowed_categories()
-        item = None
-        category = None
-
-        for cat in all_categories:
-            try:
-                items = mongodb_storage.find_documents(
-                    upload_category=cat,
-                    query={"_id": ObjectId(item_id)},
-                    limit=1,
-                )
-
-                if items:
-                    item = items[0]
-                    category = cat
-                    break
-            except InvalidId:
-                continue
-            except Exception as e:
-                logger.warning(f"Error searching category {cat}: {e}")
-                continue
-
-        if not item:
-            return (
-                jsonify({"success": False, "error": "Item not found"}),
-                404,
-            )
+        item, category, error = find_processed_item(
+            item_id,
+            mongodb_storage,
+            _get_allowed_categories(),
+            logger,
+        )
+        if error:
+            message, status_code = error
+            return jsonify({"success": False, "error": message}), status_code
 
         # Add comment
         item = ReviewWorkflow.add_comment(item, comment, added_by)
@@ -1324,11 +1170,6 @@ def add_comment(item_id: str):
 
         return jsonify({"success": True, "item": item}), 200
 
-    except InvalidId:
-        return (
-            jsonify({"success": False, "error": "Invalid item ID"}),
-            400,
-        )
     except Exception as e:
         logger.error(f"Error adding comment: {e}")
         return (
@@ -1361,7 +1202,6 @@ def update_processed_data_item(item_id: str):
 
     try:
         from bson import ObjectId
-        from bson.errors import InvalidId
 
         data = request.get_json() or {}
         fields_to_update = data.get("fields", {})
@@ -1372,34 +1212,15 @@ def update_processed_data_item(item_id: str):
                 400,
             )
 
-        # Find the item
-        all_categories = get_allowed_categories()
-        item = None
-        category = None
-
-        for cat in all_categories:
-            try:
-                items = mongodb_storage.find_documents(
-                    upload_category=cat,
-                    query={"_id": ObjectId(item_id)},
-                    limit=1,
-                )
-
-                if items:
-                    item = items[0]
-                    category = cat
-                    break
-            except InvalidId:
-                continue
-            except Exception as e:
-                logger.warning(f"Error searching category {cat}: {e}")
-                continue
-
-        if not item:
-            return (
-                jsonify({"success": False, "error": "Item not found"}),
-                404,
-            )
+        item, category, error = find_processed_item(
+            item_id,
+            mongodb_storage,
+            _get_allowed_categories(),
+            logger,
+        )
+        if error:
+            message, status_code = error
+            return jsonify({"success": False, "error": message}), status_code
 
         # Update fields (excluding protected fields)
         protected_fields = ["_id", "source_file", "upload_category", "secondary_type"]
@@ -1455,11 +1276,6 @@ def update_processed_data_item(item_id: str):
                 500,
             )
 
-    except InvalidId:
-        return (
-            jsonify({"success": False, "error": "Invalid item ID"}),
-            400,
-        )
     except Exception as e:
         logger.error(f"Error updating item: {e}")
         return (

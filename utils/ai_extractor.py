@@ -116,25 +116,20 @@ class AIExtractor:
 
             response_text = response.choices[0].message.content
             logger.info(f"OpenAI response received (length: {len(response_text)} chars)")
-            print(f"[AI Extractor] OpenAI response received: {len(response_text)} chars")
             
             # Log first and last 500 chars for debugging
             logger.debug(f"Response start: {response_text[:500]}")
             logger.debug(f"Response end: {response_text[-500:]}")
-            print(f"[AI Extractor] Response preview (first 200 chars): {response_text[:200]}")
             
             # Simple JSON parsing - just extract first complete JSON object if needed
             try:
                 result = self._parse_json_response(response_text)
                 logger.info("Successfully parsed JSON response")
-                print(f"[AI Extractor] Successfully parsed JSON response")
             except (ValueError, json.JSONDecodeError) as e:
                 error_msg = str(e)
                 logger.error(f"Failed to parse JSON response: {error_msg}")
                 logger.error(f"Full response (first 2000 chars): {response_text[:2000]}")
                 logger.error(f"Full response (last 2000 chars): {response_text[-2000:]}")
-                print(f"[AI Extractor] ERROR: Failed to parse JSON: {error_msg}")
-                print(f"[AI Extractor] Response (first 500 chars): {response_text[:500]}")
                 raise
 
             # Extract data items from response
