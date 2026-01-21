@@ -33,3 +33,9 @@ MANIFEST
 
 # Local artifacts
 Novitas_Technical_Specification.docx
+
+# Database
+data/
+*.db
+*.sqlite
+*.sqlite3

@@ -5,8 +5,15 @@ This API exposes endpoints for:
 - Searching healthcare providers via NPI Registry
 - Testing the intelligence layer
 - Web dashboard for visualizing recommendations
+- User authentication and management
+- Chat interface with LLM
 """
 
+# Load environment variables from .env file
+from dotenv import load_dotenv
+load_dotenv()
+
+from contextlib import asynccontextmanager
 from pathlib import Path
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -24,6 +31,10 @@ from ..scanners import (
 )
 from ..integrations.npi_registry import NPIRegistryClient
 from ..data.generators import generate_sample_user, generate_user
+from ..db import init_db, close_db
+from ..auth import auth_router
+from ..chat import chat_router
+from ..health import health_router
 
 
 # Paths for web assets
@@ -32,12 +43,31 @@ TEMPLATES_DIR = WEB_DIR / "templates"
 STATIC_DIR = WEB_DIR / "static"
 
 
+# Lifespan context manager for startup/shutdown
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """Manage application lifecycle - database init and cleanup."""
+    # Startup
+    await init_db()
+    print("✓ Database initialized")
+    yield
+    # Shutdown
+    await close_db()
+    print("✓ Database connections closed")
+
+
 # Initialize FastAPI app
 app = FastAPI(
     title="Novitas V2 Intelligence Layer",
     description="Proactive Health Engine - Background scanners and recommendations",
     version="0.1.0",
+    lifespan=lifespan,
 )
+
+# Include routers
+app.include_router(auth_router)
+app.include_router(chat_router)
+app.include_router(health_router)
 
 # Mount static files
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")

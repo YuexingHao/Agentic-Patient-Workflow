@@ -1,185 +1,722 @@
 /**
- * Novitas V2 - Health Feed Dashboard JavaScript
- * Handles API calls, rendering, and UI interactions
+ * Novitas Pro - Health Dashboard Application
+ * Investor-ready frontend with real authentication and LLM chat
  */
 
+// ============================================
+// Configuration
+// ============================================
 const API_BASE = '';
-const USER_ID = 'sample-user-1';
+const STORAGE_TOKEN_KEY = 'novitas_token';
+const STORAGE_USER_KEY = 'novitas_user';
 
-// State
-let allCards = [];
-let currentFilter = 'all';
-let chatMessages = [];
-let isListening = false;
-let recognition = null;
-let currentProviderSuggestions = [];
+// ============================================
+// State Management
+// ============================================
+const state = {
+    token: localStorage.getItem(STORAGE_TOKEN_KEY),
+    user: JSON.parse(localStorage.getItem(STORAGE_USER_KEY) || 'null'),
+    currentView: 'feed',
+    currentSessionId: null,
+    chatSessions: [],
+    cards: [],
+    isLoading: false
+};
 
-// ============================================================================
-// API Functions
-// ============================================================================
+// ============================================
+// DOM Elements
+// ============================================
+const $ = (selector) => document.querySelector(selector);
+const $$ = (selector) => document.querySelectorAll(selector);
 
-async function fetchFeed() {
-    try {
-        const response = await fetch(`${API_BASE}/feed/${USER_ID}`);
-        if (!response.ok) throw new Error('Failed to fetch feed');
-        return await response.json();
-    } catch (error) {
-        console.error('Error fetching feed:', error);
-        return [];
+// ============================================
+// Authentication
+// ============================================
+async function login(email, password) {
+    const response = await fetch(`${API_BASE}/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password })
+    });
+
+    if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.detail || 'Login failed');
+    }
+
+    const data = await response.json();
+    state.token = data.access_token;
+    localStorage.setItem(STORAGE_TOKEN_KEY, data.access_token);
+
+    // Fetch user info
+    await fetchCurrentUser();
+    return data;
+}
+
+async function register(email, password, firstName, lastName) {
+    const response = await fetch(`${API_BASE}/auth/register`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            email,
+            password,
+            first_name: firstName,
+            last_name: lastName
+        })
+    });
+
+    if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.detail || 'Registration failed');
+    }
+
+    return await response.json();
+}
+
+async function fetchCurrentUser() {
+    const response = await fetchWithAuth('/auth/me');
+    if (response.ok) {
+        state.user = await response.json();
+        localStorage.setItem(STORAGE_USER_KEY, JSON.stringify(state.user));
+        updateUserUI();
     }
 }
 
-async function fetchUserProfile() {
-    try {
-        const response = await fetch(`${API_BASE}/users/${USER_ID}`);
-        if (!response.ok) throw new Error('Failed to fetch user');
-        return await response.json();
-    } catch (error) {
-        console.error('Error fetching user:', error);
-        return null;
-    }
+function logout() {
+    state.token = null;
+    state.user = null;
+    localStorage.removeItem(STORAGE_TOKEN_KEY);
+    localStorage.removeItem(STORAGE_USER_KEY);
+    showAuthModal();
 }
 
-async function searchProviders(specialty, state, city) {
-    const params = new URLSearchParams();
-    if (specialty) params.append('specialty', specialty);
-    if (state) params.append('state', state);
-    if (city) params.append('city', city);
-    params.append('limit', '20');
-
-    try {
-        const response = await fetch(`${API_BASE}/providers/search?${params}`);
-        if (!response.ok) throw new Error('Failed to search providers');
-        return await response.json();
-    } catch (error) {
-        console.error('Error searching providers:', error);
-        return [];
-    }
-}
-
-async function sendChatMessage(message) {
-    try {
-        const response = await fetch(`${API_BASE}/chat`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ user_id: USER_ID, message })
-        });
-        if (!response.ok) throw new Error('Failed to send message');
-        return await response.json();
-    } catch (error) {
-        console.error('Error sending chat message:', error);
-        // Fallback to simulated response if API not available
-        return simulateConciergeResponse(message);
-    }
-}
-
-// Simulated concierge agent response (until full backend implementation)
-function simulateConciergeResponse(message) {
-    const lowerMessage = message.toLowerCase();
-
-    // Check for knee pain / orthopedic related queries
-    if (lowerMessage.includes('knee') || lowerMessage.includes('orthopedic')) {
-        return {
-            response: "That sounds like it could be a potential meniscus or ligament issue. Running puts stress on your knees, and pain during activity often indicates inflammation or a minor injury. I'd recommend seeing an orthopedic specialist. Let me find some in-network options for you.",
-            providers: [
-                { name: "Dr. Sarah Chen", specialty: "Orthopedic Surgery", distance: "2.3 mi", rating: "4.9", npi: "1234567890" },
-                { name: "Dr. Michael Rodriguez", specialty: "Sports Medicine", distance: "3.1 mi", rating: "4.8", npi: "0987654321" },
-                { name: "Dr. Jennifer Park", specialty: "Orthopedic Surgery", distance: "4.5 mi", rating: "4.7", npi: "1122334455" }
-            ],
-            action: "book_appointment"
-        };
-    }
-
-    // Check for deductible/insurance queries
-    if (lowerMessage.includes('deductible') || lowerMessage.includes('insurance')) {
-        return {
-            response: "Based on your insurance plan (Blue Shield Gold PPO), you've met $1,200 of your $2,000 annual deductible. That means you have $800 remaining before your plan covers 90% of most services. Your preventive care visits are covered at 100% regardless of deductible.",
-            providers: null,
-            action: null
-        };
-    }
-
-    // Check for specialist queries  
-    if (lowerMessage.includes('specialist') || lowerMessage.includes('find') || lowerMessage.includes('doctor')) {
-        return {
-            response: "I'd be happy to help you find a specialist. Based on your location and insurance network, I've found several highly-rated providers nearby. You can select one to learn more or book an appointment.",
-            providers: [
-                { name: "Dr. Emily Watson", specialty: "Internal Medicine", distance: "1.5 mi", rating: "4.9", npi: "5544332211" },
-                { name: "Dr. James Liu", specialty: "Family Medicine", distance: "2.0 mi", rating: "4.8", npi: "6677889900" }
-            ],
-            action: "book_appointment"
-        };
-    }
-
-    // Default response
-    return {
-        response: "I understand you're asking about your health. Could you tell me more about what specific symptoms you're experiencing, or what type of care you're looking for? I can help you find providers, understand your insurance benefits, or answer questions about your health record.",
-        providers: null,
-        action: null
+async function fetchWithAuth(url, options = {}) {
+    const headers = {
+        ...options.headers,
+        'Authorization': `Bearer ${state.token}`
     };
+    return fetch(`${API_BASE}${url}`, { ...options, headers });
 }
 
-// ============================================================================
-// Rendering Functions
-// ============================================================================
+// ============================================
+// Auth UI
+// ============================================
+function showAuthModal() {
+    $('#auth-overlay').classList.remove('hidden');
+    $('#app').style.opacity = '0.3';
+}
+
+function hideAuthModal() {
+    $('#auth-overlay').classList.add('hidden');
+    $('#app').style.opacity = '1';
+}
+
+function showLoginForm() {
+    $('#login-form').classList.remove('hidden');
+    $('#register-form').classList.add('hidden');
+    $('#auth-title').textContent = 'Welcome Back';
+    $('#auth-subtitle').textContent = 'Sign in to your health dashboard';
+}
+
+function showRegisterForm() {
+    $('#login-form').classList.add('hidden');
+    $('#register-form').classList.remove('hidden');
+    $('#auth-title').textContent = 'Create Account';
+    $('#auth-subtitle').textContent = 'Start your health journey with Novitas';
+}
+
+function showAuthError(message) {
+    const errorEl = $('#auth-error');
+    errorEl.textContent = message;
+    errorEl.classList.remove('hidden');
+    setTimeout(() => errorEl.classList.add('hidden'), 5000);
+}
+
+function initAuthHandlers() {
+    // Login form
+    $('#login-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const btn = $('#login-btn');
+        const btnText = btn.querySelector('.btn-text');
+        const btnLoader = btn.querySelector('.btn-loader');
+
+        btn.disabled = true;
+        btnText.classList.add('hidden');
+        btnLoader.classList.remove('hidden');
+
+        try {
+            await login(
+                $('#login-email').value,
+                $('#login-password').value
+            );
+            hideAuthModal();
+            initApp();
+        } catch (error) {
+            showAuthError(error.message);
+        } finally {
+            btn.disabled = false;
+            btnText.classList.remove('hidden');
+            btnLoader.classList.add('hidden');
+        }
+    });
+
+    // Register form
+    $('#register-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const btn = $('#register-btn');
+        const btnText = btn.querySelector('.btn-text');
+        const btnLoader = btn.querySelector('.btn-loader');
+
+        btn.disabled = true;
+        btnText.classList.add('hidden');
+        btnLoader.classList.remove('hidden');
+
+        try {
+            await register(
+                $('#register-email').value,
+                $('#register-password').value,
+                $('#register-first').value,
+                $('#register-last').value
+            );
+            // Auto-login after registration
+            await login(
+                $('#register-email').value,
+                $('#register-password').value
+            );
+            hideAuthModal();
+            initApp();
+        } catch (error) {
+            showAuthError(error.message);
+        } finally {
+            btn.disabled = false;
+            btnText.classList.remove('hidden');
+            btnLoader.classList.add('hidden');
+        }
+    });
+
+    // Toggle forms
+    $('#show-register').addEventListener('click', (e) => {
+        e.preventDefault();
+        showRegisterForm();
+    });
+
+    $('#show-login').addEventListener('click', (e) => {
+        e.preventDefault();
+        showLoginForm();
+    });
+
+    // Logout
+    $('#logout-btn').addEventListener('click', logout);
+}
+
+// ============================================
+// Navigation
+// ============================================
+function initNavigation() {
+    $$('.nav-item').forEach(item => {
+        item.addEventListener('click', (e) => {
+            e.preventDefault();
+            const view = item.dataset.view;
+            switchView(view);
+        });
+    });
+}
+
+function switchView(viewName) {
+    // Update nav
+    $$('.nav-item').forEach(item => {
+        item.classList.toggle('active', item.dataset.view === viewName);
+    });
+
+    // Update views
+    $$('.view').forEach(view => {
+        view.classList.toggle('active', view.id === `${viewName}-view`);
+    });
+
+    // Update header
+    const titles = {
+        feed: ['Health Feed', 'Personalized recommendations based on your health profile'],
+        chat: ['Health Concierge', 'Your AI-powered health assistant'],
+        providers: ['Find Providers', 'Search for healthcare providers near you'],
+        profile: ['Your Profile', 'Manage your account and health information']
+    };
+
+    const [title, subtitle] = titles[viewName] || ['', ''];
+    $('#page-title').textContent = title;
+    $('#page-subtitle').textContent = subtitle;
+
+    state.currentView = viewName;
+
+    // Load view-specific data
+    if (viewName === 'chat' && state.chatSessions.length === 0) {
+        loadChatSessions();
+    }
+}
+
+// ============================================
+// User UI Updates
+// ============================================
+function updateUserUI() {
+    if (state.user) {
+        const name = `${state.user.first_name} ${state.user.last_name}`;
+        $('#user-name').textContent = name;
+        $('#profile-name').textContent = name;
+        $('#profile-email').textContent = state.user.email;
+
+        // Profile created date
+        if (state.user.created_at) {
+            const date = new Date(state.user.created_at);
+            $('#profile-created').textContent = date.toLocaleDateString('en-US', {
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric'
+            });
+        }
+    }
+}
+
+// ============================================
+// Feed / Cards
+// ============================================
+async function loadFeed() {
+    const container = $('#cards-container');
+    container.innerHTML = `
+        <div class="loading">
+            <div class="spinner"></div>
+            <p>Analyzing your health data...</p>
+        </div>
+    `;
+
+    try {
+        // Use test user for now (can be replaced with authenticated user)
+        const response = await fetch(`${API_BASE}/feed/test`);
+        if (!response.ok) throw new Error('Failed to load feed');
+
+        state.cards = await response.json();
+        renderCards(state.cards);
+        updateStats(state.cards);
+    } catch (error) {
+        container.innerHTML = `
+            <div class="empty-state">
+                <p>Unable to load recommendations. Please try again.</p>
+            </div>
+        `;
+    }
+}
 
 function renderCards(cards) {
-    const container = document.getElementById('cards-container');
+    const container = $('#cards-container');
 
     if (cards.length === 0) {
         container.innerHTML = `
             <div class="empty-state">
-                <p>No recommendations found. Try a different filter.</p>
+                <p>No recommendations at this time. Check back later!</p>
             </div>
         `;
         return;
     }
 
-    container.innerHTML = cards.map(card => renderCard(card)).join('');
-}
-
-function renderCard(card) {
-    const typeLabels = {
-        'price_arbitrage': '💰 Cost Savings',
-        'benefit_discovery': '🎁 Unused Benefit',
-        'error_detection': '⚠️ Billing Alert',
-        'preventive_care': '📅 Preventive Care'
-    };
-
-    const priorityLabels = {
-        'urgent': 'Urgent',
-        'high': 'High Priority',
-        'medium': 'Medium',
-        'low': 'Suggestion'
-    };
-
-    const savingsHtml = card.potential_savings
-        ? `<span class="card-savings">Save $${card.potential_savings.toLocaleString()}</span>`
-        : '';
-
-    return `
-        <article class="recommendation-card" data-card-id="${card.card_id}">
-            <div class="card-header ${card.card_type}">
-                ${typeLabels[card.card_type] || card.card_type}
-            </div>
-            <div class="card-body">
-                <div class="card-icon">${card.icon || '📋'}</div>
-                <h3 class="card-title">${escapeHtml(card.title)}</h3>
-                <p class="card-description">${escapeHtml(card.description)}</p>
-                <div class="card-footer">
-                    <span class="card-priority">
-                        <span class="priority-dot ${card.priority}"></span>
-                        ${priorityLabels[card.priority]}
-                    </span>
-                    ${savingsHtml}
+    container.innerHTML = cards.map(card => `
+        <div class="card ${card.priority}" data-type="${card.card_type}" data-id="${card.card_id}">
+            <div class="card-header">
+                <span class="card-icon">${card.icon}</span>
+                <div>
+                    <h3 class="card-title">${card.title}</h3>
+                    <span class="card-type">${card.card_type.replace('_', ' ')}</span>
                 </div>
             </div>
-        </article>
+            <p class="card-description">${card.description}</p>
+            ${card.potential_savings ? `
+                <div class="card-savings">
+                    <span>💰</span>
+                    <span>Save $${card.potential_savings.toFixed(2)}</span>
+                </div>
+            ` : ''}
+        </div>
+    `).join('');
+
+    // Card click handlers
+    $$('.card').forEach(card => {
+        card.addEventListener('click', () => {
+            const cardData = state.cards.find(c => c.card_id === card.dataset.id);
+            if (cardData) showCardModal(cardData);
+        });
+    });
+}
+
+function updateStats(cards) {
+    const counts = { urgent: 0, high: 0, medium: 0, low: 0 };
+    let totalSavings = 0;
+
+    cards.forEach(card => {
+        counts[card.priority] = (counts[card.priority] || 0) + 1;
+        totalSavings += card.potential_savings || 0;
+    });
+
+    $('#stat-urgent').textContent = counts.urgent;
+    $('#stat-high').textContent = counts.high;
+    $('#stat-medium').textContent = counts.medium;
+    $('#stat-low').textContent = counts.low;
+    $('#total-savings').textContent = `$${totalSavings.toFixed(0)}`;
+}
+
+function initFilterTabs() {
+    $$('.filter-tab').forEach(tab => {
+        tab.addEventListener('click', () => {
+            $$('.filter-tab').forEach(t => t.classList.remove('active'));
+            tab.classList.add('active');
+
+            const filter = tab.dataset.filter;
+            const filtered = filter === 'all'
+                ? state.cards
+                : state.cards.filter(c => c.card_type === filter);
+
+            renderCards(filtered);
+        });
+    });
+}
+
+function showCardModal(card) {
+    const modal = $('#card-modal');
+    const body = $('#modal-body');
+
+    body.innerHTML = `
+        <div class="modal-card">
+            <div class="card-header">
+                <span class="card-icon" style="font-size: 3rem;">${card.icon}</span>
+                <div>
+                    <h2 class="card-title">${card.title}</h2>
+                    <span class="card-type">${card.card_type.replace('_', ' ')}</span>
+                </div>
+            </div>
+            <p class="card-description" style="margin: 24px 0; font-size: 1.05rem;">${card.description}</p>
+            ${card.potential_savings ? `
+                <div class="card-savings" style="font-size: 1.2rem;">
+                    <span>💰</span>
+                    <span>Potential savings: $${card.potential_savings.toFixed(2)}</span>
+                </div>
+            ` : ''}
+            ${card.actions && card.actions.length > 0 ? `
+                <div style="margin-top: 24px; display: flex; gap: 12px; flex-wrap: wrap;">
+                    ${card.actions.map(action => `
+                        <button class="btn-primary">${action.label}</button>
+                    `).join('')}
+                </div>
+            ` : ''}
+        </div>
     `;
+
+    modal.classList.add('active');
+}
+
+// ============================================
+// Chat
+// ============================================
+async function loadChatSessions() {
+    try {
+        const response = await fetchWithAuth('/chat/sessions');
+        if (response.ok) {
+            state.chatSessions = await response.json();
+            renderChatSessions();
+        }
+    } catch (error) {
+        console.error('Failed to load chat sessions:', error);
+    }
+}
+
+function renderChatSessions() {
+    const container = $('#chat-history-list');
+
+    if (state.chatSessions.length === 0) {
+        container.innerHTML = '<div class="empty-history">Start a new conversation</div>';
+        return;
+    }
+
+    container.innerHTML = state.chatSessions.map(session => `
+        <div class="chat-history-item ${session.id === state.currentSessionId ? 'active' : ''}" 
+             data-id="${session.id}">
+            <h4>${session.title}</h4>
+            <time>${new Date(session.updated_at).toLocaleDateString()}</time>
+        </div>
+    `).join('');
+
+    // Click handlers
+    $$('.chat-history-item').forEach(item => {
+        item.addEventListener('click', () => {
+            loadChatSession(item.dataset.id);
+        });
+    });
+}
+
+async function loadChatSession(sessionId) {
+    state.currentSessionId = sessionId;
+    renderChatSessions();
+
+    try {
+        const response = await fetchWithAuth(`/chat/sessions/${sessionId}`);
+        if (response.ok) {
+            const data = await response.json();
+            renderChatMessages(data.messages);
+        }
+    } catch (error) {
+        console.error('Failed to load chat session:', error);
+    }
+}
+
+function renderChatMessages(messages) {
+    const container = $('#chat-messages');
+
+    if (messages.length === 0) {
+        showChatWelcome();
+        return;
+    }
+
+    container.innerHTML = messages.map(msg => `
+        <div class="message ${msg.role}">
+            <div class="message-avatar">
+                ${msg.role === 'user' ? '👤' : '🧠'}
+            </div>
+            <div class="message-content">
+                ${formatMessage(msg.content)}
+            </div>
+        </div>
+    `).join('');
+
+    container.scrollTop = container.scrollHeight;
+}
+
+function formatMessage(content) {
+    // Basic markdown-like formatting
+    return content
+        .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+        .replace(/\*(.*?)\*/g, '<em>$1</em>')
+        .replace(/\n/g, '<br>');
+}
+
+function showChatWelcome() {
+    const container = $('#chat-messages');
+    container.innerHTML = `
+        <div class="chat-welcome">
+            <div class="welcome-icon">🧠</div>
+            <h2>Your AI Health Concierge</h2>
+            <p>I'm here to help you navigate your healthcare journey. Ask me about symptoms, finding providers, understanding your insurance, or preparing for appointments.</p>
+            <div class="quick-prompts">
+                <button class="quick-prompt" data-prompt="I've been having headaches lately">
+                    🤕 "I've been having headaches lately"
+                </button>
+                <button class="quick-prompt" data-prompt="Find me a dermatologist nearby">
+                    🏥 Find a specialist
+                </button>
+                <button class="quick-prompt" data-prompt="What preventive care should I get this year?">
+                    📅 Preventive care check
+                </button>
+            </div>
+        </div>
+    `;
+
+    // Rebind quick prompt handlers
+    $$('.quick-prompt').forEach(btn => {
+        btn.addEventListener('click', () => {
+            $('#chat-input').value = btn.dataset.prompt;
+            sendMessage();
+        });
+    });
+}
+
+async function sendMessage() {
+    const input = $('#chat-input');
+    const message = input.value.trim();
+
+    if (!message || state.isLoading) return;
+
+    // Clear input
+    input.value = '';
+    state.isLoading = true;
+    $('#send-btn').disabled = true;
+
+    // Show user message immediately
+    appendMessage('user', message);
+
+    // Show typing indicator
+    showTypingIndicator();
+
+    try {
+        const response = await fetchWithAuth('/chat', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                message,
+                session_id: state.currentSessionId
+            })
+        });
+
+        if (!response.ok) {
+            throw new Error('Chat request failed');
+        }
+
+        const data = await response.json();
+
+        // Update session ID if new session
+        if (!state.currentSessionId) {
+            state.currentSessionId = data.session_id;
+            loadChatSessions();
+        }
+
+        // Remove typing indicator and show response
+        hideTypingIndicator();
+        appendMessage('assistant', data.response.content);
+
+    } catch (error) {
+        hideTypingIndicator();
+        appendMessage('assistant', "I'm sorry, I encountered an error. Please try again.");
+        console.error('Chat error:', error);
+    } finally {
+        state.isLoading = false;
+        $('#send-btn').disabled = false;
+    }
+}
+
+function appendMessage(role, content) {
+    // Remove welcome screen if present
+    const welcome = $('#chat-messages .chat-welcome');
+    if (welcome) welcome.remove();
+
+    const container = $('#chat-messages');
+    const div = document.createElement('div');
+    div.className = `message ${role}`;
+    div.innerHTML = `
+        <div class="message-avatar">
+            ${role === 'user' ? '👤' : '🧠'}
+        </div>
+        <div class="message-content">
+            ${formatMessage(content)}
+        </div>
+    `;
+    container.appendChild(div);
+    container.scrollTop = container.scrollHeight;
+}
+
+function showTypingIndicator() {
+    const container = $('#chat-messages');
+    const div = document.createElement('div');
+    div.className = 'message assistant typing';
+    div.innerHTML = `
+        <div class="message-avatar">🧠</div>
+        <div class="message-content">
+            <div class="typing-indicator">
+                <span></span><span></span><span></span>
+            </div>
+        </div>
+    `;
+    container.appendChild(div);
+    container.scrollTop = container.scrollHeight;
+}
+
+function hideTypingIndicator() {
+    const typing = $('#chat-messages .typing');
+    if (typing) typing.remove();
+}
+
+function initChatHandlers() {
+    // Send button
+    $('#send-btn').addEventListener('click', sendMessage);
+
+    // Enter key
+    $('#chat-input').addEventListener('keypress', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            sendMessage();
+        }
+    });
+
+    // New chat button
+    $('#new-chat-btn').addEventListener('click', () => {
+        state.currentSessionId = null;
+        showChatWelcome();
+        renderChatSessions();
+    });
+
+    // Quick prompts
+    $$('.quick-prompt').forEach(btn => {
+        btn.addEventListener('click', () => {
+            $('#chat-input').value = btn.dataset.prompt;
+            sendMessage();
+        });
+    });
+
+    // Voice button (basic implementation)
+    const voiceBtn = $('#voice-btn');
+    if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        const recognition = new SpeechRecognition();
+        recognition.continuous = false;
+        recognition.interimResults = false;
+
+        recognition.onresult = (event) => {
+            const transcript = event.results[0][0].transcript;
+            $('#chat-input').value = transcript;
+            voiceBtn.classList.remove('recording');
+        };
+
+        recognition.onerror = () => {
+            voiceBtn.classList.remove('recording');
+        };
+
+        recognition.onend = () => {
+            voiceBtn.classList.remove('recording');
+        };
+
+        voiceBtn.addEventListener('click', () => {
+            if (voiceBtn.classList.contains('recording')) {
+                recognition.stop();
+            } else {
+                recognition.start();
+                voiceBtn.classList.add('recording');
+            }
+        });
+    } else {
+        voiceBtn.style.display = 'none';
+    }
+}
+
+// ============================================
+// Providers
+// ============================================
+async function searchProviders() {
+    const specialty = $('#specialty').value;
+    const state_code = $('#state').value;
+    const city = $('#city').value;
+
+    const container = $('#providers-results');
+    container.innerHTML = `
+        <div class="loading">
+            <div class="spinner"></div>
+            <p>Searching providers...</p>
+        </div>
+    `;
+
+    try {
+        const params = new URLSearchParams();
+        if (specialty) params.append('specialty', specialty);
+        if (state_code) params.append('state', state_code.toUpperCase());
+        if (city) params.append('city', city);
+
+        const response = await fetch(`${API_BASE}/providers/search?${params}`);
+        if (!response.ok) throw new Error('Search failed');
+
+        const providers = await response.json();
+        renderProviders(providers);
+    } catch (error) {
+        container.innerHTML = `
+            <div class="empty-state">
+                <p>Search failed. Please try again.</p>
+            </div>
+        `;
+    }
 }
 
 function renderProviders(providers) {
-    const container = document.getElementById('providers-results');
+    const container = $('#providers-results');
 
     if (providers.length === 0) {
         container.innerHTML = `
@@ -190,467 +727,236 @@ function renderProviders(providers) {
         return;
     }
 
-    container.innerHTML = providers.map(provider => `
+    container.innerHTML = providers.map(p => `
         <div class="provider-card">
-            <div class="provider-name">${escapeHtml(provider.name)}</div>
-            <div class="provider-specialty">${escapeHtml(provider.specialty || 'General')}</div>
-            ${provider.address ? `
-                <div class="provider-address">
-                    ${escapeHtml(provider.address.address_1)}<br>
-                    ${escapeHtml(provider.address.city)}, ${escapeHtml(provider.address.state)} ${escapeHtml(provider.address.postal_code)}
-                </div>
-                ${provider.address.telephone_number ? `
-                    <div class="provider-phone">📞 ${escapeHtml(provider.address.telephone_number)}</div>
-                ` : ''}
+            <h3 class="provider-name">${p.name}</h3>
+            ${p.specialty ? `<p class="provider-specialty">${p.specialty}</p>` : ''}
+            ${p.address ? `
+                <p class="provider-address">
+                    📍 ${p.address.city}, ${p.address.state} ${p.address.postal_code}
+                    ${p.address.telephone_number ? `<br>📞 ${p.address.telephone_number}` : ''}
+                </p>
             ` : ''}
         </div>
     `).join('');
 }
 
-function renderProfile(user) {
-    const container = document.getElementById('profile-content');
+function initProviderSearch() {
+    $('#search-providers').addEventListener('click', searchProviders);
 
-    if (!user) {
-        container.innerHTML = '<p class="empty-state">Failed to load profile</p>';
-        return;
-    }
-
-    container.innerHTML = `
-        <div class="profile-section">
-            <h3>Personal Info</h3>
-            <div class="profile-value">${escapeHtml(user.name)}</div>
-            <p>${user.age} years old • ${user.gender}</p>
-            <p>ZIP: ${user.zip_code}</p>
-        </div>
-        <div class="profile-section">
-            <h3>Insurance</h3>
-            <div class="profile-value">${escapeHtml(user.insurance?.plan_name || 'No insurance')}</div>
-            <p>${escapeHtml(user.insurance?.carrier || '')}</p>
-            <p>Deductible met: $${user.insurance?.deductible_met?.toLocaleString() || 0}</p>
-        </div>
-        <div class="profile-section">
-            <h3>Medical Record</h3>
-            <p>${user.medical_record?.conditions || 0} Active Conditions</p>
-            <p>${user.medical_record?.medications || 0} Medications</p>
-            <p>${user.medical_record?.allergies || 0} Allergies</p>
-        </div>
-        <div class="profile-section">
-            <h3>Claims History</h3>
-            <div class="profile-value">${user.claims_count || 0} claims</div>
-            <p>Last physical: ${user.medical_record?.last_physical || 'Unknown'}</p>
-        </div>
-    `;
+    // Enter key in search fields
+    ['#specialty', '#state', '#city'].forEach(selector => {
+        $(selector).addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') searchProviders();
+        });
+    });
 }
 
-function updateStats(cards) {
-    const counts = { urgent: 0, high: 0, medium: 0, low: 0 };
-    cards.forEach(card => {
-        if (counts.hasOwnProperty(card.priority)) {
-            counts[card.priority]++;
+// ============================================
+// Modal
+// ============================================
+function initModal() {
+    const modal = $('#card-modal');
+
+    $('#modal-close').addEventListener('click', () => {
+        modal.classList.remove('active');
+    });
+
+    modal.addEventListener('click', (e) => {
+        if (e.target === modal) {
+            modal.classList.remove('active');
         }
     });
 
-    document.getElementById('stat-urgent').textContent = counts.urgent;
-    document.getElementById('stat-high').textContent = counts.high;
-    document.getElementById('stat-medium').textContent = counts.medium;
-    document.getElementById('stat-low').textContent = counts.low;
-
-    // Total savings
-    const totalSavings = cards.reduce((sum, card) => sum + (card.potential_savings || 0), 0);
-    document.getElementById('total-savings').textContent = `$${totalSavings.toLocaleString()}`;
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            modal.classList.remove('active');
+        }
+    });
 }
 
-// ============================================================================
-// Chat Functions
-// ============================================================================
-
-function renderChatMessage(message, role = 'user') {
-    const container = document.getElementById('chat-messages');
-
-    // Remove welcome message on first message
-    const welcome = container.querySelector('.chat-welcome');
-    if (welcome) welcome.remove();
-
-    const messageDiv = document.createElement('div');
-    messageDiv.className = `message ${role}`;
-    messageDiv.textContent = message;
-    container.appendChild(messageDiv);
-
-    container.scrollTop = container.scrollHeight;
+// ============================================
+// Initialize App
+// ============================================
+function initApp() {
+    updateUserUI();
+    loadFeed();
+    initChatHandlers();
 }
 
-function showTypingIndicator() {
-    const container = document.getElementById('chat-messages');
-    const typing = document.createElement('div');
-    typing.className = 'message assistant message-typing';
-    typing.id = 'typing-indicator';
-    typing.innerHTML = `
-        <span class="typing-dot"></span>
-        <span class="typing-dot"></span>
-        <span class="typing-dot"></span>
-    `;
-    container.appendChild(typing);
-    container.scrollTop = container.scrollHeight;
+// ============================================
+// Main Entry Point
+// ============================================
+document.addEventListener('DOMContentLoaded', () => {
+    initAuthHandlers();
+    initNavigation();
+    initFilterTabs();
+    initProviderSearch();
+    initModal();
+
+    // Check if user is authenticated
+    if (state.token && state.user) {
+        hideAuthModal();
+        initApp();
+    } else if (state.token) {
+        // Token exists but no user - try to fetch
+        fetchCurrentUser()
+            .then(() => {
+                if (state.user) {
+                    hideAuthModal();
+                    initApp();
+                } else {
+                    showAuthModal();
+                }
+            })
+            .catch(() => {
+                logout();
+            });
+    } else {
+        showAuthModal();
+    }
+});
+
+// ============================================
+// Health Profile
+// ============================================
+
+async function loadHealthProfile() {
+    try {
+        const response = await fetchWithAuth('/health/profile');
+        if (!response.ok) return;
+        
+        const profile = await response.json();
+        renderHealthProfile(profile);
+    } catch (error) {
+        console.error('Failed to load health profile:', error);
+    }
 }
 
-function hideTypingIndicator() {
-    const typing = document.getElementById('typing-indicator');
-    if (typing) typing.remove();
+function renderHealthProfile(profile) {
+    const record = profile.medical_record || {};
+    
+    // Render conditions
+    renderTagList('conditions-list', record.conditions || [], 'condition');
+    
+    // Render medications
+    renderTagList('medications-list', record.medications || [], 'medication');
+    
+    // Render allergies
+    renderTagList('allergies-list', record.allergies || [], 'allergy');
+    
+    // Render symptoms
+    renderTagList('symptoms-list', record.symptoms || [], 'symptom');
+    
+    // Render notes
+    renderNotes(record.notes || []);
+    
+    // Render insurance
+    renderInsurance(profile.insurance || {});
 }
 
-function updateGuidancePanel(providers) {
-    const content = document.getElementById('guidance-content');
-    const voiceExec = document.getElementById('voice-execution');
-
-    if (!providers || providers.length === 0) {
-        content.innerHTML = '<p class="guidance-empty">Provider recommendations and booking options will appear here based on your conversation.</p>';
-        voiceExec.style.display = 'none';
+function renderTagList(containerId, items, tagClass) {
+    const container = document.getElementById(containerId);
+    if (!container) return;
+    
+    if (items.length === 0) {
+        container.innerHTML = `<span class="empty-text">None recorded</span>`;
         return;
     }
+    
+    container.innerHTML = items.map(item => 
+        `<span class="tag ${tagClass}">${item}</span>`
+    ).join('');
+}
 
-    currentProviderSuggestions = providers;
-
-    content.innerHTML = providers.map((provider, index) => `
-        <div class="guidance-provider" data-index="${index}">
-            <div class="guidance-provider-name">${escapeHtml(provider.name)}</div>
-            <div class="guidance-provider-specialty">${escapeHtml(provider.specialty)}</div>
-            <div class="guidance-provider-meta">
-                <span>📍 ${provider.distance}</span>
-                <span>⭐ ${provider.rating}</span>
-            </div>
-            <div class="guidance-provider-action">
-                <button class="btn-book" data-provider-index="${index}">Book Appointment</button>
-            </div>
+function renderNotes(notes) {
+    const container = document.getElementById('notes-list');
+    if (!container) return;
+    
+    if (notes.length === 0) {
+        container.innerHTML = `<span class="empty-text">No notes yet</span>`;
+        return;
+    }
+    
+    container.innerHTML = notes.slice(-5).reverse().map(note => `
+        <div class="note-item">
+            <p>${note.text}</p>
+            <time>${new Date(note.created_at).toLocaleDateString()}</time>
         </div>
     `).join('');
-
-    // Show voice execution option
-    voiceExec.style.display = 'block';
 }
 
-async function handleChatSubmit() {
-    const input = document.getElementById('chat-input');
-    const message = input.value.trim();
-
-    if (!message) return;
-
-    // Clear input
-    input.value = '';
-
-    // Add user message to chat
-    renderChatMessage(message, 'user');
-    chatMessages.push({ role: 'user', content: message });
-
-    // Show typing indicator
-    showTypingIndicator();
-
-    // Get response from concierge agent
-    const response = await sendChatMessage(message);
-
-    // Hide typing and show response
-    hideTypingIndicator();
-    renderChatMessage(response.response, 'assistant');
-    chatMessages.push({ role: 'assistant', content: response.response });
-
-    // Update guidance panel with provider suggestions
-    if (response.providers) {
-        updateGuidancePanel(response.providers);
+function renderInsurance(insurance) {
+    const container = document.getElementById('insurance-info');
+    if (!container) return;
+    
+    if (!insurance.plan_name) {
+        container.innerHTML = `<p class="empty-text">No insurance info added</p>`;
+        return;
     }
-}
-
-function handleQuickPrompt(prompt) {
-    document.getElementById('chat-input').value = prompt;
-    handleChatSubmit();
-}
-
-// Voice Input
-function initVoiceRecognition() {
-    if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
-        console.log('Speech recognition not supported');
-        return null;
-    }
-
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    const recognizer = new SpeechRecognition();
-    recognizer.continuous = false;
-    recognizer.interimResults = false;
-    recognizer.lang = 'en-US';
-
-    recognizer.onresult = (event) => {
-        const transcript = event.results[0][0].transcript;
-        document.getElementById('chat-input').value = transcript;
-        stopListening();
-        // Auto-submit after voice input
-        setTimeout(() => handleChatSubmit(), 300);
-    };
-
-    recognizer.onerror = (event) => {
-        console.error('Speech recognition error:', event.error);
-        stopListening();
-    };
-
-    recognizer.onend = () => {
-        stopListening();
-    };
-
-    return recognizer;
-}
-
-function startListening() {
-    if (!recognition) {
-        recognition = initVoiceRecognition();
-    }
-
-    if (recognition) {
-        isListening = true;
-        document.getElementById('voice-btn').classList.add('listening');
-        recognition.start();
-    }
-}
-
-function stopListening() {
-    isListening = false;
-    document.getElementById('voice-btn').classList.remove('listening');
-    if (recognition) {
-        try { recognition.stop(); } catch (e) { }
-    }
-}
-
-function toggleVoiceInput() {
-    if (isListening) {
-        stopListening();
-    } else {
-        startListening();
-    }
-}
-
-// Voice Execution
-function approveVoiceCall() {
-    const voiceExec = document.getElementById('voice-execution');
-    voiceExec.innerHTML = `
-        <div class="call-status active">
-            <span class="call-status-icon">📞</span>
-            <div class="call-status-text">
-                <div class="call-status-title">Calling provider...</div>
-                <div class="call-status-subtitle">Booking appointment with ${currentProviderSuggestions[0]?.name || 'provider'}</div>
-            </div>
+    
+    container.innerHTML = `
+        <div class="profile-field">
+            <span class="field-label">Plan</span>
+            <span class="field-value">${insurance.plan_name}</span>
         </div>
-    `;
-
-    // Simulate call completion
-    setTimeout(() => {
-        voiceExec.innerHTML = `
-            <div class="call-status active">
-                <span class="call-status-icon">✅</span>
-                <div class="call-status-text">
-                    <div class="call-status-title">Appointment Booked!</div>
-                    <div class="call-status-subtitle">Thursday, Feb 20 at 2:30 PM with ${currentProviderSuggestions[0]?.name || 'provider'}</div>
-                </div>
-            </div>
-        `;
-
-        // Add confirmation to chat
-        renderChatMessage(`Great news! I've booked your appointment with ${currentProviderSuggestions[0]?.name || 'the provider'} for Thursday, February 20th at 2:30 PM. You'll receive a confirmation email shortly.`, 'assistant');
-    }, 2500);
-}
-
-function declineVoiceCall() {
-    document.getElementById('voice-execution').style.display = 'none';
-    renderChatMessage("No problem! Let me know if you'd like to choose a different provider or book at another time.", 'assistant');
-}
-
-// ============================================================================
-// Event Handlers
-// ============================================================================
-
-function setupEventListeners() {
-    // Navigation
-    document.querySelectorAll('.nav-item').forEach(item => {
-        item.addEventListener('click', async (e) => {
-            e.preventDefault();
-            const view = item.dataset.view;
-
-            // Update active nav
-            document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
-            item.classList.add('active');
-
-            // Show view
-            document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
-            document.getElementById(`${view}-view`).classList.add('active');
-
-            // Update title
-            const titles = {
-                feed: ['Health Feed', 'Personalized recommendations based on your health profile'],
-                chat: ['Health Concierge', 'Ask questions and get personalized guidance'],
-                providers: ['Find Providers', 'Search for healthcare providers in your area'],
-                profile: ['Your Profile', 'View and manage your health information']
-            };
-            document.getElementById('page-title').textContent = titles[view][0];
-            document.getElementById('page-subtitle').textContent = titles[view][1];
-
-            // Load data if needed
-            if (view === 'profile') {
-                const user = await fetchUserProfile();
-                renderProfile(user);
-            }
-        });
-    });
-
-    // Filter tabs
-    document.querySelectorAll('.filter-tab').forEach(tab => {
-        tab.addEventListener('click', () => {
-            const filter = tab.dataset.filter;
-            currentFilter = filter;
-
-            // Update active tab
-            document.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
-            tab.classList.add('active');
-
-            // Filter cards
-            const filteredCards = filter === 'all'
-                ? allCards
-                : allCards.filter(card => card.card_type === filter);
-            renderCards(filteredCards);
-        });
-    });
-
-    // Provider search
-    document.getElementById('search-providers').addEventListener('click', async () => {
-        const specialty = document.getElementById('specialty').value;
-        const state = document.getElementById('state').value.toUpperCase();
-        const city = document.getElementById('city').value;
-
-        document.getElementById('providers-results').innerHTML = `
-            <div class="loading">
-                <div class="spinner"></div>
-                <p>Searching providers...</p>
-            </div>
-        `;
-
-        const providers = await searchProviders(specialty, state, city);
-        renderProviders(providers);
-    });
-
-    // Card click - show modal
-    document.getElementById('cards-container').addEventListener('click', (e) => {
-        const card = e.target.closest('.recommendation-card');
-        if (card) {
-            const cardId = card.dataset.cardId;
-            const cardData = allCards.find(c => c.card_id === cardId);
-            if (cardData) {
-                showModal(cardData);
-            }
-        }
-    });
-
-    // Modal close
-    document.getElementById('modal-close').addEventListener('click', hideModal);
-    document.getElementById('card-modal').addEventListener('click', (e) => {
-        if (e.target === e.currentTarget) hideModal();
-    });
-
-    // Chat input
-    document.getElementById('chat-input').addEventListener('keypress', (e) => {
-        if (e.key === 'Enter') {
-            handleChatSubmit();
-        }
-    });
-
-    document.getElementById('send-btn').addEventListener('click', handleChatSubmit);
-
-    // Voice input
-    document.getElementById('voice-btn').addEventListener('click', toggleVoiceInput);
-
-    // Quick prompts
-    document.querySelectorAll('.quick-prompt').forEach(btn => {
-        btn.addEventListener('click', () => {
-            handleQuickPrompt(btn.dataset.prompt);
-        });
-    });
-
-    // Voice execution approval
-    document.getElementById('approve-call').addEventListener('click', approveVoiceCall);
-    document.getElementById('decline-call').addEventListener('click', declineVoiceCall);
-
-    // Book button in guidance panel
-    document.getElementById('guidance-content').addEventListener('click', (e) => {
-        const btn = e.target.closest('.btn-book');
-        if (btn) {
-            const index = parseInt(btn.dataset.providerIndex);
-            const provider = currentProviderSuggestions[index];
-            if (provider) {
-                renderChatMessage(`I'd like to book an appointment with ${provider.name}.`, 'user');
-                document.getElementById('voice-execution').style.display = 'block';
-            }
-        }
-    });
-}
-
-function showModal(card) {
-    const modal = document.getElementById('card-modal');
-    const body = document.getElementById('modal-body');
-
-    const actionsHtml = card.actions?.map(action => `
-        <button class="btn-primary" style="margin-right: 8px; margin-bottom: 8px;">
-            ${escapeHtml(action.label)}
-        </button>
-    `).join('') || '';
-
-    body.innerHTML = `
-        <h2 style="margin-bottom: 16px;">${escapeHtml(card.title)}</h2>
-        <p style="color: var(--text-secondary); margin-bottom: 24px; line-height: 1.8;">
-            ${escapeHtml(card.description)}
-        </p>
-        ${card.potential_savings ? `
-            <div style="background: var(--card-price); padding: 16px; border-radius: var(--radius-md); margin-bottom: 24px;">
-                <span style="opacity: 0.9;">Potential Savings</span>
-                <div style="font-size: 32px; font-weight: 700;">$${card.potential_savings.toLocaleString()}</div>
-            </div>
+        ${insurance.carrier ? `
+        <div class="profile-field">
+            <span class="field-label">Carrier</span>
+            <span class="field-value">${insurance.carrier}</span>
+        </div>
         ` : ''}
-        <div style="margin-top: 24px;">
-            ${actionsHtml}
+        ${insurance.deductible ? `
+        <div class="profile-field">
+            <span class="field-label">Deductible</span>
+            <span class="field-value">$${insurance.deductible}</span>
         </div>
+        ` : ''}
     `;
-
-    modal.classList.add('active');
 }
 
-function hideModal() {
-    document.getElementById('card-modal').classList.remove('active');
-}
-
-// ============================================================================
-// Utilities
-// ============================================================================
-
-function escapeHtml(text) {
-    if (!text) return '';
-    const div = document.createElement('div');
-    div.textContent = text;
-    return div.innerHTML;
-}
-
-// ============================================================================
-// Initialization
-// ============================================================================
-
-async function init() {
-    setupEventListeners();
-
-    // Fetch user info
-    const user = await fetchUserProfile();
-    if (user) {
-        document.getElementById('user-name').textContent = user.name;
+async function addHealthNote() {
+    const input = document.getElementById('new-note');
+    const note = input.value.trim();
+    
+    if (!note) return;
+    
+    try {
+        const response = await fetchWithAuth('/health/medical-record/note', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ note, category: 'general' })
+        });
+        
+        if (response.ok) {
+            input.value = '';
+            loadHealthProfile(); // Reload to show new note
+        }
+    } catch (error) {
+        console.error('Failed to add note:', error);
     }
-
-    // Fetch feed
-    allCards = await fetchFeed();
-    updateStats(allCards);
-    renderCards(allCards);
-
-    // Initialize voice recognition
-    recognition = initVoiceRecognition();
 }
 
-// Start the app
-document.addEventListener('DOMContentLoaded', init);
+// Initialize note button handler
+document.addEventListener('DOMContentLoaded', () => {
+    const addNoteBtn = document.getElementById('add-note-btn');
+    if (addNoteBtn) {
+        addNoteBtn.addEventListener('click', addHealthNote);
+    }
+    
+    const noteInput = document.getElementById('new-note');
+    if (noteInput) {
+        noteInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') addHealthNote();
+        });
+    }
+});
+
+// Load health profile when switching to profile view
+const originalSwitchView = switchView;
+switchView = function(viewName) {
+    originalSwitchView(viewName);
+    if (viewName === 'profile') {
+        loadHealthProfile();
+    }
+};
