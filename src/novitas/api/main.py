@@ -46,14 +46,14 @@ STATIC_DIR = WEB_DIR / "static"
 # Lifespan context manager for startup/shutdown
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    """Manage application lifecycle - database init and cleanup."""
+    """Manage application lifecycle - MongoDB init and cleanup."""
     # Startup
     await init_db()
-    print("✓ Database initialized")
+    print("✓ MongoDB connected")
     yield
     # Shutdown
     await close_db()
-    print("✓ Database connections closed")
+    print("✓ MongoDB disconnected")
 
 
 # Initialize FastAPI app

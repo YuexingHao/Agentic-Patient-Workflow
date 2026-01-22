@@ -2,15 +2,13 @@
 
 from datetime import datetime, timedelta
 from typing import Optional
-import uuid
 
 import bcrypt
 from jose import JWTError, jwt
 from pydantic import BaseModel, EmailStr
-from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
+from beanie import PydanticObjectId
 
-from ..db.models import UserDB
+from ..db.models import User
 
 
 # Configuration - In production, load from environment
@@ -114,36 +112,34 @@ def decode_access_token(token: str) -> TokenData | None:
 # User Service Functions
 # ============================================================================
 
-async def get_user_by_email(db: AsyncSession, email: str) -> UserDB | None:
+async def get_user_by_email(email: str) -> User | None:
     """Get a user by email."""
-    result = await db.execute(select(UserDB).where(UserDB.email == email))
-    return result.scalar_one_or_none()
+    return await User.find_one(User.email == email)
 
 
-async def get_user_by_id(db: AsyncSession, user_id: str) -> UserDB | None:
+async def get_user_by_id(user_id: str) -> User | None:
     """Get a user by ID."""
-    result = await db.execute(select(UserDB).where(UserDB.id == user_id))
-    return result.scalar_one_or_none()
+    try:
+        return await User.get(PydanticObjectId(user_id))
+    except Exception:
+        return None
 
 
-async def create_user(db: AsyncSession, user_data: UserCreate) -> UserDB:
+async def create_user(user_data: UserCreate) -> User:
     """Create a new user."""
-    user = UserDB(
-        id=str(uuid.uuid4()),
+    user = User(
         email=user_data.email,
         hashed_password=get_password_hash(user_data.password),
         first_name=user_data.first_name,
         last_name=user_data.last_name,
     )
-    db.add(user)
-    await db.commit()
-    await db.refresh(user)
+    await user.insert()
     return user
 
 
-async def authenticate_user(db: AsyncSession, email: str, password: str) -> UserDB | None:
+async def authenticate_user(email: str, password: str) -> User | None:
     """Authenticate a user by email and password."""
-    user = await get_user_by_email(db, email)
+    user = await get_user_by_email(email)
     if not user:
         return None
     if not verify_password(password, user.hashed_password):

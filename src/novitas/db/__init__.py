@@ -1,16 +1,12 @@
 """Database package."""
 
-from .database import Base, engine, async_session, get_db, init_db, close_db
-from .models import UserDB, ChatSessionDB, ChatMessageDB
+from .database import init_db, close_db
+from .models import User, ChatSession, ChatMessage
 
 __all__ = [
-    "Base",
-    "engine",
-    "async_session",
-    "get_db",
     "init_db",
     "close_db",
-    "UserDB",
-    "ChatSessionDB",
-    "ChatMessageDB",
+    "User",
+    "ChatSession",
+    "ChatMessage",
 ]
