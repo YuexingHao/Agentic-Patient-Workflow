@@ -4,11 +4,11 @@
 
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { useState, useEffect } from 'react';
-import { AuthProvider, ToastProvider, useAuth } from './contexts';
+import { AuthProvider, ToastProvider, ChatProvider, useAuth } from './contexts';
 import { Sidebar, MainContent } from './components/layout';
 import { AuthModal } from './components/auth';
 import { FeedView } from './components/feed';
-import { ChatView } from './components/chat';
+import { FloatingChatInput, ChatPanel } from './components/chat';
 import { ProvidersView } from './components/providers';
 import { ProfileView } from './components/profile';
 import { ErrorBoundary } from './components/common';
@@ -54,8 +54,6 @@ function AppLayout() {
       <MainContent onMenuClick={() => setSidebarOpen(true)}>
         <Routes>
           <Route path="/" element={<FeedView />} />
-          <Route path="/chat" element={<ChatView />} />
-          <Route path="/chat/:sessionId" element={<ChatView />} />
           <Route path="/providers" element={<ProvidersView />} />
           <Route path="/profile" element={<ProfileView />} />
           <Route path="*" element={<Navigate to="/" replace />} />
@@ -66,6 +64,10 @@ function AppLayout() {
         isOpen={showAuthModal && !user}
         onClose={() => setShowAuthModal(false)}
       />
+
+      {/* Floating chat components */}
+      <FloatingChatInput />
+      <ChatPanel />
     </div>
   );
 }
@@ -78,9 +80,11 @@ function App() {
     <BrowserRouter>
       <AuthProvider>
         <ToastProvider>
-          <ErrorBoundary>
-            <AppLayout />
-          </ErrorBoundary>
+          <ChatProvider>
+            <ErrorBoundary>
+              <AppLayout />
+            </ErrorBoundary>
+          </ChatProvider>
         </ToastProvider>
       </AuthProvider>
     </BrowserRouter>

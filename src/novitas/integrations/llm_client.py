@@ -13,7 +13,7 @@ from huggingface_hub import InferenceClient
 
 
 # Default model - can be overridden via environment
-DEFAULT_MODEL = "mistralai/Mistral-7B-Instruct-v0.2"
+DEFAULT_MODEL = "meta-llama/Llama-3.2-3B-Instruct"
 
 # System prompt for health-focused conversations
 HEALTH_SYSTEM_PROMPT = """You are Novitas, a friendly and knowledgeable AI health assistant. Your role is to:

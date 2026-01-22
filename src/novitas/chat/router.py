@@ -110,10 +110,13 @@ async def send_message(
 
     # Get or create session
     if request.session_id:
-        session = await ChatSessionDB.find_one(
-            ChatSessionDB.id == request.session_id,
-            ChatSessionDB.user_id == user_id
-        )
+        # Find session by matching string ID (MongoDB ObjectId comparison)
+        sessions = await ChatSessionDB.find(ChatSessionDB.user_id == user_id).to_list()
+        session = None
+        for s in sessions:
+            if str(s.id) == request.session_id:
+                session = s
+                break
         if not session:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
@@ -197,10 +200,13 @@ async def stream_message(
 
     # Get or create session
     if request.session_id:
-        session = await ChatSessionDB.find_one(
-            ChatSessionDB.id == request.session_id,
-            ChatSessionDB.user_id == user_id
-        )
+        # Find session by matching string ID (MongoDB ObjectId comparison)
+        sessions = await ChatSessionDB.find(ChatSessionDB.user_id == user_id).to_list()
+        session = None
+        for s in sessions:
+            if str(s.id) == request.session_id:
+                session = s
+                break
         if not session:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,

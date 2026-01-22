@@ -8,11 +8,13 @@
 }
 
 .chat-message-user {
-  background: var(--bg-secondary);
+  background: linear-gradient(135deg, rgba(26, 39, 66, 0.6) 0%, rgba(30, 41, 59, 0.4) 100%);
+  border-left: 3px solid transparent;
 }
 
 .chat-message-assistant {
-  background: var(--bg-primary);
+  background: linear-gradient(135deg, rgba(12, 18, 34, 0.8) 0%, rgba(19, 28, 49, 0.6) 100%);
+  border-left: 3px solid rgba(20, 184, 166, 0.5);
 }
 
 /* Avatar */

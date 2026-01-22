@@ -3,11 +3,26 @@
 .main-content {
   margin-left: 260px;
   min-height: 100vh;
+  padding-bottom: 100px; /* Space for floating chat input */
   background: var(--bg-primary);
 }
 
 @media (max-width: 768px) {
   .main-content {
     margin-left: 0;
+    padding-bottom: 90px;
+  }
+}
+
+/* Safe area for notched devices */
+@supports (padding-bottom: env(safe-area-inset-bottom)) {
+  .main-content {
+    padding-bottom: calc(100px + env(safe-area-inset-bottom));
+  }
+
+  @media (max-width: 768px) {
+    .main-content {
+      padding-bottom: calc(90px + env(safe-area-inset-bottom));
+    }
   }
 }
