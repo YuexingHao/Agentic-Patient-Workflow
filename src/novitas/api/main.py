@@ -18,8 +18,13 @@ from pathlib import Path
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, JSONResponse, FileResponse
 from typing import Optional
+import logging
+
+from .errors import NovitasError
+
+logger = logging.getLogger(__name__)
 from datetime import datetime
 
 from ..models import RecommendationCard, Provider, User
@@ -41,6 +46,9 @@ from ..health import health_router
 WEB_DIR = Path(__file__).parent.parent / "web"
 TEMPLATES_DIR = WEB_DIR / "templates"
 STATIC_DIR = WEB_DIR / "static"
+
+# React frontend build directory
+FRONTEND_BUILD = Path(__file__).parent.parent.parent.parent / "frontend" / "dist"
 
 
 # Lifespan context manager for startup/shutdown
@@ -69,8 +77,12 @@ app.include_router(auth_router)
 app.include_router(chat_router)
 app.include_router(health_router)
 
-# Mount static files
+# Mount static files (legacy web dashboard)
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
+
+# Mount React frontend assets if build exists
+if FRONTEND_BUILD.exists():
+    app.mount("/assets", StaticFiles(directory=str(FRONTEND_BUILD / "assets")), name="frontend-assets")
 
 # Add CORS middleware
 app.add_middleware(
@@ -80,6 +92,36 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+# ============================================================================
+# Exception Handlers
+# ============================================================================
+
+@app.exception_handler(NovitasError)
+async def novitas_error_handler(request: Request, exc: NovitasError):
+    """Handle all custom Novitas errors with structured responses."""
+    return JSONResponse(
+        status_code=exc.status_code,
+        content={
+            "error": exc.error_code,
+            "message": exc.message,
+            "details": exc.details,
+        }
+    )
+
+
+@app.exception_handler(Exception)
+async def generic_error_handler(request: Request, exc: Exception):
+    """Handle unexpected exceptions with logging."""
+    logger.exception("Unhandled exception: %s", exc)
+    return JSONResponse(
+        status_code=500,
+        content={
+            "error": "INTERNAL_ERROR",
+            "message": "An unexpected error occurred",
+        }
+    )
 
 # Initialize scanners
 scanners = [
@@ -100,7 +142,14 @@ users_db: dict[str, User] = {}
 
 @app.get("/", response_class=HTMLResponse)
 async def serve_dashboard():
-    """Serve the main web dashboard."""
+    """Serve the main web dashboard (React SPA or legacy)."""
+    # Prefer React frontend if build exists
+    if FRONTEND_BUILD.exists():
+        index_file = FRONTEND_BUILD / "index.html"
+        if index_file.exists():
+            return FileResponse(index_file)
+
+    # Fall back to legacy dashboard
     html_file = TEMPLATES_DIR / "index.html"
     return HTMLResponse(content=html_file.read_text())
 
@@ -338,3 +387,42 @@ async def demo():
         "total_potential_savings": f"${total_savings:.2f}",
         "by_scanner": results,
     }
+
+
+# ============================================================================
+# React SPA Serving
+# ============================================================================
+
+# Define API route prefixes that should NOT be served by React SPA
+API_PREFIXES = ("/auth", "/chat", "/health", "/feed", "/providers", "/users",
+                "/demo", "/static", "/assets", "/api")
+
+
+@app.get("/{path:path}")
+async def serve_react_app(path: str):
+    """
+    Serve React SPA for client-side routing.
+
+    All non-API routes will serve the React app's index.html,
+    allowing React Router to handle the routing client-side.
+    """
+    # Check if React build exists
+    if not FRONTEND_BUILD.exists():
+        # Fall back to legacy dashboard
+        html_file = TEMPLATES_DIR / "index.html"
+        if html_file.exists():
+            return HTMLResponse(content=html_file.read_text())
+        raise HTTPException(status_code=404, detail="Frontend not found")
+
+    # Serve static files from React build if they exist
+    static_file = FRONTEND_BUILD / path
+    if static_file.exists() and static_file.is_file():
+        return FileResponse(static_file)
+
+    # For all other routes, serve the React app's index.html
+    # This allows React Router to handle client-side routing
+    index_file = FRONTEND_BUILD / "index.html"
+    if index_file.exists():
+        return FileResponse(index_file)
+
+    raise HTTPException(status_code=404, detail="Page not found")

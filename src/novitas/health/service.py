@@ -8,6 +8,7 @@ from datetime import datetime
 from beanie import PydanticObjectId
 
 from ..db.models import User
+from ..api.errors import NotFoundError, DatabaseError
 
 
 # Keywords for extracting health information from conversations
@@ -106,11 +107,11 @@ async def update_user_health_record(user_id: str, extracted_data: dict) -> dict:
     """Update user's health record with newly extracted data."""
     try:
         user = await User.get(PydanticObjectId(user_id))
-    except Exception:
-        return {}
+    except Exception as e:
+        raise DatabaseError(f"Failed to fetch user health record: {e}")
 
     if not user:
-        return {}
+        raise NotFoundError("User", user_id)
 
     # Merge with existing record
     updated_record = merge_health_data(user.medical_record, extracted_data)
@@ -125,11 +126,11 @@ async def get_user_health_profile(user_id: str) -> dict:
     """Get comprehensive health profile for a user."""
     try:
         user = await User.get(PydanticObjectId(user_id))
-    except Exception:
-        return {}
+    except Exception as e:
+        raise DatabaseError(f"Failed to fetch user health profile: {e}")
 
     if not user:
-        return {}
+        raise NotFoundError("User", user_id)
 
     # Build comprehensive profile
     profile = {
@@ -158,11 +159,11 @@ async def add_health_note(user_id: str, note: str, category: str = "general") ->
     """Add a manual note to user's health record."""
     try:
         user = await User.get(PydanticObjectId(user_id))
-    except Exception:
-        return {}
+    except Exception as e:
+        raise DatabaseError(f"Failed to fetch user for health note: {e}")
 
     if not user:
-        return {}
+        raise NotFoundError("User", user_id)
 
     record = user.medical_record or {
         "symptoms": [],

@@ -1,9 +1,11 @@
 """Chat API endpoints."""
 
+import json
 from datetime import datetime
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
 from ..db.models import User, ChatSession as ChatSessionDB, ChatMessage as ChatMessageDB
@@ -177,6 +179,105 @@ async def send_message(
             content=response_text,
             created_at=assistant_msg.created_at,
         ),
+    )
+
+
+@router.post("/stream")
+async def stream_message(
+    request: ChatRequest,
+    current_user: User = Depends(get_current_user),
+):
+    """
+    Stream a chat response via Server-Sent Events.
+
+    Returns tokens as they are generated for a real-time chat experience.
+    """
+    llm = get_llm_client()
+    user_id = str(current_user.id)
+
+    # Get or create session
+    if request.session_id:
+        session = await ChatSessionDB.find_one(
+            ChatSessionDB.id == request.session_id,
+            ChatSessionDB.user_id == user_id
+        )
+        if not session:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Chat session not found"
+            )
+    else:
+        # Create new session
+        session = ChatSessionDB(
+            user_id=user_id,
+            title=request.message[:50] + ("..." if len(request.message) > 50 else ""),
+        )
+        await session.insert()
+
+    # Get chat history for context
+    history_messages = await ChatMessageDB.find(
+        ChatMessageDB.session_id == str(session.id)
+    ).sort("+created_at").to_list()
+
+    chat_history = [
+        {"role": msg.role, "content": msg.content}
+        for msg in history_messages
+    ]
+
+    # Build user context
+    user_context = build_user_context(current_user)
+
+    # Save user message first
+    user_msg = ChatMessageDB(
+        session_id=str(session.id),
+        role="user",
+        content=request.message,
+    )
+    await user_msg.insert()
+
+    async def event_generator():
+        """Generate SSE events for streaming response."""
+        full_response = ""
+
+        try:
+            # Send session_id first so frontend knows which session to use
+            yield f"data: {json.dumps({'session_id': str(session.id)})}\n\n"
+
+            # Stream tokens from LLM
+            async for token in llm.chat_stream(
+                message=request.message,
+                chat_history=chat_history,
+                user_context=user_context,
+            ):
+                full_response += token
+                yield f"data: {json.dumps({'token': token})}\n\n"
+
+            # Save assistant response after streaming completes
+            assistant_msg = ChatMessageDB(
+                session_id=str(session.id),
+                role="assistant",
+                content=full_response,
+            )
+            await assistant_msg.insert()
+
+            # Update session timestamp
+            session.updated_at = datetime.utcnow()
+            await session.save()
+
+            # Signal completion
+            yield f"data: {json.dumps({'done': True})}\n\n"
+
+        except Exception as e:
+            yield f"data: {json.dumps({'error': str(e)})}\n\n"
+
+    return StreamingResponse(
+        event_generator(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+            "X-Accel-Buffering": "no",
+        }
     )
 
 

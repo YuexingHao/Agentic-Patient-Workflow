@@ -1,0 +1,16 @@
+/**
+ * Main entry point for styles
+ * Imports our design system and global styles
+ */
+
+/* Design system variables */
+@import './styles/variables.css';
+
+/* Global base styles */
+@import './styles/global.css';
+
+/* Animation and transition utilities */
+@import './styles/transitions.css';
+
+/* Interaction states */
+@import './styles/interactions.css';

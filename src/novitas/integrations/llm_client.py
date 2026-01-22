@@ -4,9 +4,10 @@ Provides chat functionality using open source models hosted on Hugging Face.
 Can be swapped to custom models later when Yuexing's pipeline is ready.
 """
 
+import asyncio
 import os
 import random
-from typing import Optional
+from typing import AsyncGenerator, Optional
 
 from huggingface_hub import InferenceClient
 
@@ -105,7 +106,7 @@ How can I assist you today?"""
 
 class DemoLLMClient:
     """Demo LLM client that provides intelligent responses without API."""
-    
+
     def chat(
         self,
         message: str,
@@ -115,7 +116,7 @@ class DemoLLMClient:
     ) -> str:
         """Generate a demo response based on message keywords."""
         message_lower = message.lower()
-        
+
         # Match keywords to responses
         if any(word in message_lower for word in ["headache", "head", "pain", "hurts", "ache"]):
             return DEMO_RESPONSES["headache"]
@@ -125,6 +126,26 @@ class DemoLLMClient:
             return DEMO_RESPONSES["preventive"]
         else:
             return DEMO_RESPONSES["default"]
+
+    async def chat_stream(
+        self,
+        message: str,
+        chat_history: Optional[list[dict]] = None,
+        user_context: Optional[dict] = None,
+        max_tokens: int = 512,
+    ) -> AsyncGenerator[str, None]:
+        """Stream a demo response token by token."""
+        response = self.chat(message, chat_history, user_context, max_tokens)
+
+        # Simulate streaming by yielding words with small delays
+        words = response.split(' ')
+        for i, word in enumerate(words):
+            # Add space before word (except first word)
+            if i > 0:
+                yield ' '
+            yield word
+            # Small delay to simulate streaming (20-50ms per word)
+            await asyncio.sleep(random.uniform(0.02, 0.05))
 
 
 class LLMClient:
@@ -201,6 +222,54 @@ class LLMClient:
             # Fallback to demo mode on error
             demo = DemoLLMClient()
             return demo.chat(message, chat_history, user_context, max_tokens)
+
+    async def chat_stream(
+        self,
+        message: str,
+        chat_history: Optional[list[dict]] = None,
+        user_context: Optional[dict] = None,
+        max_tokens: int = 512,
+    ) -> AsyncGenerator[str, None]:
+        """Stream chat response token by token.
+
+        Falls back to demo mode if no HF token is configured.
+        """
+        # Use demo mode if no client/token
+        if not self.client:
+            demo = DemoLLMClient()
+            async for token in demo.chat_stream(message, chat_history, user_context, max_tokens):
+                yield token
+            return
+
+        system_prompt = self._build_system_prompt(user_context)
+
+        try:
+            messages = [{"role": "system", "content": system_prompt}]
+
+            if chat_history:
+                for msg in chat_history[-10:]:
+                    messages.append({
+                        "role": msg["role"],
+                        "content": msg["content"]
+                    })
+
+            messages.append({"role": "user", "content": message})
+
+            # Use streaming with HuggingFace
+            for token in self.client.chat_completion(
+                messages=messages,
+                max_tokens=max_tokens,
+                temperature=0.7,
+                stream=True,
+            ):
+                if token.choices[0].delta.content:
+                    yield token.choices[0].delta.content
+
+        except Exception as e:
+            # Fallback to demo mode on error
+            demo = DemoLLMClient()
+            async for token in demo.chat_stream(message, chat_history, user_context, max_tokens):
+                yield token
 
 
 # Singleton instance for the application
