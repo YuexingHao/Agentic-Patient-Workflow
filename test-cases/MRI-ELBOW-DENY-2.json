@@ -1,0 +1,28 @@
+{
+      "test_id": "MRI-ELBOW-DENY-2",
+      "test_name": "",
+      "description": "",
+      "input": {
+        "request_id": "MRI-ELBOW-DENY-2",
+        "patient_guid": "27472006",
+        "cpt_code": "73221",
+        "procedure_name": "MR ELBOW WITHOUT IV CONTRAST - LEFT",
+        "diagnosis_codes": ["M77.02"],
+        "referral_reason": "Ligamentous and/or cartilage injury - include mid forearm",
+        "clinical_narrative": "Follow Up Diagnosis: Left elbow medial epicondylitis History: 45M Returns for f/u. Notes elbow pain for the past 3 weeks after working out. Has completed a course of PT. Feels most of the pain on the posterior aspect of the elbow and stated \"Feels like something needs to pop in order for it to feel better\". Notes posterior pain with triceps extensions overhead and pushing. Notes forearm tightness. VAS- pain: 1/10 , During work out 7/10 Exam: Vitals: [APPROXIMATELY FOUR MONTHS PRIOR] BP: 104/66 Pulse: 60 SpO2: 100% GENERAL: General Appearance: Appears well developed in no acute distress Slow and steady gait, non-antalgic in nature Psychologic: Orientation: Alert, Oriented x 3 Judgment: Normal Mood/Affect: Normal Left elbow exam: Palpation: Medial epicondyle: positive tenderness to palpation Positive tenderness to medial flexor pronator mass Lateral epicondyle: no tenderness to palpation Biceps tendon: intact to palpation Triceps tendon: intact to palpation Ulnar nerve: no tenderness to palpation nosubluxation negative Tinel’s sign Radiocapitellar joint: no tenderness to palpation Soft spot: no effusion Small mobile soft tissue mass on medial forearm, soft without erythema or swelling Strength: Right: Flexion: 5/5 Extension: 5/5 Left: Flexion: 5/5 Extension: 5/5 Range of Motion: Right Flexion: 130 Extension: 0 Supination: 90 Pronation: 90 Left Flexion: 130 Extension: 0 Supination: 90 Pronation: 90 Instability: Varus stress: negative Valgus stress: negative Specific tests: Crepitus: Absent Resisted long finger ext: normal Hook test: normal Moving valgus: normal Milking maneuver: normal Data: I have reviewed the accuracy of the patient's medications information with the patient or authorized representative including prescriptions, over-the-counter, herbals, vitamins, minerals, dietary, and nutritional supplements. Any recent previous relevant medical and physical therapy notes and/or lab work was independently reviewed by me today. Diagnostic Imaging Interpretation: No images were obtained today in office. Assessment/Plan: We discussed the exam findings today at great length. At this time, we recommend proceeding with an MRI of the left knee to rule out to better evaluate for any structural cause for their symptoms. he will follow up in the office once the study is obtained. he agrees with the treatment plan. Testing/Imaging: MRI left elbow Referrals/Intervention: Educated on proper execution of RICE therapy, which may include components of Relative Rest from aggravating activity, elevation to promote drainage of any swelling that may accumulate in the affected area, compression application (i.e.: ACE wrapping, compression stocking, etc.) to decrease any swelling of the area, and applying ice/heat to the affected area for 20 minutes of application and 20 minutes off. Follow-up: In person after advanced imaging",
+        "associated_referrals": [""]
+      },
+      "expected_output": {
+        "request_id": "MRI-ELBOW-DENY-2",
+        "cpt_code": "73221",
+        "decision": "DENY",
+        "rationale": "For MR ELBOW WITHOUT IV CONTRAST (CPT® 73221) in this case of medial epicondylitis, the applicable standard is the Cigna Musculoskeletal Imaging Guidelines – Upper Extremity, specifically the Elbow section (MS-20) Elbow Pain Page 111 or Medial epicondyltiis (Page 112) in the MSK Imaging Guidelines PDF. This section requires a minimum of 6 weeks of provider-directed conservative management within the most recent 12 weeks (e.g., physical therapy, activity modification, NSAIDs) with persistent pain or functional limitation, or objective concern for a structural abnormality not explained by exam alone, before MRI is indicated. Here, the documentation states symptoms for ~3 weeks and completion of “a course of PT,” but does not specify duration, start/end dates, or that ≥6 weeks of conservative therapy occurred within the last 12 weeks, and the physical exam shows full strength, full ROM, no instability, and negative valgus/ligamentous stress tests, or other criteria for bypassing conservative management. Additionally, while a small mobile soft-tissue mass is noted on the medial forearm and there is a qualifying criteria (pain), the note does not document diagnostic uncertainty after plain radiography that would independently justify MRI under the Soft Tissue Mass (MS 10.1 Page 53) criteria.",
+        "criteria_met": [],
+        "criteria_not_met": [],
+        "policy_reference": {
+          "group_id": "",
+          "group_name": "",
+          "polic_id": ""
+        }
+      }
+}

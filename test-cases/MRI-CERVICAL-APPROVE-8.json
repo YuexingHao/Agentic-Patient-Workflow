@@ -1,0 +1,28 @@
+{
+      "test_id": "MRI-CERVICAL-APPROVE-8",
+      "test_name": "",
+      "description": "",
+      "input": {
+        "request_id": "MRI-CERVICAL-APPROVE-8",
+        "patient_guid": "26112532",
+        "cpt_code": "72141",
+        "procedure_name": "MR CERVICAL SPINE WITHOUT IV CONTRAST",
+        "diagnosis_codes": ["M54.2"],
+        "referral_reason": "Neck Pain",
+        "clinical_narrative": "NEUROSURGERY NEW CONSULTATION CHIEF COMPLAINT: Neck Pain - Neck pain HISTORY OF PRESENT ILLNESS: 40 year old male with a history of Klippel Feil syndrome who presents for neck stiffness and pain. No significant radicular symptoms. No problems with balance. His issue is more stiffness than pain. PAST MEDICAL HISTORY: Medical History History reviewed. No pertinent past medical history. PAST SURGICAL HISTORY: Surgical History History reviewed. No pertinent surgical history. MEDICATIONS: Medications - Previous to this Encounter Current Outpatient Medications Medication Sig Dispense Refill • escitalopram 20 MG Tablet Take 1 tablet (20 mg) by mouth Daily. • hydrOXYzine 10 MG/5ML Syrup Take 5 mL (10 mg) by mouth Every 6 Hours As Needed for itching. No current facility-administered medications for this visit. ALLERGIES: Allergies Allergies: No Active Allergies PAST SOCIAL HISTORY: Social History Socioeconomic History • Marital status: SINGLE Spouse name: Not on file • Number of children: Not on file • Years of education: Not on file • Highest education level: Not on file Occupational History • Not on file Tobacco Use • Smoking status: Never • Smokeless tobacco: Never Vaping Use • Vaping status: Never Used Substance and Sexual Activity • Alcohol use: Not Currently • Drug use: Yes Comment: thc gummies • Sexual activity: Not Currently Partners: Female Other Topics Concern • Not on file Social History Narrative • Not on file Social Drivers of Health Financial Resource Strain: Not on file Food Insecurity: Not on file Transportation Needs: Not on file Physical Activity: Not on file Stress: Not on file Social Connections: Not on file Intimate Partner Violence: Not on file Housing Stability: Not on file FAMILY HISTORY: Family History No family history on file. REVIEW OF SYSTEMS: None relevant. VITAL SIGNS: Visit Vitals BP 126/78 (Site: Right Arm, Patient Position: Sitting, Cuff Size: Regular) Pulse 87 Temp 36.8 °C (98.2 °F) (Oral) Wt 82 kg (180 lb) SpO2 97% Smoking Status Never PHYSICAL EXAM: Mental Status: Patient is awake and appropriate. Cranial Nerves: No cranial nerve deficit. Motor: No focal deficits in upper and lower extremities. Reflexes: Normal reflexes. Positive Hoffman's bilaterally and no ankle clonus. Gait: Normal. IMAGING: X-rays demonstrate Klippel Feil with autofusion of multiple vertebra. There is no spondylolisthesis and dynamic instability. ASSESSMENT AND PLAN: 40 year old male with a history of Klippel Feil syndrome who presents for neck stiffness and pain. At this time, I do not recommend any surgery as any surgery will likely make any neck stiffness worse and would have too much risk for any potential benefit. I would like to obtain an MRI of the cervical spine to rule out any type of spinal cord compression as the patient has a positive Hoffman's sign bilaterally. I will schedule him for a phone visit after this is performed to discuss the results of the MRI further.",
+        "associated_referrals": ["72082 (CPT®) - RADEX ENTIR THRC LMBR CRV SAC SPI W/SKULL 2/3 VW"]
+      },
+      "expected_output": {
+        "request_id": "MRI-CERVICAL-APPROVE-",
+        "cpt_code": "72141",
+        "decision": "APPROVE",
+        "rationale": "MRI of the cervical spine without contrast is medically necessary to evaluate for possible cervical spinal cord pathology in the setting of an objective upper motor neuron sign and a congenital cervical spine disorder. The neurosurgical consultation documents a history of Klippel-Feil syndrome with autofusion of multiple vertebrae on X-ray and notes a “positive Hoffman’s sign bilaterally” on physical examination, raising concern for occult cervical spinal cord compression despite the absence of radicular pain. The treating neurosurgeon explicitly states the intent of imaging is to “rule out any type of spinal cord compression” prior to further management. Per the Cigna/eviCore Spine Imaging Guidelines v1.1.2025, MRI of the cervical spine is indicated for neck pain with objective neurologic signs concerning for myelopathy, including pathologic reflexes such as Hoffman’s sign, and when imaging is required to evaluate for spinal cord compression (SP-7.0 – Cervical Spine: Myelopathy, Page 64). MRI of the cervical spine is also indicated in patients with congenital spine anomalies when there are objective neurologic signs concerning for myelopathy or when imaging is required to assess for spinal cord compression (SP-2.2 Page 24).",
+        "criteria_met": [],
+        "criteria_not_met": [],
+        "policy_reference": {
+          "group_id": "",
+          "group_name": "",
+          "polic_id": ""
+        }
+      }
+}

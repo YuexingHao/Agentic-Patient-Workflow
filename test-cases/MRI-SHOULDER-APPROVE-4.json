@@ -1,0 +1,28 @@
+{
+      "test_id": "MRI-SHOULDER-APPROVE-4",
+      "test_name": "",
+      "description": "",
+      "input": {
+        "request_id": "MRI-SHOULDER-APPROVE-4",
+        "patient_guid": "26186869",
+        "cpt_code": "73221",
+        "procedure_name": "MR SHOULDER WITHOUT IV CONTRAST - RIGHT",
+        "diagnosis_codes": ["M19.111"],
+        "referral_reason": "Rotator Cuff Injury",
+        "clinical_narrative": "[CURRENT VISIT] Specialty Surgery Orthopedic Date of Prior Surgery: [APPROXIMATELY TWO YEARS PRIOR TO THIS VISIT] – Right knee arthroscopy including extensive debridement, release of adhesions, partial medial and lateral meniscectomy, chondroplasty, and abrasion chondroplasty. Referral Source: [REFERRING PROVIDER] Athletic Activities: Baseball History of Present Illness: [PATIENT] is a 54-year-old male who presents for evaluation of right shoulder pain. Symptoms began approximately two weeks prior to this visit after working out, at which time the shoulder became aggravated. He subsequently shoveled snow and reports that he felt as though he tore something in his shoulder. He has been taking over-the-counter ibuprofen, which provides mild relief. He describes pain with range of motion and a sensation of weakness in the right shoulder. He attempted a home therapy program but was unable to continue due to pain. Physical Examination: General: Healthy-appearing individual, alert and oriented x3, ambulating with a slow and steady gait. Right Knee: Incisions are well healed. Neurovascularly intact. Good patellar mobility. Able to set the quadriceps and perform a straight leg raise. Negative Homan’s sign. Dorsalis pedis pulse 2+. Range of motion from 0 to 135 degrees. Right Shoulder: Range of motion: Forward elevation to 140 degrees, external rotation to 40 degrees, internal rotation to T10. Special tests: Negative Hawkins, negative belly press, positive O’Brien’s test. Strength: 4/5 with resisted forward elevation and resisted external rotation. Palpation: No tenderness over the acromioclavicular joint. Mild tenderness over the bicipital groove. Impression: Right shoulder impingement. Plan: Obtain right shoulder X-ray. Obtain MRI of the right shoulder for further evaluation. Follow up after imaging for review and discussion of next steps. At the conclusion of the office visit, the patient acknowledged that all questions were answered satisfactorily.",
+        "associated_referrals": [""]
+      },
+      "expected_output": {
+        "request_id": "MRI-SHOULDER-APPROVE-4",
+        "cpt_code": "73221",
+        "decision": "APPROVE",
+        "rationale": "Per the Cigna Musculoskeletal Imaging Guidelines v2.0.2025, Shoulder (MS-19), the request for MR Shoulder Without IV Contrast – Right is evaluated under the rotator cuff tear pathway. The documentation describes a 54-year-old male with acute onset of right shoulder pain approximately two weeks prior to the current visit, following exertional activities (workout and snow shoveling), during which the patient reports that he felt as though he “tore something” in the shoulder. The physical examination demonstrates objective findings suggestive of structural shoulder injury, including pain-limited range of motion, strength deficits (4/5) with resisted forward elevation and external rotation, and a positive O’Brien’s test, raising concern for rotator cuff or related intra-articular pathology. Under MS-19, in the “Shoulder Rotator Cuff Tear (Complete and Partial)” section, the guideline explicitly states: “Conservative treatment is not required with an acute shoulder injury prior to the onset of symptoms and consideration of surgery.” In this case, the presentation is consistent with an acute shoulder injury, and MRI is being ordered to further evaluate the extent of suspected structural damage and to inform potential next steps, including surgical consideration. Although the duration of symptoms is less than six weeks and a prolonged course of conservative management has not been completed, this is consistent with the guideline’s stated exception for acute injury. Plain radiographs of the right shoulder are planned as part of the evaluation and do not negate the need for advanced imaging to assess soft tissue structures not adequately visualized on X-ray. Accordingly, under the MS-19 rotator cuff tear pathway, the request for MRI of the right shoulder is supported, based on documented acute onset, objective weakness, and the guideline-allowed exception to conservative management requirements when an acute shoulder injury with potential surgical relevance is present.",
+        "criteria_met": [],
+        "criteria_not_met": [],
+        "policy_reference": {
+          "group_id": "",
+          "group_name": "",
+          "polic_id": ""
+        }
+      }
+}

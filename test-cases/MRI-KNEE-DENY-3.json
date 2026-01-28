@@ -1,0 +1,28 @@
+{
+      "test_id": "MRI-KNEE-DENY-3",
+      "test_name": "",
+      "description": "",
+      "input": {
+        "request_id": "MRI-KNEE-DENY-3",
+        "patient_guid": "27775734",
+        "cpt_code": "73721",
+        "procedure_name": "MR KNEE WITHOUT IV CONTRAST - RIGHT",
+        "diagnosis_codes": ["M25.461"],
+        "referral_reason": "Knee pain and effusion",
+        "clinical_narrative": "History of Present Illness The patient is a 55-year-old male who presents via virtual visit for evaluation of right knee swelling. Persistent swelling in the right knee has been reported for approximately 2.5 weeks. Despite the absence of pain, a sensation akin to wearing a knee pad is experienced when kneeling. A change in the consistency of the swelling is noted, describing it as firmer than before. Mobility is not significantly impaired, as walking is possible without difficulty, although running is avoided. A slight restriction in movement is reported due to the skin tightness over the swollen area. Medical History Past Medical History: Diagnosis Date • Allergic rhinitis • Asthma exercise induced • Depression with anxiety • Episcleritis nodular • HTN (hypertension) Allergies Dust Pollen Powder Meds: see meds list in encounter review There were no vitals taken for this visit. Physical Exam Extremities: Swelling in the right knee, firm on palpation, limited range of motion due to swelling. Skin: Tight skin over the right knee due to swelling. Assessment & Plan Right knee swelling: Persistent. MRI of the right knee has been ordered to determine the underlying cause. Suspected torn meniscus. Supportive management will be considered for minor tears. Referral to a surgeon may be necessary for significant structural damage. Follow-up Schedule MRI through MyChart. PLAN: MR KNEE WITHOUT IV CONTRAST - RIGHT",
+        "associated_referrals": [""]
+      },
+      "expected_output": {
+        "request_id": "MRI-KNEE-DENY-3",
+        "cpt_code": "73721",
+        "decision": "DENY",
+        "rationale": "Per the Cigna Musculoskeletal Imaging Guidelines v2.0.2025, Knee (MS-18), the request for MR Knee Without IV Contrast – Right is evaluated under the general knee pain (page 157) / suspected meniscal tear (Page 158) pathways. The guideline states that conservative management may be bypassed only if at least two of the following four criteria are met: Positive McMurray’s, Thessaly, or Apley’s compression test Twisting or acute injury of the knee Locked knee or inability to fully extend compared with the contralateral side Knee effusion In this case, the documentation describes persistent right knee effusion for approximately 2.5 weeks, with firm swelling and mild restriction in motion due to skin tightness. However, only one of the four criteria (knee effusion) is documented. There is no report of twisting or acute injury, no locking or inability to fully extend the knee, and no positive meniscal provocative tests, which were not performed or documented during the virtual visit. As fewer than two criteria are met, the guideline exception allowing omission of conservative management does not apply. Additionally, is no documentation of prior plain radiographs or a trial of provider-directed conservative management (e.g., activity modification, NSAIDs, therapeutic exercise) prior to ordering MRI. While a meniscal tear is suspected, the guideline requires either fulfillment of the above exception criteria or completion of conservative management before escalation to advanced imaging. Accordingly, under the MS-18 chronic knee pain / suspected meniscal tear pathway, the request for MRI of the right knee is not supported at this time, as the criteria to bypass conservative management are not met and prerequisite steps have not been documented.",
+        "criteria_met": [],
+        "criteria_not_met": [],
+        "policy_reference": {
+          "group_id": "",
+          "group_name": "",
+          "polic_id": ""
+        }
+      }
+}

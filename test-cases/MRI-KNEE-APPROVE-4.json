@@ -1,0 +1,28 @@
+{
+      "test_id": "MRI-KNEE-APPROVE-4",
+      "test_name": "",
+      "description": "",
+      "input": {
+        "request_id": "MRI-KNEE-APPROVE-4",
+        "patient_guid": "26085873",
+        "cpt_code": "73721",
+        "procedure_name": "MR KNEE WITHOUT IV CONTRAST - RIGHT",
+        "diagnosis_codes": ["S83.419S","M25.561","M25.461"],
+        "referral_reason": "Knee pain, right. Concern for MCL tear vs. partial tear",
+        "clinical_narrative": "Patient presents with persistent R knee pain despite conservative measures. Timeline of events: The initial exercise injury was sustained [APPROXIMATELY TEN MONTHS PRIOR TO THIS VISIT]. Initial x-ray imaging done [APPROXIMATELY EIGHT MONTHS PRIOR TO THIS VISIT]. Saw Orthopedic surgeon who reviewed in [APPROXIMATELY EIGHT MONTHS PRIOR TO THIS VISIT] and said there was nothing structurally wrong in the x-rays. Patient sent to Sports Medicine / PM&R doctor [APPROXIMATELY THREE MONTHS PRIOR TO THIS VISIT]. Patient has been enrolled in PT since [APPROXIMATELY EIGHT MONTHS PRIOR TO THIS VISIT] through present (>6 months). Patient injured R knee again [APPROXIMATELY THREE WEEKS PRIOR TO THIS VISIT] while doing minimal stretching/strengthening exercises. Despite conservative measures such as extensive PT evaluation, PRN NSAIDs, warm therapy and stretching, and evaluations from PM&R and Orthopedic Surgery, the patient's pain and ROM worsened. He currently has positive valgus stress test movement with mild anterior knee effusion. Concern for MCL tear vs partial tear. At this point, patient should proceed with advanced imaging. Sending patient for non-contrast MRI of the right knee. Orders Placed This Encounter • MR Knee without IV Contrast - Right Standing Status: Future Expected Date: [CURRENT VISIT] Expiration Date: [APPROXIMATELY ONE YEAR FROM THIS VISIT] Radiologists may change orders or need for contrast as clinically indicated. If there is a clinical reason not to change, please explain below.: Yes Release to patient: Immediate",
+        "associated_referrals": [""]
+      },
+      "expected_output": {
+        "request_id": "MRI-KNEE-APPROVE-4",
+        "cpt_code": "73721",
+        "decision": "APPROVE",
+        "rationale": "Per Cigna/eviCore Musculoskeletal Imaging Guidelines v2.0.2025, Knee Ligament Injury criteria (page 160), MRI of the knee without contrast is medically necessary when valgus stress testing is positive compared to the contralateral knee. This patient demonstrates a positive valgus stress test with associated effusion, consistent with suspected MCL injury. Conservative treatment requirements are waived under this criterion and, additionally, have already been exceeded.",
+        "criteria_met": [],
+        "criteria_not_met": [],
+        "policy_reference": {
+          "group_id": "",
+          "group_name": "",
+          "polic_id": ""
+        }
+      }
+}

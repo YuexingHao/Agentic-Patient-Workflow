@@ -1,0 +1,28 @@
+{
+      "test_id": "MRI-KNEE-APPROVE-1",
+      "test_name": "",
+      "description": "",
+      "input": {
+        "request_id": "MRI-KNEE-APPROVE-1",
+        "patient_guid": "25961617",
+        "cpt_code": "73721",
+        "procedure_name": "MR KNEE WITHOUT IV CONTRAST - RIGHT",
+        "diagnosis_codes": ["S83.511A"],
+        "referral_reason": "Knee trauma, neurovasc/lig/tendon inj suspected",
+        "clinical_narrative": "The Patient was referred for consultation for the Pain of the Right Knee Diagnostics/Treatments rendered thus far for this Pain of the Right Knee Surgeries - NA Therapeutic exercise - NA Medications - NA Injections - NA Diagnostics/Imaging - XR [APPROXIMATELY TWO DAYS PRIOR TO THIS VISIT] DME - Hinged Knee Referrals - NA Educational Materials/Advice: NA Hand Dominance: RHD Employment: Home Maker Interpreter: NA Assessment and Plan: Rupture of anterior cruciate ligament of right knee, initial encounter Sprain of medial collateral ligament of right knee, initial encounter Based upon the patient’s history, physical exam and available diagnostic data, the most likely diagnosis is / differential diagnosis includes but is not limited to MCL Sprain, poss ALC sprain, poss meniscal tear as an etiology for this previously undiagnosed Pain of the Right Knee The diagnosis vs. diagnoses have been explained to the patient, as well as the associated recommended treatment and/or diagnostic strategies. All of the patient’s questions have been answered to her satisfaction. At this time, a mutual decision to pursue further diagnostic workup has been made. Specifically, the plan at this time includes: The patient has been fitted for, provided with, and instructed on the use of a brace for their knee. The patient has also been notified that they may be responsible for all or a portion of the cost of the brace provided during today's visit. The patient acknowledges and agrees to this. An MRI to evaluate the extent of the injury to the soft tissue structures, specifically the ACL and collateral ligaments. This can be done at [IMAGING FACILITY REMOVED] or [IMAGING FACILITY REMOVED]. If done at outside facility, pt must bring CD Rom w images to follow-up appointment. Follow up after MRI, sooner should problems develop Procedures Orders Placed This Encounter Procedures • MR Knee without IV Contrast - Right Standing Status: Future Expected Date: [CURRENT VISIT] Expiration Date: [APPROXIMATELY ONE YEAR AFTER THIS VISIT] Is the patient pregnant?: Unknown Radiologists may change orders or need for contrast as clinically indicated. If there is a clinical reason not to change, please explain below.: Yes Release to patient: Immediate Diagnostic Imaging Interpretation: The images and reports associated with X-rays of the bilateral knee obtained on [APPROXIMATELY TWO DAYS PRIOR TO THIS VISIT] at [IMAGING FACILITY REMOVED] were reviewed. The study demonstrates well preserved joint spaces The patient's medical history, medications and last visit note entered into the electronic medical record by the Physical Medicine and Rehabilitation Specialist were reviewed to ensure there are no medication interactions or medical contraindications to any of the proposed treatment options. Physical Exam: The patient is awake alert and oriented. The patient is pleasant and cooperative. The patient is in no acute distress. The patient's affect is appropriate. The patient provides a history without any shortness of breath. The patient ambulates w/ Antalgic Gait. The skin is intact without erythema overlying the right knee. Side: right Knee exam There is TTP noted along the MCL There is a Mild Effusion Resolving ecchymoses There is edema noted into the ankle Knee Flex 100 Ext 0 - Ant Drawer, - Lachman, - McMurray, - Varus Stress, and + Valgus Stress Distally, there is full motor function and normal strength. The sensation is intact in all nerve distributions. The distal pulses are palpable. There is brisk capillary refill. There is no appreciable lymphadenopathy. HPI: Current symptoms: [CURRENT VISIT] Pt notes she was skiing in [LOCATION REMOVED] on Sunday [APPROXIMATELY FOUR DAYS PRIOR TO THIS VISIT]. She recalls her R ski hitting a mogul causing her to fall backwards while the leg went forward. The Pt denies any PMHx of knee injuries. The Pt also denies any formal Tx for the current condition.",
+        "associated_referrals": [""]
+      },
+      "expected_output": {
+        "request_id": "MRI-KNEE-APPROVE-1",
+        "cpt_code": "73721",
+        "decision": "APPROVE",
+        "rationale": "MRI of the right knee without contrast is medically indicated to evaluate suspected ligamentous injury. On physical examination, the patient demonstrates a positive valgus stress test, which meets the Cigna/eviCore Musculoskeletal Imaging Guidelines v2.0.2025 exception criteria. Per Page 160, conservative treatment is not required when objective instability signs such as valgus stress are present compared to the contralateral knee. Plain radiographs were obtained prior to advanced imaging. Therefore, the requested MRI meets medical necessity criteria.",
+        "criteria_met": [],
+        "criteria_not_met": [],
+        "policy_reference": {
+          "group_id": "",
+          "group_name": "",
+          "polic_id": ""
+        }
+      }
+}

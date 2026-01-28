@@ -1,0 +1,28 @@
+{
+      "test_id": "MRI-ANKLE-APPROVE-4",
+      "test_name": "",
+      "description": "",
+      "input": {
+        "request_id": "MRI-ANKLE-APPROVE-4",
+        "patient_guid": "30194289",
+        "cpt_code": "73721",
+        "procedure_name": "MR ANKLE WITHOUT IV CONTRAST - LEFT",
+        "diagnosis_codes": ["M25.572", "M76.62", "M77.52"],
+        "referral_reason": "Ankle pain, left",
+        "clinical_narrative": "HPI Patient is a 51-year-old female who presents the office today for follow-up evaluation of left Achilles tendon and insertional Achilles tendinopathy that is he presents to our office for [APPROXIMATELY TWO MONTHS PRIOR TO THIS VISIT] without specific injury. Patient was placed in a Cam boot and recommended formal physical therapy which the patient did complete for proximally 4-6 weeks which ended [APPROXIMATELY ONE MONTH PRIOR TO THIS VISIT]. Patient states she did have some improvement and felt she was progressing however the pain in the back of the ankle has resolved but a new discomfort localized to the posterior medial aspect of the ankle presented itself over the last several weeks. Patient states in his a different pain that she had in the past in his associated with a discoloration over medial aspect of the left ankle. Patient states the current discomfort is a 7/10 on the pain scale and characterized as sharp stabbing pain. Patient denies new injury and states she is having difficulty with walking and climbing stairs. Patient states her ankle is swollen and uncomfortable in a shoe. Pertinent past medical history of leukemia which is currently in remission as per the patient. PHYSICAL EXAM: General Examination GENERAL APPEARANCE: alert and oriented, in no acute distress, well developed, well nourished. Gait: antalgic Left ankle INSPECTION: skin discoloration over medial malleolus with swelling medial RANGE OF MOTION: limited secondary to pain. PALPATION: TTP deltoid ligaments, TTP peroneals, TTP medial malleolus TESTS: Thompson-Daughtery test negative. MUSCLE STRENGTH: 5/5, intact GS/TA/EHL/FHL/PTT/peroneals. STABILITY: no gross instability noted. DISTAL NEURVASCULAR EXAM SILT in SPN/DPN/TN distributions, motor intact GS/TA/EHL/FHL/peroneals/PTT, palpable pedal pulses, brisk CR, foot and toes w/w/p. Right ankle: INSPECTION: skin intact without erythema or swelling. RANGE OF MOTION: full and painless range of motion without crepitus. Plantar flexion 50. Dorsiflexion 10. PALPATION: no pain is noted on palpation. TESTS: Thompson-Daughtery test negative. MUSCLE STRENGTH: 5/5, intact GS/TA/EHL/FHL/PTT/peroneals. FRACTURE: none. WOUNDS: none noted. STABILITY: no gross instability noted. DISTAL NEURVASCULAR EXAM SILT in SPN/DPN/TN distributions, motor intact GS/TA/EHL/FHL/peroneals/PTT, palpable pedal pulses, brisk CR, foot and toes w/w/p. IMAGING: All imaging personally reviewed and interpreted with findings documented here Updated X-ray left ankle performed [AT THIS VISIT] demonstrates no acute osseous abnormality. Calcaneal spurring noted. No change from previous x-ray [APPROXIMATELY TWO MONTHS PRIOR TO THIS VISIT]. ASSESSMENT: Encounter Diagnoses Code Name Primary? • M25.572 Acute left ankle pain Yes • M76.62 Insertional tendinopathy of left Achilles tendon • M77.52 Retrocalcaneal bursitis, left RECOMMENDATIONS: PLAN: MR ANKLE WITHOUT IV CONTRAST - LEFT - [Future] Clinical findings and any available imaging studies/results were reviewed with the patient/family and following recommendations were made: RECOMMENDATIONS/PLAN: Additional testing: MRI ordered Further Intervention: Pending imaging/test results Weight bearing Status: WBAT Assistive Devices: None Activity Status: avoid aggravating activities and avoid high impact activities Therapy: Home exercise program recommended and reviewed. Health Management: Physical activity level reviewed with the patient. Home modalities: RICE protocol for pain/swelling and home modalities reviewed with the patient Medications: TOPICAL Medicated Cream/Gel Prescribed Orthotics: Arizona Brace recommended and fitted and applied Sports/Gym Status: no gym or sports allowed Followup: For MRI review",
+        "associated_referrals": ["73610 (CPT®) - RADIOLOGIC EXAMINATION, ANKLE, COMPLETE, MINIMUM OF THREE VIEWS"]
+      },
+      "expected_output": {
+        "request_id": "MRI-ANKLE-APPROVE-4",
+        "cpt_code": "73721",
+        "decision": "APPROVE",
+        "rationale": "MRI of the left ankle without contrast is medically indicated to evaluate persistent and worsening left ankle pain following both pain and Achilles tendinitis treated with provider-directed conservative management. The patient completed 4–6 weeks of formal physical therapy and over 6 weeks of CAM boot immobilization with only partial improvement, and subsequently developed new severe posterior medial ankle pain with swelling and skin discoloration that is functionally limiting. Updated left ankle X-rays obtained at this visit show no acute osseous abnormality. Per Cigna/eviCore Musculoskeletal Imaging Guidelines v2.0.2025, MRI ankle without contrast is indicated for persistent ankle pain and tendinitis at least 6 weeks of conservative treatment when plain radiographs are non-diagnostic (Pages 175 and 177)",
+        "criteria_met": ["Persistent ankle pain after appropriate conservative treatment when radiographs are non-diagnostic."],
+        "criteria_not_met": [],
+        "policy_reference": {
+          "group_id": "",
+          "group_name": "",
+          "polic_id": ""
+        }
+      }
+}

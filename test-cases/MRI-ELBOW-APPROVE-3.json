@@ -1,0 +1,28 @@
+{
+      "test_id": "MRI-ELBOW-APPROVE-3",
+      "test_name": "",
+      "description": "",
+      "input": {
+        "request_id": "MRI-ELBOW-APPROVE-3",
+        "patient_guid": "29461030",
+        "cpt_code": "73221",
+        "procedure_name": "MR ELBOW WITHOUT IV CONTRAST - RIGHT",
+        "diagnosis_codes": ["S46.211A","M25.521"],
+        "referral_reason": "Pain",
+        "clinical_narrative": "CC: Right elbow pain HPI: 58 year old RHD male with right elbow pain x 1 week after lifting stove into truck. Pain description: intermittent at anterior elbow. Aggravating factors: holding things, weightbearing, throwing, getting up from chair. PT: none. Injections: none. NSAIDs: none. Denies numbness or tingling in hand. PMH: There is no previous medical history on file. PSH: Shoulder surgery procedure unlisted, laterality: right Leg/ankle surgery procedure unlisted, laterality: right Allergies: No known allergies. Social history: reports that he has never smoked. He has never used smokeless tobacco. He reports that he does not currently use alcohol. He reports that he does not use drugs. Physical Exam: Right elbow Inspection: swelling present, skin intact Range of motion: AROM 10–135, 90 supination, 90 pronation, PROM same Muscle strength: 5/5 flexion, 5/5 extension, 5/5 pronation, 4/5 supination Palpation: negative lateral epicondyle, negative radial head, negative medial epicondyle, negative UCL, negative olecranon, negative flexor pronator mass, negative extensor tendon mobile wad Ligaments: stable to varus, negative pain with valgus, negative milking maneuver, negative moving valgus stress test, negative posterolateral stress test Special tests: negative pain with resisted extension of wrist/middle finger Biceps: positive supination pain, positive hook test Neuro exam: SILT median, radial, ulnar, axillary; 5/5 EIP, IO, APB; 2+ radial pulse Left elbow Inspection: no swelling, skin intact Range of motion: AROM 0–135, 90 supination, 90 pronation Muscle strength: 5/5 flexion, 5/5 extension, 5/5 pronation, 5/5 supination Palpation: negative lateral epicondyle, negative radial head, negative medial epicondyle, negative UCL, negative olecranon, negative flexor pronator mass, negative extensor tendon mobile wad Ligaments: stable to varus, negative pain with valgus, negative milking maneuver, negative moving valgus stress test, negative posterolateral stress test Special tests: negative pain with resisted extension of wrist/middle finger Biceps: negative supination pain, negative hook test Neuro exam: SILT median, radial, ulnar, axillary; 5/5 EIP, IO, APB; 2+ radial pulse Imaging: Right elbow XR: no significant osteoarthritis, no fractures MRI right elbow: distal biceps rupture with retraction of tendon to antecubital fossa All imaging personally reviewed and interpreted with findings documented here. Assessment: Right elbow distal biceps rupture Plan: MRI obtained due to significant weakness Recommended right elbow distal biceps repair Conservative versus operative treatment discussed in detail Risks and benefits of surgery reviewed, including infection, stiffness, blood clots, risk of failure, and anesthesia risks Patient denies prior DVT Weight bearing status: WBAT Work status: out of work Sports/gym status: no gym or sports until cleared medically",
+        "associated_referrals": ["73080 (CPT®) - RADIOLOGIC EXAMINATION, ELBOW, COMPLETE, MINIMUM OF THREE VIEWS"]
+      },
+      "expected_output": {
+        "request_id": "MRI-ELBOW-APPROVE-3",
+        "cpt_code": "73221",
+        "decision": "APPROVE",
+        "rationale": "For MR ELBOW WITHOUT IV CONTRAST (CPT® 73221) ordered for suspected distal biceps tendon rupture, the applicable standard is the Cigna Musculoskeletal Imaging Guidelines v2.0.2025, Upper Extremity → Elbow Conditions (MS-20). Within MS-20, the guideline explicitly addresses this indication under (Ruptured Biceps Insertion at Elbow) Page 113 The guideline states: Ruptured Biceps Insertion at Elbow Conservative Treatment: No Advanced Imaging: When clinical exam is inconclusive or for preoperative planning: ◦ MRI Elbow without contrast (CPT® 73221) OR ◦ US Elbow (CPT® 76881 or CPT® 76882)” (Cigna Musculoskeletal Imaging Guidelines v2.0.2025, MS-20 Elbow Conditions, page 113) In this case, documentation describes an acute traumatic mechanism, objective examination findings consistent with distal biceps rupture, and a diagnosis of right distal biceps rupture with discussion of operative repair. Per MS-20, MRI of the elbow is supported for preoperative planning in ruptured biceps insertion and complete rupture of a named tendon, and failure of conservative treatment is not required.",
+        "criteria_met": [],
+        "criteria_not_met": [],
+        "policy_reference": {
+          "group_id": "",
+          "group_name": "",
+          "polic_id": ""
+        }
+      }
+}

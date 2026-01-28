@@ -1,0 +1,28 @@
+{
+      "test_id": "MRI-KNEE-APPROVE-7",
+      "test_name": "",
+      "description": "",
+      "input": {
+        "request_id": "MRI-KNEE-APPROVE-7",
+        "patient_guid": "26298146",
+        "cpt_code": "73721",
+        "procedure_name": "MR KNEE WITHOUT IV CONTRAST - RIGHT",
+        "diagnosis_codes": ["M25.561"],
+        "referral_reason": "right knee pain with locking",
+        "clinical_narrative": "24 yr old male with no sig PMHx c/o bilat knee pain for over 8 months. No h/o trauma. No swelling. Pt has pain on climbing stairs and when playing basketball. Pain is about 7/10. Pain is mostly with activity. No night pain. No swelling. PMHx None PSHx None ALL NKDA Meds None Review of Systems Constitutional: Negative. Eye: Negative. Ear/Nose/Mouth/Throat: Negative. Respiratory: Negative. Cardiovascular: Negative. Gastrointestinal: Negative. Genitourinary: Negative. Hematology/Lymphatics: Negative. Endocrine: Negative. Immunologic: Negative. Musculoskeletal: joint pain Integumentary: Negative. Neurologic: Negative. Psychiatric: Negative. All other systems are negative. PHYSICAL EXAM Well developed male in NAD. Hips FROM, no instability. Bilat Knees No effusion. Tenderness to palpation over distal pole of patella and lateral parapatella area. Pain on flexion and extension with crepitus and snapping. Neg med or lat joint line tenderness. No varus/valgus instability. Quad 4/5. Calves soft and nontender. FROM of ankles and feet. NVI distally. X-rays knees FINDINGS Right knee: No fracture or traumatic malalignment. Joint spacing is preserved. There is a 4.3 x 1.6 x 1.7 cm region of mixed lucency and sclerosis along the posterolateral margin of the distal femoral diaphysis, likely reflective of an NOF. There is no overlying cortical irregularity or soft tissue abnormality. No radiographic evidence of osteochondral lesion. The patella is appropriately positioned with asymmetric remodeling at the origin of the patellar tendon compared to the left. The soft tissues are grossly unremarkable. Left knee: No fracture or traumatic malalignment. Joint spacing is preserved. There is a 0.0 x 1.6 x 0.2 cm region predominance density posterolateral margin of the left femoral diaphysis, likely reflective of an NOF. There is no overlying cortical irregularity or soft tissue abnormality. No radiographic evidence of osteochondral lesion. The patella is appropriately positioned with normal morphology. The soft tissues are grossly unremarkable. IMPRESSION No acute abnormality of the right or left knee. Findings likely reflective of Sinding Larsen Johansen syndrome on the right. Probable bilateral nonossifying fibromas in the distal femoral diaphyses as detailed above. No cortical irregularity or overlying soft tissue abnormality. A/P Bilat Sinding Larsen Johansen syndrome. Cannot r/o plica causing snapping and crepitus with flexion/ext. Rec: Home icing. NSAIDs. Chopat strap. MRI of knees. RTC after MRI.",
+        "associated_referrals": ["REF269 (Custom) - AMB REFERRAL TO PHYSICAL THERAPY","·  73721 (CPT®) - MRI JNT OF LWR EXTRE W/O DYE","73562 (CPT®) - RADIOLOGIC EXAMINATION, KNEE, 3 VIEWS"]
+      },
+      "expected_output": {
+        "request_id": "MRI-KNEE-APPROVE-7",
+        "cpt_code": "73721",
+        "decision": "APPROVE",
+        "rationale": "The primary justification for MRI in this case is evaluation of a bone lesion, not assessment of suspected plica or mechanical knee pain. Plain radiographs demonstrate a “4.3 × 1.6 × 1.7 cm region of mixed lucency and sclerosis along the posterolateral margin of the distal femoral diaphysis, likely reflective of a nonossifying fibroma (NOF)”. Although a benign etiology is suggested, the diagnosis is not definitive, as reflected by qualifying language (“likely”) and the presence of mixed radiographic characteristics rather than classic pathognomonic features. Per Cigna/eviCore Musculoskeletal Imaging Guidelines v2.0.2025, MS-10.2 (Bone Tumor / Bone Lesion), Page 55, advanced imaging may be indicated without a conservative treatment requirement when: “Diagnosis [is] uncertain based on plain x-ray appearance.” This criterion is met because the lesion’s appearance is presumed but not conclusively characterized on radiographs alone. However, this request could reasonably be denied if the payer determines that the radiographic appearance is sufficiently characteristic of a benign nonossifying fibroma, such that no additional diagnostic clarification is required and observation alone is appropriate. The guideline allows—but does not mandate—MRI in cases of diagnostic uncertainty, leaving room for payer interpretation when imaging reports strongly favor a benign diagnosis. Importantly, suspected plica or mechanical knee symptoms do not independently support MRI approval in this case, as there is no documentation of recent (≤12 weeks) provider-directed conservative management specific to plica, and plica evaluation does not override imaging requirements under the knee pain or meniscal sections. Therefore, plica is not the approving indication and does not factor into the coverage determination.",
+        "criteria_met": [],
+        "criteria_not_met": [],
+        "policy_reference": {
+          "group_id": "",
+          "group_name": "",
+          "polic_id": ""
+        }
+      }
+}

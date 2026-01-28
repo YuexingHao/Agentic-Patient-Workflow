@@ -1,0 +1,28 @@
+{
+      "test_id": "MRI-SHOULDER-APPROVE-8",
+      "test_name": "",
+      "description": "",
+      "input": {
+        "request_id": "MRI-SHOULDER-APPROVE-8",
+        "patient_guid": "26731777",
+        "cpt_code": "73221",
+        "procedure_name": "MR SHOULDER WITHOUT IV CONTRAST - RIGHT",
+        "diagnosis_codes": ["M25.511"],
+        "referral_reason": "r/o tear; hx of partial thickness rotator cuff tear",
+        "clinical_narrative": "Encounter Date: [CURRENT VISIT] Referral Source: [REFERRING PROVIDER REMOVED] Chief Complaint: Right shoulder pain Athletic Activities: General exercise Occupation: Restaurant Owner History: [PATIENT] is a 51 year old male who presents today for evaluation of his right shoulder. He reports having pain for over 1 year. He does not recall a specific mechanism of injury. He states his pain is worsening as time goes on despite 5 months of PT, activity modification, medications and cortisone injections. He has pain at night. He has undergone an MRI scan. He is interested in non-operative treatment at this time. He denies numbness and tingling. Vitals: 5'10\"; 190 lbs Physical Exam: Physical exam reveals a healthy appearing male alert and orientated x3. Mood and affect are appropriate. He is ambulating with a slow and steady gait. The left shoulder has FROM. 2+ radial pulse. Skin intact. Normal sensation. The right shoulder has FE to 150, ER to 50, IR to T12. 2+ radial pulse. Skin intact. Normal sensation. Positive Hawkins'. Positive empty can. Negative active compression. There is tenderness to the AC joint. No tenderness to the bicipital groove. Diagnostic Imaging: An MRI scan of the right shoulder was performed at [IMAGING FACILITY REMOVED] on [APPROXIMATELY ONE YEAR PRIOR TO THIS VISIT]. I independently reviewed and interpreted the imaging which demonstrates a partial thickness rotator cuff tear, acromion spur. Impression: Right shoulder partial thickness rotator cuff tear, acromial osteophyte. Plan: Plan is for an updated MRI scan of the right shoulder given his persistent symptoms and his prior MRI is over 1 year old. of the right shoulder in anticipation of PRP injections, possible stem cell injection. We also discussed he may elect to consider surgery based on the MRI findings.",
+        "associated_referrals": [""]
+      },
+      "expected_output": {
+        "request_id": "MRI-SHOULDER-APPROVE-8",
+        "cpt_code": "73221",
+        "decision": "APPROVE",
+        "rationale": "Per the Cigna Musculoskeletal Imaging Guidelines v2.0.2025, Shoulder (MS-19), the request for MR Shoulder Without IV Contrast – Right is evaluated under the chronic shoulder pain / rotator cuff disease pathway. The documentation describes a 51-year-old male with right shoulder pain for over one year, with progressive worsening, nighttime pain, and functional limitation, despite extensive provider-directed conservative management, including approximately five months of formal physical therapy, activity modification, medications, and corticosteroid injections. This satisfies the MS-19 shoulder pain (page 95) and rotator cuff tear (page 97) requirement for failure of at least 6 weeks of conservative management within the most recent 12 weeks. Under MS-19, MRI is appropriate when chronic shoulder symptoms persist despite conservative treatment and when updated imaging is needed to further evaluate known rotator cuff pathology and guide ongoing management. In this case, updated MRI is being obtained to reassess the rotator cuff tear and inform next steps in care, including consideration of biologic injections and possible surgical intervention, depending on imaging findings. Accordingly, the request for MRI of the right shoulder without contrast is supported under MS-19, based on documented chronic symptoms, failed conservative management, known prior rotator cuff pathology, and the clinical need for updated diagnostic evaluation.",
+        "criteria_met": [],
+        "criteria_not_met": [],
+        "policy_reference": {
+          "group_id": "",
+          "group_name": "",
+          "polic_id": ""
+        }
+      }
+}

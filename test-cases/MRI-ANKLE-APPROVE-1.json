@@ -1,0 +1,28 @@
+{
+      "test_id": "MRI-ANKLE-APPROVE-1",
+      "test_name": "",
+      "description": "",
+      "input": {
+        "request_id": "MRI-ANKLE-APPROVE-1",
+        "patient_guid": "26100570",
+        "cpt_code": "73721",
+        "procedure_name": "MR ANKLE WITHOUT IV CONTRAST - LEFT",
+        "diagnosis_codes": ["S86.012A"],
+        "referral_reason": "Pain",
+        "clinical_narrative": "HPI: Wound is improving. Has some pain occasionally higher up on the calf muscle. Has been running, playing pickle ball, and biking. Left Ankle: Flap appears intact. Clean open wound just proximal to flap, no purulence. Distal wound closed. Approximately 2 cm x 1 cm wound proximal to flap. No swelling or bruising. No erythema. Range of motion 10–30 degrees plantarflexion. Assessment: Left ankle Achilles tendon rerupture complicated by wound dehiscence with persistent open wound. History of left ankle incision and drainage, washout of wound, sural flap, and FHL transfer. Recommendations and Plan: Continue wound care and debridements with [TREATING PHYSICIAN]. MRI left ankle to evaluate tendon healing. Weight bearing status: WBAT. Work status: Return to light duty. Sports and gym status: No gym or sports until medically cleared.",
+        "associated_referrals": [""]
+      },
+      "expected_output": {
+        "request_id": "MRI-ANKLE-APPROVE-1",
+        "cpt_code": "73721",
+        "decision": "APPROVE",
+        "rationale": "MRI of the left ankle without contrast is medically necessary to assess Achilles tendon healing following documented re-rupture and postoperative wound complications. Per Cigna Musculoskeletal Imaging Guidelines v2.0.2025 (page 178), MRI ankle without contrast is indicated for complete Achilles tendon rupture and does not require failure of conservative treatment.",
+        "criteria_met": [],
+        "criteria_not_met": [],
+        "policy_reference": {
+          "group_id": "",
+          "group_name": "",
+          "polic_id": ""
+        }
+      }
+}

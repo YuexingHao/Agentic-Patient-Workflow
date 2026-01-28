@@ -1,0 +1,28 @@
+{
+      "test_id": "MRI-ANKLE-DENY-2",
+      "test_name": "",
+      "description": "",
+      "input": {
+        "request_id": "MRI-ANKLE-DENY-2",
+        "patient_guid": "30314358",
+        "cpt_code": "73721",
+        "procedure_name": "MR ANKLE WITHOUT IV CONTRAST - RIGHT",
+        "diagnosis_codes": ["M76.71"],
+        "referral_reason": " peroneal tendonitis",
+        "clinical_narrative": "PODIATRIC SURGERY CLINIC NOTE HPI: 33 year old female presents to clinic for right ankle swelling since [APPROXIMATELY FOUR MONTHS PRIOR TO THIS VISIT]. Patient denies any trauma. States she was wearing heels to and from work and noted her ankle swelling. Only notes pain when swelling significantly increases. Of note was a soccer player in highschool but denies any history of ankle sprains. Has been using compression socks. PMH: [Medical History] [Medical History] Past Medical History Diagnosis Date • ANA positive • Iron deficiency PSH: [Surgical History] [Surgical History] Past Surgical History Procedure Laterality Date • FOOT SURGERY Right Allergies Allergies: Pollen Powder Dog Allergy: PMD: [PRIMARY CARE PHYSICIAN REMOVED] Review of Systems: GENERAL: (-) fever, (-) chills. EYES: (-) vision changes. HENT: (-) congestion, (-) throat pain, (-) ear pain. RESPIRATORY: (-) SOB, (-) cough. CARDIO: (-) chest pain. GI: (-) abdominal pain, (-) nausea, (-) vomiting, (-) diarrhea. GU: (-) urinary incontinence. MUSCULOSKELETAL: (-) other aches or pains. NEURO: (-) numbness, (-) weakness, (-) tingling, (-) headache, (-) dizziness, (-) LOC. PSYCH: (-) emotional distress. Physical Examination: VASC: DP/PT palpable, CFT < 3 x10 , TG warm to cool WNL, pedal hair present, no pitting edema DERM: no interdigital maceration, no xerosis, no open lesions, no signs of infection, normal toenails x10, hyperkeratotic lesions not present, +1 pitting edema noted to lateral malleolus with some TTP along peroneals NEURO: protective sensation grossly intact MUSC/ORTHO: muscle strength 5/5 for all muscle compartments across the ankle b/l, pedal joint ROM WNL, Right negative anterior ankle drawer test, TTP along peroneals, no pain on stress eversion Imaging: RAXR ([APPROXIMATELY TWO MONTHS PRIOR TO THIS VISIT]): no acute fracture, unremarkable Assessment 33 year old female with suspected right peroneal tendonitis Plan: Patient evaluated and chart reviewed XR reviewed, findings explained to patient Explained as noted continued swelling despite negative physical exam likely tendon inflammation, explained would recommend further advanced imaging at this time, patient understood and amenable may WBAT in sneaker Rx right ankle MRI RTC after MRI Patient seen and examined with attending Plan discussed with attending",
+        "associated_referrals": ["73610 (CPT®) - RADIOLOGIC EXAMINATION, ANKLE, COMPLETE, MINIMUM OF THREE VIEWS"]
+      },
+      "expected_output": {
+        "request_id": "MRI-ANKLE-DENY-2",
+        "cpt_code": "73721",
+        "decision": "DENY",
+        "rationale": "MRI of the right ankle without contrast is not medically indicated at this time for suspected peroneal tendinitis. Although the patient has experienced right ankle swelling for approximately four months, documented conservative management has been limited to compression therapy without mention of > 6 weeks trial and without evidence of provider-directed physical therapy, immobilization, medication trial, or structured home exercise program. Physical examination demonstrates preserved strength, no instability, and relatively mild findings. Plain radiographs obtained prior to the request show no acute osseous abnormality. Per Cigna/eviCore Musculoskeletal Imaging Guidelines v2.0.2025, MRI ankle without contrast for tendinitis requires persistent symptoms despite completion of appropriate provider-directed conservative treatment, which has not been adequately demonstrated in this case (Page 177).",
+        "criteria_met": [],
+        "criteria_not_met": ["No completed course > 6 weeks of conservative treatment"],
+        "policy_reference": {
+          "group_id": "",
+          "group_name": "",
+          "polic_id": ""
+        }
+      }
+}

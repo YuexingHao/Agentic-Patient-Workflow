@@ -1,0 +1,28 @@
+{
+      "test_id": "MRI-KNEE-APPROVE-8",
+      "test_name": "",
+      "description": "",
+      "input": {
+        "request_id": "MRI-KNEE-APPROVE-8",
+        "patient_guid": "26483853",
+        "cpt_code": "73721",
+        "procedure_name": "MR KNEE WITHOUT IV CONTRAST - LEFT",
+        "diagnosis_codes": ["M23.92"],
+        "referral_reason": "Left knee pain",
+        "clinical_narrative": "Post-procedure Diagnoses Acute internal derangement of left knee [M23.92] 55 y/o male s/p Left THA, DOS [APPROXIMATELY FOUR YEARS PRIOR TO THIS VISIT], now 2.5 months s/p R THA, reports he's doing very well in regard to the hips. Denies any pain or issues after surgery. Reports he wanted to walk on treadmill for exercise, reports he was walking for about 45 minutes. After he lifted some tiles off the floor and left knee gave out on him. Complaining of left > right knee pain up to 10/10 in severity, worse with weight bearing and bending the knee. Notes occasional buckling and instability of the knee. GEN Alert, awake, NAD GAIT Antalgic, cane L SIDE HIP Posteriolateral incision c/d/i, no erythema/drainage. Leg lengths clinically equal. No pain with PROM of hip. Good hip strength in ABD/FLEX. NVI distally with warm perfused sensate foot and TA/EHL/GS muscles firing. R HIP Posteriolateral incision c/d/i, no erythema/drainage. Leg lengths clinically equal. No pain with PROM of hip. Good hip strength in ABD/FLEX. NVI distally with warm perfused sensate foot and TA/EHL/GS muscles firing. IMAGING Hip/pelvis xrays taken in the office today show well fixed uncemented bilateral total hip implants in good position. No fxs/progressive radiolucent lines/subsidence. Good restoration of offset/leg lengths. RIGHT KNEE EXAM No deformity or atrophy. Mild swelling, small effusion. No erythema or ecchymosis. TTP over anteromedial knee. ROM 0-120 with pain, no crepitus. No APVVI. Stable patellar tracking. 5/5 quads/HS, no extensor lag. Calf soft and non-tender. Homans. NVID. LEFT KNEE EXAM No deformity or atrophy. Mild swelling, small effusion. No erythema or ecchymosis. TTP over anteromedial knee. ROM 0-120 with pain, no crepitus. No APVVI. McMurray. Stable patellar tracking. 5/5 quads/HS, no extensor lag. Calf soft and non-tender. Homans. NVID. IMAGING (reviewed and interpreted by me today) Bilateral knee xrays show normal alignment. No fractures. Mild arthritis. Joint spaces preserved. No obvious bony lesions. LARGE JOINT INJECTION / ARTHROCENTESIS Bilateral knee Procedural Indications Pain Details 21 G needle, anterolateral approach Medications (Right) 50 mL bupivacaine 0.25 % 2 mL lidocaine 10 mg/mL 40 mg triamcinolone acetonide 40 MG/ML Medications (Left) 50 mL bupivacaine 0.25 % 2 mL lidocaine 10 mg/mL 40 mg triamcinolone acetonide 40 MG/ML Outcome Tolerated well, no immediate complications. Procedure, treatment alternatives, risks and benefits explained, specific risks discussed. Consent was given by the patient. Immediately prior to procedure a time out was called to verify the correct patient, procedure, equipment, support staff and site/side marked as required. Patient was prepped and draped in the usual sterile fashion. Assessment / Plan 3+ yrs s/p L THA, DOS [APPROXIMATELY FOUR YEARS PRIOR TO THIS VISIT], doing well 2.5 months s/p R THA, DOS [APPROXIMATELY THREE MONTHS PRIOR TO THIS VISIT], doing well Bilateral knee pain s/p twisting injury, instability, medial joint OTC meds PRN pain Bilateral knee CI today MRI L knee r/o internal derangement of the knee Follow up for MRI review",
+        "associated_referrals": ["72170 (CPT®) - RADIOLOGIC EXAMINATION, PELVIS, ONE OR TWO VIEWS", "73564 (CPT®) - RADIOLOGIC EXAMINATION, KNEE, COMPLETE, 4 OR MORE VIEWS"]
+      },
+      "expected_output": {
+        "request_id": "MRI-KNEE-APPROVE-8",
+        "cpt_code": "73721",
+        "decision": "APPROVE",
+        "rationale": "MRI of the left knee without contrast is medically necessary for evaluation of suspected internal derangement. The patient sustained an acute twisting injury with subsequent instability and severe pain, and physical examination documents a knee effusion. Plain radiographs were non-diagnostic. Per Cigna Spine and Musculoskeletal Imaging Guidelines v7.0 (2024), Knee Imaging MS-25 under Meniscus Tear, Page 158, conservative treatment is not required when at least two qualifying criteria are met, which are satisfied in this case.",
+        "criteria_met": [],
+        "criteria_not_met": [],
+        "policy_reference": {
+          "group_id": "",
+          "group_name": "",
+          "polic_id": ""
+        }
+      }
+}

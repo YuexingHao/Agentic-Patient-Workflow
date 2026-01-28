@@ -1,0 +1,28 @@
+{
+      "test_id": "MRI-ELBOW-DENY-1",
+      "test_name": "",
+      "description": "",
+      "input": {
+        "request_id": "MRI-ELBOW-DENY-1",
+        "patient_guid": "26883361",
+        "cpt_code": "73221",
+        "procedure_name": "MR ELBOW WITHOUT IV CONTRAST - LEFT",
+        "diagnosis_codes": ["M25.522"],
+        "referral_reason": "Pain, neuropathy of hands",
+        "clinical_narrative": "41-year-old male who comes in for for a physical. He complains of neuropathy of the left hand. For that he will see Neurology. He complains of pain in his shoulders and in his the elbow. -both left side. With the MRIs of the left shoulder and left elbow. We are doing blood work and a physical. His vitals are all stable. He is on no medications. Chief Complaint Physical Active Problem List: Gastroesophageal reflux disease without esophagitis Hydrocele in adult Pain of right hip joint Varicocele Medications (Reviewed in this Encounter by: [CLINICIAN]) Name Status cholecalciferol 1.25 Mg (50000 Ut) Capsule Take 1 capsule (50,000 Units) by mouth Every Week for 56 days. Discontd (Initial Prescription) Epinephrine (epipen 2-Pak) 0.3 Mg/0.3ml Solution Auto-injector Inject 0.3 ml (0.3 mg) into the muscle area as directed See Administration Instructions. Discontd (Initial Prescription) Allergies No Known Allergies. Review of Systems Constitutional: Negative. HENT: Negative. Eyes: Negative. Respiratory: Negative. Cardiovascular: Negative. Gastrointestinal: Negative. Endocrine: Negative. Genitourinary: Negative. Musculoskeletal: Positive for arthralgias, joint swelling and myalgias. Skin: Negative. Allergic/Immunologic: Negative. Neurological: Negative. Hematological: Negative. Psychiatric/Behavioral: Negative. Objective Vitals Date & Time [APPROXIMATELY NINE MONTHS PRIOR TO THIS VISIT] BP 128/80 P 88 RR 18 SaO2 99% HT 5' 5\" WT 160 lb Physical Exam Vitals reviewed. Constitutional: Appearance: Normal appearance. HENT: Head: Normocephalic. Nose: Nose normal. Eyes: Extraocular Movements: Extraocular movements intact. Conjunctiva/sclera: Conjunctivae normal. Pupils: Pupils are equal, round, and reactive to light. Cardiovascular: Rate and Rhythm: Normal rate and regular rhythm. Pulses: Normal pulses. Pulmonary: Effort: Pulmonary effort is normal. Breath sounds: Normal breath sounds. Abdominal: General: Bowel sounds are normal. Musculoskeletal: General: Normal range of motion. Cervical back: Normal range of motion. Skin: General: Skin is warm. Neurological: General: No focal deficit present. Mental Status: He is oriented to person, place, and time. Psychiatric: Mood and Affect: Mood normal. Behavior: Behavior normal. Thought Content: Thought content normal. Judgment: Judgment normal. Assessment plan Seen today for physical. Diagnoses and all orders for this visit: Neuropathy of left hand (Primary) AMB REFERRAL TO NEUROLOGY Pain in shoulder region, left MR SHOULDER WITHOUT IV CONTRAST - LEFT; Future Pain in joint of left elbow MR ELBOW WITHOUT IV CONTRAST - LEFT; Future Mixed hyperlipidemia CBC W/ PLATELETS+ DIFF (COMPLETE) COMPLETE METABOLIC PROFILE W/GLUCOSE LEVEL HEMOGLOBIN A1C HEPATIC FUNCTION PANEL LIPID PROFILE Screening for malignant neoplasm of prostate PSA,TOTAL STD (male) CHLAMYDIA/GONOCOCCUS AMPLIFICATION RPR (MONITOR) W/RFX TO TITER HEPATITIS B CORE AB TEST HEPATITIS B SURFACE ANTIGEN HEPATITIS C VIRUS AB W/RFX HCV RNA (PCR/NAAT) HIV-1/2/P24 AB/AG (4TH GENERATION) W/RFX HEPATITIS B SURFACE AB (QL) Other fatigue CBC W/ PLATELETS+ DIFF (COMPLETE) FERRITIN IRON + TIBC THYROID EVALUATION (FT4,TSH) VITAMIN B12 + FOLATE VITAMIN D,25-HYDROXY Blood work done in the office",
+        "associated_referrals": ["REF231 (Custom) - AMB REFERRAL TO NEUROLOGY"]
+      },
+      "expected_output": {
+        "request_id": "MRI-ELBOW-DENY-1",
+        "cpt_code": "73221",
+        "decision": "DENY",
+        "rationale": "Per the Cigna Musculoskeletal Imaging Guidelines v2.0.2025, Upper Extremity → Elbow (MS-20), the request for MR Elbow Without IV Contrast – Left is evaluated under the General Elbow Pain pathway (page 111). The documentation describes a 41-year-old male presenting for a routine physical, with nonspecific complaints of left elbow pain and left hand neuropathy, without a focused elbow injury, discrete elbow pathology, or abnormal elbow examination. There is no documentation of prior plain radiographs of the left elbow, no objective findings on physical exam localizing pathology to the elbow, and no documented course of provider-directed conservative management (e.g., physical therapy, activity modification, NSAIDs) with reassessment. Under MS-20, advanced imaging of the elbow is not supported for nonspecific pain without failure of conservative treatment and appropriate initial imaging, and MRI is not indicated solely as part of a general physical or broad symptom screening. As such, the request for MRI of the left elbow is not supported, given insufficient clinical justification and failure to meet guideline criteria.",
+        "criteria_met": [],
+        "criteria_not_met": [],
+        "policy_reference": {
+          "group_id": "",
+          "group_name": "",
+          "polic_id": ""
+        }
+      }
+}

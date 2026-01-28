@@ -1,0 +1,28 @@
+{
+      "test_id": "MRI-SHOULDER-APPROVE-7",
+      "test_name": "",
+      "description": "",
+      "input": {
+        "request_id": "MRI-SHOULDER-APPROVE-7",
+        "patient_guid": "26664145",
+        "cpt_code": "73221",
+        "procedure_name": "MR SHOULDER WITHOUT IV CONTRAST - RIGHT",
+        "diagnosis_codes": ["M75.101"],
+        "referral_reason": "Rotator Cuff Injury",
+        "clinical_narrative": "[CURRENT VISIT] Encounter Date: [CURRENT VISIT] Previous Surgery: [APPROXIMATELY TWELVE YEARS PRIOR TO THIS VISIT] – Right pectoralis major transfer [APPROXIMATELY FIFTEEN YEARS PRIOR TO THIS VISIT] – Left biceps tenodesis Chief Complaint: Right shoulder pain History of Present Illness: [PATIENT] is a 64-year-old female well known to the practice who presents for evaluation of progressively worsening right shoulder pain. Over the past six months, she reports a catching sensation in the shoulder. She has completed a course of physical therapy without relief. She endorses nighttime pain. She denies numbness or tingling. Physical Examination: General: Healthy-appearing female, alert and oriented x3. Mood and affect are appropriate. Ambulates with a slow and steady gait. Right Shoulder: Range of motion: Forward elevation to 150 degrees, external rotation to 45 degrees, internal rotation to T10. Special tests: Negative Hawkins, negative O’Brien’s, negative apprehension, negative dynamic labral shear. Strength: 5/5 with resisted forward elevation and resisted external rotation. Palpation: No tenderness over the acromioclavicular joint. Tenderness to palpation over the bicipital groove. Diagnostic Imaging: An MRI of the right shoulder obtained approximately three years prior to this visit was independently reviewed and interpreted. Imaging demonstrated a tear of the right supraspinatus tendon. Impression: Right shoulder rotator cuff tear. Plan: Order an updated MRI of the right shoulder for further evaluation. Follow up after imaging for review of results and discussion of next steps. All questions were answered, and the patient is in agreement with the plan.",
+        "associated_referrals": [""]
+      },
+      "expected_output": {
+        "request_id": "MRI-SHOULDER-APPROVE-7",
+        "cpt_code": "73221",
+        "decision": "APPROVE",
+        "rationale": "While the patient has completed physical therapy without relief, the documentation does not specify the duration or confirm that conservative management occurred within the most recent 12 weeks. Strict application of MS-19 would typically require clarification of conservative care timing; however, the request was approved in practice, potentially based on known prior rotator cuff tear and interval clinical worsening warranting updated imaging. Or it's possible that more information was requested.",
+        "criteria_met": [],
+        "criteria_not_met": [],
+        "policy_reference": {
+          "group_id": "",
+          "group_name": "",
+          "polic_id": ""
+        }
+      }
+}

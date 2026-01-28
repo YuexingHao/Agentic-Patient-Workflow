@@ -1,0 +1,28 @@
+{
+      "test_id": "MRI-KNEE-APPROVE-9",
+      "test_name": "",
+      "description": "",
+      "input": {
+        "request_id": "MRI-KNEE-APPROVE-9",
+        "patient_guid": "26593022",
+        "cpt_code": "73721",
+        "procedure_name": "MR KNEE WITHOUT IV CONTRAST - RIGHT",
+        "diagnosis_codes": ["M25.561","S83.8X1A"],
+        "referral_reason": "eval for medial meniscus tear",
+        "clinical_narrative": "HPI: 27 year old male presenting for evaluation of his right knee. The patient was playing basketball [APPROXIMATELY FIVE MONTHS PRIOR TO THIS VISIT] when he landed awkwardly and felt a pop on the lateral aspect of his knee. He had immediate swelling and stopped playing. Over the next few weeks the swelling diminished and he began playing sports again. He is currently able to play basketball 1 time per week but limits himself because every time he plays he has a recurrent effusion. Medical History No past medical history on file. Surgical History No past surgical history on file. Medications - Previous to this Encounter Current Outpatient Medications Medication Sig Dispense Refill • aluminum-magnesium hydroxide-simethicone (MAALOX MULTI SYMPTOM MAX ST) 400-400-40 MG/5ML Suspension Take 30 mL by mouth Every 6 Hours As Needed for Indigestion. 769 mL 0 • famotidine (PEPCID) 20 MG Tablet Take 1 tablet by mouth 2 Times a Day for 30 doses. 30 tablet 0 No current facility-administered medications for this visit. Review of patient's allergies indicates no active allergies. Physical Exam: Examination of the right knee demonstrates the skin to be intact. There is a small palpable effusion. Range of motion is from 0-130 degrees. There is no pain with patellar compression. Less than 2 quadrants of lateral patellar translation. The patella tracks normally within its groove with range of motion. There is no patellar crepitus. There is tenderness to palpation of the lateral joint lines with a painful McMurray's/Thessaly. No pain medially. 1A Lachman, stable to posterior drawer, stable to varus and valgus stress at 0° and 30°. Symmetric dial examination at 30° and 90°. Patient is able to perform a straight leg raise. Fires IP, quadriceps, hamstrings, TA, EHL and gastrocnemius muscles. Sensation is intact in the distribution of the sural, saphenous, tibial, superficial peroneal and deep peroneal nerves. 2+ DP and PT pulses. Toes warm and well perfused. Diagnostic Imaging Interpretation: I independently reviewed, interpreted, and discussed the following images with [PATIENT]: [APPROXIMATELY TWO DAYS PRIOR TO THIS VISIT]: AP, lateral and sunrise views demonstrate very mild patellofemoral degenerative changes without significant joint space compromise. Please note: Only billing technical fees; x-ray officially will be read remotely by [RADIOLOGY GROUP]. Assessment: 27 year old male with clinical concern for lateral meniscus tear her Plan: Given his tenderness to palpation over the lateral joint line and mechanism of injury I am concerned about a potential lateral meniscus tear. The patient is thus indicated for an MRI scan to evaluate the integrity of the lateral meniscus and he is in agreement with this plan. He will follow up with me following the results of his MRI scan. All questions were answered in the office today.",
+        "associated_referrals": [""]
+      },
+      "expected_output": {
+        "request_id": "MRI-KNEE-APPROVE-9",
+        "cpt_code": "73721",
+        "decision": "APPROVE",
+        "rationale": "MRI of the right knee without contrast is medically necessary to evaluate a suspected meniscus tear. The patient sustained an acute twisting injury while playing basketball, experienced immediate swelling, and continues to have recurrent knee effusions with activity. Physical examination demonstrates lateral joint line tenderness with painful McMurray’s and Thessaly testing, which is highly suggestive of meniscus pathology. Plain radiographs are non-diagnostic. Per Cigna Spine and Musculoskeletal Imaging Guidelines v7.0, MS-16.3 Meniscus Tear, Page 158, conservative treatment is not required when at least two qualifying criteria are met, which are satisfied in this case.",
+        "criteria_met": [],
+        "criteria_not_met": [],
+        "policy_reference": {
+          "group_id": "",
+          "group_name": "",
+          "polic_id": ""
+        }
+      }
+}

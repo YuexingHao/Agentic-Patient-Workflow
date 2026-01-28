@@ -1,0 +1,28 @@
+{
+      "test_id": "MRI-LUMBAR-APPROVE-4",
+      "test_name": "Ataxia and abnormal gait MRI",
+      "description": "",
+      "input": {
+        "request_id": "MRI-LUMBAR-APPROVE-4",
+        "patient_guid": "29777555",
+        "cpt_code": "72158",
+        "procedure_name": "MRI LUMBAR SPINE W/O & W/DYE",
+        "diagnosis_codes": ["R27.0", "R20.0", "R20.2"],
+        "referral_reason": "ataxia and abnormal sensation in legs. please assess for cns lesions.",
+        "clinical_narrative": "HISTORY OF PRESENT ILLNESS: 60F here for follow-up of leg numbness and gait instability. Has done [APPROXIMATELY ONE MONTH OF PHYSICAL THERAPY PRIOR TO THIS VISIT] without much improvement in her gait. Continues to have a tingling feeling in the front of her legs, her thighs and her calves. No back pain. No radiation down the legs. Also has trouble keeping her balance. [Medical History] Past Medical History Diagnosis Anemia Genital herpes GERD (gastroesophageal reflux disease) Heart murmur Hypertension Lumbar disc herniation l4-5 OTHER g2p1a1m, no h/o abnl paps Outpatient Medications Marked as Taking for (Office Visit) Medication  Sig Dispense  Refill amLODIPine 5 MG Tablet Take 1 tablet (5 mg) by mouth Daily.  — — atorvastatin 20 MG Tablet — — — losartan potassium-HCTZ 100-25 MG Tablet  — — — spironolactone (ALDACTONE) 25 MG Tablet — — — Allergies: Trees, Grasses, Bee Pollen, Dog, Cat Physical Exam: NAD Vitals BP: 136/88 Site: Left Arm Position: Sitting Cuff Size: Large SaO₂: 97% Comments: WT: Pt declined Motor: 5/5 Sensation: intact Gait: Unsteady gait with inability to tandem walk Impression/Plan: Ataxia (Primary) Numbness and tingling Favor checking MRIs to assess for lesions which could be consistent with multiple sclerosis. MR BRAIN WITHOUT IV CONTRAST; [FUTURE] MR CERVICAL SPINE WITH + WITHOUT IV CONTRAST; [FUTURE] MR THORACIC SPINE WITHOUT IV CONTRAST; [FUTURE] MR LUMBAR SPINE WITHOUT IV CONTRAST; [FUTURE] AMB REFERRAL TO NEUROLOGY Follow up as needed.",
+        "associated_referrals": ["REF231 (Custom) - AMB REFERRAL TO NEUROLOGY","70553 (CPT®) - MRI BRN BRN STEM C-/C+", "MRI NECK SPINE W/O & W/DYE", "72157 (CPT®) - MRI CHEST SPINE W/O & W/DYE"]
+      },
+      "expected_output": {
+        "request_id": "MRI-LUMBAR-APPROVE-4",
+        "cpt_code": "72158",
+        "decision": "APPROVE",
+        "rationale": "MRI of the lumbar spine is medically necessary per Cigna Head Imaging Guidelines, HD-3.1 (Ataxia), page 27, due to documented gait ataxia and bilateral lower-extremity sensory abnormalities concerning for central nervous system pathology, including possible demyelinating disease. Spinal imaging is appropriate as part of a comprehensive MS/CNS lesion evaluation and is not subject to conservative spine pain treatment requirements.",
+        "criteria_met": [],
+        "criteria_not_met": [],
+        "policy_reference": {
+          "group_id": "",
+          "group_name": "",
+          "polic_id": ""
+        }
+      }
+}

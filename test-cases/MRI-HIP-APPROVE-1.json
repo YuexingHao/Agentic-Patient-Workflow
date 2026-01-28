@@ -1,0 +1,28 @@
+{
+      "test_id": "MRI-HIP-APPROVE-1",
+      "test_name": "",
+      "description": "",
+      "input": {
+        "request_id": "MRI-HIP-APPROVE-1",
+        "patient_guid": "25857650",
+        "cpt_code": "73721",
+        "procedure_name": "MR HIP WITHOUT IV CONTRAST - LEFT",
+        "diagnosis_codes": ["M25.552"],
+        "referral_reason": "Left hip pain",
+        "clinical_narrative": "Interval history: Pt reports continued left hip pain unimproved since last visit, she is unable to sleep at night because of this. She had a new fall recently and had XR done at [FACILITY] showing possible ramus fx or just skin fold. HPI: 60 y/o woman with longstanding h/o left hip pain. Pain has been going on for several years and getting progressively worse. Pt had septic hip when she was an adolescent. Pt also has history of laminectomy in [APPROXIMATELY NINE YEARS PRIOR TO THIS VISIT]. The pain is located over the anterior groin and thigh. The pain can get up to a 8 in severity. Pt is having a hard time walking and putting on shoes/socks. Pain is worse with prolonged wt bearing activities and better with rest. Pt uses cane for ambulation. PMH Hypertension Rheumatoid arthritis, unspecified Aneurysm PSH LAMINECTOMY REPAIR, NERVE, ULNAR, BILATERAL Laterality: Left HIP REPLACEMENT ALLERGIES No Known Allergies SOCIAL reports that she has quit smoking. Her smoking use included cigarettes. She has never used smokeless tobacco. MEDS HYDROcodone-acetaminophen, amLODIPine, ibuprofen, rosuvastatin, upadacitinib, and vitamin B-12 Review of Systems: Constitutional: patient well nourishsed, no fever HEENT: no vision changes, no oral abnormalities Cardiovascular: No chest pain, no palpitations Respiratory: No SOB, no cough Gastrointestinal: Normal appetite, no abdominal pain Endocrine: no fatigue, no hair loss Remainder of ROS per HPI Physical Exam: Constitutional: General Appearance: healthy-appearing, well-nourished, and well-developed. obese (30-39) Orientation: alert & oriented x 3 to person/place/time. Level of Distress: NAD. Skin: warm,dry Mood: normal mood and affect and alert. Head: normocephalic and atraumatic. Eyes: Pupils equal and extraocular movements grossly intact. Knees: Ambulation and Gait: trendelenburg gait, uses a cane Right hip: no skin lesions/previous incisions, legs clinically equal, No pain over greater trochanter, pain with passive hip flexion and IR, -FADIR, no fixed hip flexion or adduction contractures, 5/5 muscle strength throughout, firing TA/EHL/GS muscles, warm/perfused /sensate foot Left hip: no skin lesions/previous incisions, legs clinically equal, pain with passive hip flexion/IR/ER/ADD/ABD, -FADIR, non tender over the greater trochanter, no fixed hip flexion or adduction contractures, 5/5 muscle strength throughout, firing TA/EHL/GS muscles, warm/perfused /sensate foot imaging: xrays of the hip and pelvis taken today in the office personally reviewed and show moderate left hip osteoarthritis. XR of left hip from [APPROXIMATELY THREE WEEKS PRIOR TO THIS VISIT]. There is no evidence of avascular necrosis, fracture, or dislocation. The hip joint space is preserved without spurring. Multiple circumscribed densities likely representing phleboliths overlying the visualized pelvis. moderate left hip arthritis MRI of the left hip to re evaluate, persistent hip pain un improved with therapy and NSAIDs",
+        "associated_referrals": [""]
+      },
+      "expected_output": {
+        "request_id": "MRI-HIP-APPROVE-1",
+        "cpt_code": "73721",
+        "decision": "APPROVE",
+        "rationale": "Under the Cigna Musculoskeletal Imaging Guidelines v2.0.2025, Hip (MS-24), MRI for routine chronic, nontraumatic hip pain generally does require documentation of ≥6 weeks of provider-directed conservative management within the most recent 12 weeks, following initial radiographs, with persistent symptoms on re-evaluation. However, this timing requirement is not absolute. The guideline allows MRI without strict adherence to the 6-week/12-week rule when imaging is requested to clarify diagnostic uncertainty not explained by X-ray, such as concern for occult pathology, inflammatory or post-infectious sequelae, or trauma-related injury, or when symptoms are disproportionate to radiographic findings. In this case, because MRI is being used to evaluate persistent, severe hip pain in the setting of a recent fall with possible findings for fracture (possible ramus fx), the request can be supported without rigid enforcement of the conservative-care timing requirement (Page 146)",
+        "criteria_met": [],
+        "criteria_not_met": [],
+        "policy_reference": {
+          "group_id": "",
+          "group_name": "",
+          "polic_id": ""
+        }
+      }
+}

@@ -1,0 +1,28 @@
+{
+      "test_id": "MRI-ANKLE-DENY-1",
+      "test_name": "",
+      "description": "",
+      "input": {
+        "request_id": "MRI-ANKLE-DENY-1",
+        "patient_guid": "21267693",
+        "cpt_code": "73721",
+        "procedure_name": "MR ANKLE WITHOUT IV CONTRAST - RIGHT",
+        "diagnosis_codes": ["S93.401A"],
+        "referral_reason": "Right ankle pain",
+        "clinical_narrative": "Follow up HPI Patient follow-up for right medial ankle discomfort. Still continues to have difficulty bearing weight as per the patient without significant discomfort. Pain medial. Worse activity better with rest. Using bracing crutches as recommended. No other new issues or injuries since last visit. Initial history Patient is a 25-year-old female who presents the office today for evaluation of right ankle pain which began [EARLIER IN THE WEEK PRIOR TO THIS VISIT] after injury while wearing heels. Patient states she was wearing high heels and rolled her right ankle, patient unaware of exactly how the ankle rolled but just ended on the floor. Patient states she was seen at [URGENT CARE FACILITY] where x-rays were taken and there was a question of medial malleolus fracture. Patient was provided with a postop shoe to wear and told to follow up as an outpatient with orthopedics. Patient states he does have pain localized to the inside of right ankle which is aggravated with walking. Patient admits to minimal ankle swelling but notices some swelling in her toes. Physical exam General Examination GENERAL APPEARANCE: alert and oriented, in no acute distress, well developed, well nourished. Gait Antalgic with crutches Right ankle INSPECTION: skin intact with minimal swelling RANGE OF MOTION: limited secondary to pain. PALPATION: tenderness over medial deltoid complex TESTS: Thompson-Daughtery test negative. MUSCLE STRENGTH: 5/5, intact GS/TA/EHL/FHL/PTT/peroneals. STABILITY: no gross instability noted. DISTAL NEURVASCULAR EXAM SILT in SPN/DPN/TN distributions, motor intact GS/TA/EHL/FHL/peroneals/PTT, palpable pedal pulses, brisk CR, foot and toes w/w/p. IMAGING: All imaging personally reviewed and interpreted with findings documented here X-rays taken prior of the patient's right ankle ordered and independently reviewed by me demonstrate no acute or chronic osseous abnormalities. ASSESSMENT: Encounter Diagnoses Code Name Primary? • S93.401A Moderate right ankle sprain, initial encounter Yes RECOMMENDATIONS: PLAN: MR ANKLE WITHOUT IV CONTRAST - RIGHT - [Future] Additional testing: MRI ordered Further Intervention: Further Intervention: Pending imaging/test results Weight bearing Status: WBAT Assistive Devices: Crutches as needed for stability Activity Status: resume normal activities as tolerated, avoid aggravating activities, and avoid high impact activities Therapy: Home exercise program recommended and reviewed. Health Management: Physical activity level reviewed with the patient. Home modalities: RICE protocol for pain/swelling and home modalities reviewed with the patient Orthotics: arizona brace to be continued Work Status: No work until follow-up Sports/Gym Status: No gym Followup: For MRI review",
+        "associated_referrals": [""]
+      },
+      "expected_output": {
+        "request_id": "MRI-ANKLE-DENY-1",
+        "cpt_code": "73721",
+        "decision": "DENY",
+        "rationale": "MRI of the right ankle without contrast is not medically indicated at this time. The patient has an acute moderate ankle sprain with symptoms present for less than one week. Plain radiographs were obtained and are non-diagnostic, but provider-directed conservative treatment has only recently been initiated and has not yet had an opportunity to fail. Per Cigna/eviCore Musculoskeletal Imaging Guidelines v2.0.2025 (Pages 175–176), MRI for ankle pain or ligamentous injury is indicated after failure of appropriate conservative treatment, which has not been demonstrated in this case.",
+        "criteria_met": ["Plain X-ray prerequisite"],
+        "criteria_not_met": ["≥6 weeks conservative treatment", "Not met indication for early MRI"],
+        "policy_reference": {
+          "group_id": "",
+          "group_name": "",
+          "polic_id": ""
+        }
+      }
+}

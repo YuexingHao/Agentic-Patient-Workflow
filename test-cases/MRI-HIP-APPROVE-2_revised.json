@@ -1,0 +1,28 @@
+{
+      "test_id": "MRI-HIP-APPROVE-2",
+      "test_name": "",
+      "description": "",
+      "input": {
+        "request_id": "MRI-HIP-APPROVE-2",
+        "patient_guid": "26650984",
+        "cpt_code": "73721",
+        "procedure_name": "MR HIP WITHOUT IV CONTRAST - LEFT",
+        "diagnosis_codes": ["M25.852"],
+        "referral_reason": "Left hip impingement",
+        "clinical_narrative": "Sports Medicine and Shoulder Surgery Follow Up Diagnosis: Sequelae of left hip impingement Left ITB syndrome History: [PATIENT] returns for f/u. Has completed a course of physical therapy. Notes improvement on strength. Has started biking, playing soccer and running at least one mile. After activity notes soreness and achy in the hip. 5/10 pain after running. Notes pain while prolong sitting. Exam: Visit Vitals BP 148/74 (Site: Right Arm, Patient Position: Sitting, Cuff Size: Large) Pulse 73 Resp 17 5' 11\" 170 lbs GENERAL: General Appearance: Appears well developed in no acute distress. Slow and steady gait, non-antalgic in nature. Psychologic: Orientation: Alert, Oriented x 3 Judgment: Normal Mood/Affect: Normal On exam of the left hip: Extension to 0 degrees. Flexion to 90 degrees. External rotation to 30 degrees. Internal rotation to 20 degrees. Provocative examination: Negative subspine. Negative trochanteric pain sign. Negative FABER. Positive FADIR. Without pain on an arc from 1-3 o'clock. Negative log roll or circumduction clunk. Strength: 5/5 hip flexion. 5/5 abduction. 5/5 adduction bilaterally. No pain with resisted adduction. Palpation at: ASIS: nontender Hip flexor: nontender Iliac crest: nontender Ischium: nontender Greater trochanter: nontender SI joint: nontender Adductor: nontender Pubic tubercle: nontender Positive Ober compared to the contralateral side. He is distally, neurovascularly intact. Data: I have reviewed the accuracy of the patient's medications information with the patient or authorized representative including prescriptions, over-the-counter, herbals, vitamins, minerals, dietary, and nutritional supplements. Any recent previous relevant medical and physical therapy notes and/or lab work was independently reviewed by me today. Diagnostic Imaging Interpretation: No images were obtained today in office. Assessment/Plan: We discussed the exam findings today at great length. At this time, we recommend proceeding with an MRI of the left hip to better evaluate for any structural cause for their symptoms. He will follow up in the office once the study is obtained. He agrees with the treatment plan. Testing/Imaging: MRI left hip Referrals/Intervention: Educated on proper execution of RICE therapy, which may include components of relative rest from aggravating activity, elevation to promote drainage of any swelling that may accumulate in the affected area, compression application (i.e.: ACE wrapping, compression stocking, etc.) to decrease any swelling of the area, and applying ice/heat to the affected area for 20 minutes of application and 20 minutes off. Follow-up: In person after advanced imaging. At the office visit today, all questions were answered and a thorough explanation for present and possible etiologies was discussed. A plan of care was formulated today after reviewing with the patient all potential conservative, interventional, and surgical options. The patient communicated understanding of our conversation and an acceptance to participate in the plan of care that was formulated today. The patient was advised to call our office with any further questions or unexpected deviation from the predicted course of recovery discussed in the office today. The patient was further advised to seek immediate treatment if any warning signs surface, as discussed in our office today.",
+        "associated_referrals": [""]
+      },
+      "expected_output": {
+        "request_id": "MRI-HIP-APPROVE-2",
+        "cpt_code": "73721",
+        "decision": "DENY",
+        "rationale": "Per the Cigna Musculoskeletal Imaging Guidelines v2.0.2025, Hip (MS-24), MRI of the hip for chronic, non-acute hip pain or suspected femoroacetabular impingement  requires that plain radiographs of the hip be obtained and reviewed prior to advanced imaging. In this case, although the patient has completed a course of physical therapy and continues to report activity-related hip pain with a positive FADIR test raising concern for intra-articular pathology, no hip X-ray is documented as having been performed or reviewed. Because the guideline does not exempt suspected FAI or post-PT persistent symptoms from the prerequisite radiographic evaluation, MRI approval is contingent on confirmation of prior hip radiographs. Accordingly, the request is conditionally supported pending documentation of prior hip X-ray, and would not be fully guideline-compliant at the time of review if such imaging cannot be verified.",
+        "criteria_met": [],
+        "criteria_not_met": [],
+        "policy_reference": {
+          "group_id": "",
+          "group_name": "",
+          "polic_id": ""
+        }
+      }
+}

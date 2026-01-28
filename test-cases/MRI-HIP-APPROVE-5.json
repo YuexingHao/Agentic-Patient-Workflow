@@ -1,0 +1,28 @@
+{
+      "test_id": "MRI-HIP-APPROVE-5",
+      "test_name": "",
+      "description": "",
+      "input": {
+        "request_id": "MRI-HIP-APPROVE-5",
+        "patient_guid": "29541290",
+        "cpt_code": "73721",
+        "procedure_name": "MR HIP WITHOUT IV CONTRAST - RIGHT",
+        "diagnosis_codes": ["S79.919A"],
+        "referral_reason": "HIP PAIN Hip pain traumatic, fracture (known or suspected)",
+        "clinical_narrative": "Encounter Date: [CURRENT VISIT] Subjective Chief Complaint: R hip pain s/p fall. History of Present Illness (HPI): 36 year old male with past medical history of Renal stones and Right wrist injury who presents to the office today complaining of R hip pain s/p fall. Patient reports that he fell 3 times on 3 separate occasions in the past week while roller skating. Reports falling onto the same area of R hip. Did not seek immediate care. Patient states that he feels discomfort while working as he is on his feet for many hours. Denies numbness, tingling, decreased ROM, weakness, color change of skin. Surgical Hx Surgical History History reviewed. No pertinent surgical history. There are no active problems to display for this patient. Medications - Previous to this Encounter No current outpatient medications on file. No current facility-administered medications for this visit. Allergies Allergies: Penicillins - Other Review of Systems - Review of Systems Constitutional: Negative. HENT: Negative. Respiratory: Negative. Cardiovascular: Negative. Musculoskeletal: Positive for joint swelling (R hip) and myalgias (R hip). Negative for gait problem. Neurological: Negative. Objective Physical Exam Vitals reviewed. Constitutional: General: He is not in acute distress. Appearance: Normal appearance. He is normal weight. He is not ill-appearing. HENT: Head: Normocephalic and atraumatic. Pulmonary: Effort: Pulmonary effort is normal. No respiratory distress. Musculoskeletal: General: Swelling (R hip with large, grapefruit-sized area of localized swelling) present. No tenderness or signs of injury. Normal range of motion. Skin: General: Skin is warm and dry. Findings: No erythema. Neurological: Mental Status: He is alert. Vitals: BP: 128/90 Pulse: 71 Temp: 37.1 °C (98.7 °F) SpO2: 97% Assessment 36 year old male with past medical history of Renal stones and Right wrist injury who presents to the office today complaining of R hip pain s/p fall. Plan [PATIENT] was seen today for new patient, sore throat and pain. Diagnoses and all orders for this visit: Falls (Primary) XR PELVIS (AP) + BILATERAL HIPS (AP, LAT); Future Cancel: US MSK HIP - BILATERAL; Future Hip injury, initial encounter MR HIP WITHOUT IV CONTRAST - RIGHT; Future Consider f/u Ortho pending imaging results. C/w conservative measures to include rest, ice, NSAIDs prn, topical analgesic prn.",
+        "associated_referrals": ["73521 (CPT®) - RADIOLOGIC EXAMINATION, HIPS, BILATERAL, WITH PELVIS WHEN PERFORMED, 2 VIEWS"]
+      },
+      "expected_output": {
+        "request_id": "MRI-HIP-APPROVE-5",
+        "cpt_code": "73721",
+        "decision": "APPROVE",
+        "rationale": "Per the Cigna Musculoskeletal Imaging Guidelines v2.0.2025, Hip (MS-24), the request for MR Hip Without IV Contrast – Right is evaluated under the occult/stress/insufficiency fracture pathway (Page 146). The documentation describes a 36-year-old male with multiple recent falls onto the right hip over the past week, resulting in persistent pain and a large, localized area of swelling, raising concern for traumatic injury not yet fully characterized. Under MS-24, plain radiographs are the initial imaging modality for traumatic hip pain, and bilateral hip and pelvis X-rays have appropriately been ordered at the current visit. The guideline further allows MRI of the hip without conservative management when there is continued clinical concern for fracture or internal derangement despite negative or equivocal radiographs, particularly when symptoms persist after trauma. In this case, the MRI is being ordered to evaluate for occult fracture or other internal injury in the setting of repeated trauma, with conservative measures planned concurrently. Accordingly, the request for MRI of the right hip is conditionally supported, contingent on review of the ordered radiographs and persistence of concern for traumatic injury if X-rays are negative or inconclusive.",
+        "criteria_met": [],
+        "criteria_not_met": [],
+        "policy_reference": {
+          "group_id": "",
+          "group_name": "",
+          "polic_id": ""
+        }
+      }
+}

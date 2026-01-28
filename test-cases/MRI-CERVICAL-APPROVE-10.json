@@ -1,0 +1,28 @@
+{
+      "test_id": "MRI-CERVICAL-APPROVE-10",
+      "test_name": "",
+      "description": "",
+      "input": {
+        "request_id": "MRI-CERVICAL-APPROVE-10",
+        "patient_guid": "26209451",
+        "cpt_code": "72141",
+        "procedure_name": "MR CERVICAL SPINE WITHOUT IV CONTRAST",
+        "diagnosis_codes": ["G35"],
+        "referral_reason": "Multiple Sclerosis",
+        "clinical_narrative": "CC: Multiple Sclerosis History of Present Illness 47 year old woman who was seen in follow up today. history of several neurologic symptoms including pain, fatigue, dizziness for about [APPROXIMATELY THREE YEARS PRIOR TO DIAGNOSIS] prior to us confirming her diagnosis of MS [APPROXIMATELY TEN YEARS PRIOR TO THIS VISIT]. She started copaxone soon after the diagnosis and continued on it until coming off it [APPROXIMATELY EIGHT YEARS PRIOR TO THIS VISIT] as she was trying to conceive. she developed side effects from it and we stopped it. She has been on tecfidera since then. Due to low lymphocyte count she currently takes it a few times a week. She is on Vumerity, has some flushing, improved from before. She is also complaining of fatigue. Medical History Past Medical History: Diagnosis Date • MS (multiple sclerosis) Surgical History History reviewed. No pertinent surgical history. Medications Continuous Meds Current Outpatient Medications Medication Sig Dispense Refill • cholecalciferol 125 MCG (5000 UT) Capsule Take 1 capsule (5,000 Units) by mouth Daily. • Diroximel Fumarate (VUMERITY) 231 MG Capsule DR Take 462 mg by mouth 2 Times a Day. 120 capsule 1 No current facility-administered medications for this visit. Allergies Other Vitals BP 92/60 | Pulse 88 | Ht 1.6 m | Wt 60 kg | SpO2 100% Neuro Exam AAO X 3, fluent, follows complex commands CN: VA 20/20-1 B/l, VFF, Fundus normal, PERRL, EOMI, normal facial sensation, no facial weakness, normal hearing, SCM/Shoulder shrug normal, palate/tongue normal Motor: Normal gait, no limb dysmetria, Strength 5/5 Sensory: Normal LT Romberg negative Reflexes: 3 b/l 25 foot timed walk 4.34 seconds Data Review MRI Brain Mild BOD, , no sig atrophy or T1 hypo MRI C spine Rather ill defined lesions between C3-C6 CSF- IGG Index 1.37, >5 OCB Assessment & Plan 47 year old woman with MS. She is on vumerity, continue 3/week. Blood tests today. Discussed medications for fatigue, she will try adderall. Surveillance MRI brain and C/T spine. Continue Vit D. Follow up 12 months.",
+        "associated_referrals": ["70551 (CPT®) - MRI BRN BRN STEM C-MATRL","· 72146 (CPT®) - MRI THORACIC SPINE W/O CONTRAST"]
+      },
+      "expected_output": {
+        "request_id": "MRI-CERVICAL-APPROVE-10",
+        "cpt_code": "72141",
+        "decision": "APPROVE",
+        "rationale": "For this request (MR CERVICAL SPINE WITHOUT IV CONTRAST, dx G35), Cigna/eviCore supports annual surveillance MRI in MS patients on high-risk DMTs because they are associated with PML and/or other CNS opportunistic infections. Specifically, under “Current Treatment with High Risk Disease Modifying Therapy (DMT)”, the guideline states that “Individuals treated with DMT associated with either the risk of progressive multifocal leukoencephalopathy (PML) AND/OR other CNS opportunistic infections”* have “Supported Imaging Annually” that includes “MRI Cervical Spine without contrast (CPT® 72141)” (or with/without contrast options) AND/OR thoracic spine imaging, alongside brain MRI. This appears on Page 164 of the Head Imaging Guidelines, and the “high risk” medication list explicitly includes Tecfidera® (dimethyl fumarate) (and other agents) in the Background section.",
+        "criteria_met": [],
+        "criteria_not_met": [],
+        "policy_reference": {
+          "group_id": "",
+          "group_name": "",
+          "polic_id": ""
+        }
+      }
+}
