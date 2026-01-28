@@ -12,7 +12,20 @@
             <div class="card-body">
                 <form id="uploadForm" enctype="multipart/form-data">
                     <div class="mb-3">
-                        <label for="file" class="form-label">Select File</label>
+                        <div class="d-flex justify-content-between align-items-start mb-1">
+                            <div>
+                                <label for="file" class="form-label mb-1">Select File</label>
+                                <p class="text-muted small mb-0">Need a sample? Preview or load it.</p>
+                            </div>
+                            <div class="btn-group btn-group-sm" role="group" aria-label="Sample data actions">
+                                <a href="{{ url_for('sandbox_preview') }}" class="btn btn-outline-secondary">
+                                    Preview Sample
+                                </a>
+                                <button type="button" class="btn btn-outline-secondary" id="useSampleFileBtn">
+                                    Use Sample
+                                </button>
+                            </div>
+                        </div>
                         <input type="file" class="form-control" id="file" name="file" required>
                         <div class="form-text">Maximum file size: 100MB</div>
                     </div>

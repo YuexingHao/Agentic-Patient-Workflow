@@ -115,4 +115,30 @@ document.addEventListener('DOMContentLoaded', function() {
         // Scroll to message for better visibility
         uploadMessage.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
+
+    const useSampleBtn = document.getElementById('useSampleFileBtn');
+    const fileInput = document.getElementById('file');
+
+    if (useSampleBtn && fileInput) {
+        useSampleBtn.addEventListener('click', async function(e) {
+            e.preventDefault();
+
+            try {
+                const response = await fetch('/sandbox-data');
+                if (!response.ok) {
+                    throw new Error(`Server responded with status ${response.status}`);
+                }
+
+                const blob = await response.blob();
+                const sampleFile = new File([blob], 'sample_clinical_data.json', { type: 'application/json' });
+                const dataTransfer = new DataTransfer();
+                dataTransfer.items.add(sampleFile);
+                fileInput.files = dataTransfer.files;
+
+                showMessage('Sample dataset is selected. You can now test the upload.', 'success', false);
+            } catch (error) {
+                showMessage(`Could not load sample data: ${error.message}`, 'danger', false);
+            }
+        });
+    }
 });

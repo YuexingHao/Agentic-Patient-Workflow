@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+
+{% block title %}Sample Data Preview{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-10 mx-auto">
+        <div class="card">
+            <div class="card-header">
+                <h2 class="mb-0">Sample Data Preview</h2>
+            </div>
+            <div class="card-body">
+                <p class="mb-3 text-muted">
+                    This view displays the first 20 rows of `sample_clinical_data.csv`.
+                </p>
+                {% if error %}
+                    <div class="alert alert-danger" role="alert">
+                        {{ error }}
+                    </div>
+                {% else %}
+                    <div class="table-responsive">
+                        <table class="table table-sm table-striped table-bordered">
+                            <thead class="table-light">
+                                <tr>
+                                    {% for header in headers %}
+                                        <th>{{ header }}</th>
+                                    {% endfor %}
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% if rows %}
+                                    {% for row in rows %}
+                                        <tr>
+                                            {% for header in headers %}
+                                                <td>{{ row.get(header, '') if row else '' }}</td>
+                                            {% endfor %}
+                                        </tr>
+                                    {% endfor %}
+                                {% else %}
+                                    <tr>
+                                        <td colspan="{{ headers|length }}" class="text-center text-muted">
+                                            No data available in the sample dataset.
+                                        </td>
+                                    </tr>
+                                {% endif %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% endif %}
+                <div class="text-end mt-3">
+                    <a href="{{ url_for('index') }}" class="btn btn-outline-primary btn-sm">
+                        Back to Upload
+                    </a>
+                    <a href="{{ url_for('sandbox_data') }}" class="btn btn-outline-secondary btn-sm">
+                        Download CSV
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

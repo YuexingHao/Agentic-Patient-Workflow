@@ -9,13 +9,14 @@ Provides web interface for:
 - Reviewing processed data in MongoDB
 """
 
+import json
 import logging
 import os
 from datetime import datetime
 from pathlib import Path
 from typing import Dict, Any, Tuple, List
 
-from flask import Flask, request, jsonify, render_template
+from flask import Flask, request, jsonify, render_template, send_file
 from werkzeug.exceptions import RequestEntityTooLarge
 from werkzeug.utils import secure_filename
 from dotenv import load_dotenv
@@ -57,6 +58,10 @@ app = Flask(
     static_folder="static",
     static_url_path="/static"
 )
+
+# Base directory and sandbox file
+ROOT_DIR = Path(__file__).resolve().parents[1]
+SANDBOX_FILE = ROOT_DIR / "sample_clinical_data.json"
 
 # Configure Flask
 app.config["MAX_CONTENT_LENGTH"] = 100 * 1024 * 1024  # 100MB max file size
@@ -282,6 +287,79 @@ def upload_file():
                 temp_path.unlink()
             except Exception as e:
                 logger.warning(f"Failed to clean up temp file: {e}")
+
+
+@app.route("/sandbox-data", methods=["GET"])
+def sandbox_data():
+    """Serve the sample sandbox dataset for download."""
+    if not SANDBOX_FILE.exists():
+        return (
+            jsonify(
+                {
+                    "success": False,
+                    "error": "Sandbox dataset is not available",
+                }
+            ),
+            404,
+        )
+
+    try:
+        return send_file(
+            SANDBOX_FILE,
+            as_attachment=True,
+            download_name=SANDBOX_FILE.name,
+            mimetype="application/json",
+        )
+    except Exception as exc:
+        logger.error(f"Failed to send sandbox data: {exc}")
+        return (
+            jsonify(
+                {
+                    "success": False,
+                    "error": "Failed to deliver sandbox dataset",
+                }
+            ),
+            500,
+        )
+
+
+@app.route("/sandbox-preview", methods=["GET"])
+def sandbox_preview():
+    """Render a quick preview of the sandbox sample dataset."""
+    if not SANDBOX_FILE.exists():
+        return render_template(
+            "sandbox_preview.html",
+            error="Sandbox dataset is not available yet.",
+            headers=[],
+            rows=[],
+        ), 404
+
+    headers = []
+    rows = []
+    try:
+        with SANDBOX_FILE.open(encoding="utf-8") as jsonfile:
+            payload = json.load(jsonfile)
+        if isinstance(payload, list):
+            rows = payload[:20]
+        else:
+            rows = [payload]
+        headers = sorted(
+            {key for row in rows if isinstance(row, dict) for key in row.keys()}
+        )
+    except Exception as exc:
+        logger.error(f"Failed to read sandbox data for preview: {exc}")
+        return render_template(
+            "sandbox_preview.html",
+            error="Failed to load the sandbox dataset preview.",
+            headers=headers,
+            rows=rows,
+        ), 500
+
+    return render_template(
+        "sandbox_preview.html",
+        headers=headers,
+        rows=rows,
+    )
 
 
 @app.route("/api/raw-bucket", methods=["GET"])

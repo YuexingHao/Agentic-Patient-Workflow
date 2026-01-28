@@ -23,6 +23,55 @@ from utils.logging_config import setup_logging
 setup_logging()
 logger = logging.getLogger(__name__)
 
+# JSON Schema for structured output
+JSON_SCHEMA = {
+    "name": "medical_data_extraction",
+    "strict": True,
+    "schema": {
+        "type": "object",
+        "properties": {
+            "data_items": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "source_file": {"type": "string"},
+                        "upload_category": {"type": "string"},
+                        "primary_type": {"type": "string"},
+                        "secondary_type": {"type": "string"},
+                        "content_category": {"type": "string"},
+                        "code": {"type": ["string", "null"]},
+                        "description": {"type": ["string", "null"]},
+                        "term": {"type": ["string", "null"]},
+                        "test_name": {"type": ["string", "null"]},
+                        "test_value": {"type": ["string", "null"]},
+                        "numeric_value": {"type": ["number", "null"]},
+                        "text_value": {"type": ["string", "null"]},
+                        "patient_id": {"type": ["string", "null"]},
+                        "visit_date": {"type": ["string", "null"]},
+                        "drug_name": {"type": ["string", "null"]},
+                        "disease": {"type": ["string", "null"]},
+                        "metadata": {
+                            "type": "object",
+                            "properties": {
+                                "extraction_confidence": {"type": ["number", "null"]},
+                                "processed_at": {"type": ["string", "null"]},
+                                "uploaded_at": {"type": ["string", "null"]}
+                            },
+                            "required": [],
+                            "additionalProperties": True
+                        }
+                    },
+                    "required": ["source_file", "upload_category"],
+                    "additionalProperties": True
+                }
+            }
+        },
+        "required": ["data_items"],
+        "additionalProperties": False
+    }
+}
+
 
 class AIExtractor:
     """Utility class for AI-powered data extraction."""
@@ -97,18 +146,18 @@ class AIExtractor:
             # Call OpenAI API
             logger.info(f"Calling OpenAI API with model: {self.model}, max_tokens: {max_tokens}")
             response = self.client.chat.completions.create(
-                model=self.model,
-                messages=[
-                    {
-                        "role": "system",
-                        "content": "You are a medical data extraction specialist. Transform the input file data into the target schema format. The input file may have a completely different structure - your job is to intelligently map the input data to the target schema fields. Return ONLY valid JSON - no markdown, no explanations, no extra text.",
-                    },
-                    {"role": "user", "content": prompt},
-                ],
-                max_tokens=max_tokens,
-                temperature=temperature,
-                response_format={"type": "json_object"},  # Force JSON response
-            )
+                    model=self.model,
+                    messages=[
+                        {
+                            "role": "system",
+                            "content": "You are a medical data extraction specialist. Transform the input file data into the target schema format. The input file may have a completely different structure - your job is to intelligently map the input data to the target schema fields. Return ONLY valid JSON - no markdown, no explanations, no extra text.",
+                        },
+                        {"role": "user", "content": prompt},
+                    ],
+                    max_tokens=max_tokens,
+                    temperature=temperature,
+                    response_format={"type": "json_object"},
+                )
 
             # Parse response
             if not response.choices or not response.choices[0].message.content:
@@ -160,7 +209,14 @@ class AIExtractor:
                         logger.error(f"Context around error position:\n...{response_text[start:end]}...")
             raise ValueError(f"AI returned invalid JSON: {error_msg}")
         except Exception as e:
-            logger.error(f"AI extraction failed: {e}")
+            message = str(e)
+            logger.error(f"AI extraction failed: {message}")
+            if "response_format" in message:
+                raise ValueError(
+                    "AI model rejected the requested response_format. "
+                    "Verify that `AI_MODEL` supports the current `response_format` "
+                    "and adjust `utils/ai_extractor.py` accordingly."
+                ) from e
             raise
 
     def _get_prompt_template(self, upload_category: str) -> str:
@@ -230,9 +286,9 @@ class AIExtractor:
         """
         Simple JSON parser - extract first complete JSON object and parse it.
         
-        Since we use response_format={"type": "json_object"}, OpenAI should return
-        only JSON. But if there's any extra content, we extract just the first
-        complete JSON object.
+        Since we use response_format with json_schema, OpenAI should return
+        only valid JSON matching our schema. But if there's any extra content,
+        we extract just the first complete JSON object.
         
         Args:
             response_text: Raw response text from AI

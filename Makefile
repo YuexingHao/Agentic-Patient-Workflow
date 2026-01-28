@@ -35,7 +35,7 @@ $(VENV):
 
 # Installation
 install: $(VENV)
-	$(VENV_PIP) install -r requirements/core.txt -r requirements/data.txt -r requirements/cloud.txt
+	$(VENV_PIP) install -r requirements/core.txt -r requirements/data.txt -r requirements/cloud.txt -r requirements/web.txt
 
 # Code quality
 test: $(VENV)
