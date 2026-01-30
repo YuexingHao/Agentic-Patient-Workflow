@@ -1,0 +1,11 @@
+Accuracy: 1 (18/18)
+
+Per-class:
+  APPROVE: P=1 R=1 F1=1 support=11
+  DENY: P=1 R=1 F1=1 support=6
+  REQUEST DATA: P=1 R=1 F1=1 support=1
+
+Macro avg: {'precision': 1, 'recall': 1, 'f1': 1}
+Weighted avg: {'precision': 1, 'recall': 1, 'f1': 1}
+
+Misclassified:

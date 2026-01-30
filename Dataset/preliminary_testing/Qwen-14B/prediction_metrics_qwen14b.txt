@@ -1,0 +1,19 @@
+Accuracy: 0.5556 (10/18)
+
+Per-class:
+  APPROVE: P=0.5882 R=0.9091 F1=0.7143 support=11
+  DENY: P=0 R=0 F1=0 support=6
+  REQUEST DATA: P=0 R=0 F1=0 support=1
+
+Macro avg: {'precision': 0.1961, 'recall': 0.303, 'f1': 0.2381}
+Weighted avg: {'precision': 0.3595, 'recall': 0.5556, 'f1': 0.4365}
+
+Misclassified:
+  MRI-CERVICAL-APPROVE-3.json: APPROVE -> REQUEST DATA
+  MRI-HIP-DENY-3.json: DENY -> APPROVE
+  MRI-KNEE-DENY-2.json: DENY -> APPROVE
+  MRI-KNEE-DENY-3.json: DENY -> APPROVE
+  MRI-LUMBAR-DENY-6.json: DENY -> APPROVE
+  MRI-PELVIS-DENY-2.json: DENY -> APPROVE
+  MRI-PELVIS-DENY-3.json: DENY -> APPROVE
+  MRI-SHOULDER-MORE-INFO-1.json: REQUEST DATA -> APPROVE

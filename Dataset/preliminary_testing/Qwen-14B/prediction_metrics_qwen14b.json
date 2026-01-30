@@ -1,0 +1,512 @@
+{
+  "accuracy": 0.5556,
+  "total": 18,
+  "correct": 10,
+  "per_class": {
+    "APPROVE": {
+      "precision": 0.5882,
+      "recall": 0.9091,
+      "f1": 0.7143,
+      "support": 11
+    },
+    "DENY": {
+      "precision": 0,
+      "recall": 0,
+      "f1": 0,
+      "support": 6
+    },
+    "REQUEST DATA": {
+      "precision": 0,
+      "recall": 0,
+      "f1": 0,
+      "support": 1
+    }
+  },
+  "macro_avg": {
+    "precision": 0.1961,
+    "recall": 0.303,
+    "f1": 0.2381
+  },
+  "weighted_avg": {
+    "precision": 0.3595,
+    "recall": 0.5556,
+    "f1": 0.4365
+  },
+  "confusion_matrix": {
+    "APPROVE": {
+      "APPROVE": 10,
+      "REQUEST DATA": 1
+    },
+    "DENY": {
+      "APPROVE": 6
+    },
+    "REQUEST DATA": {
+      "APPROVE": 1
+    }
+  },
+  "misclassified": [
+    {
+      "body_part": "CERVICAL",
+      "file": "MRI-CERVICAL-APPROVE-3.json",
+      "decision": "APPROVE",
+      "predicted_decision": "REQUEST DATA",
+      "match": false
+    },
+    {
+      "body_part": "HIP",
+      "file": "MRI-HIP-DENY-3.json",
+      "decision": "DENY",
+      "predicted_decision": "APPROVE",
+      "match": false
+    },
+    {
+      "body_part": "KNEE",
+      "file": "MRI-KNEE-DENY-2.json",
+      "decision": "DENY",
+      "predicted_decision": "APPROVE",
+      "match": false
+    },
+    {
+      "body_part": "KNEE",
+      "file": "MRI-KNEE-DENY-3.json",
+      "decision": "DENY",
+      "predicted_decision": "APPROVE",
+      "match": false
+    },
+    {
+      "body_part": "LUMBAR",
+      "file": "MRI-LUMBAR-DENY-6.json",
+      "decision": "DENY",
+      "predicted_decision": "APPROVE",
+      "match": false
+    },
+    {
+      "body_part": "PELVIS",
+      "file": "MRI-PELVIS-DENY-2.json",
+      "decision": "DENY",
+      "predicted_decision": "APPROVE",
+      "match": false
+    },
+    {
+      "body_part": "PELVIS",
+      "file": "MRI-PELVIS-DENY-3.json",
+      "decision": "DENY",
+      "predicted_decision": "APPROVE",
+      "match": false
+    },
+    {
+      "body_part": "SHOULDER",
+      "file": "MRI-SHOULDER-MORE-INFO-1.json",
+      "decision": "REQUEST DATA",
+      "predicted_decision": "APPROVE",
+      "match": false
+    }
+  ],
+  "by_body_part": {
+    "ANKLE": {
+      "accuracy": 1,
+      "total": 2,
+      "correct": 2,
+      "per_class": {
+        "APPROVE": {
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "support": 2
+        }
+      },
+      "macro_avg": {
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "weighted_avg": {
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "confusion_matrix": {
+        "APPROVE": {
+          "APPROVE": 2
+        }
+      },
+      "misclassified": [],
+      "classes": [
+        "APPROVE"
+      ]
+    },
+    "CERVICAL": {
+      "accuracy": 0.5,
+      "total": 2,
+      "correct": 1,
+      "per_class": {
+        "APPROVE": {
+          "precision": 1,
+          "recall": 0.5,
+          "f1": 0.6667,
+          "support": 2
+        },
+        "REQUEST DATA": {
+          "precision": 0,
+          "recall": 0,
+          "f1": 0,
+          "support": 0
+        }
+      },
+      "macro_avg": {
+        "precision": 0.5,
+        "recall": 0.25,
+        "f1": 0.3333
+      },
+      "weighted_avg": {
+        "precision": 1,
+        "recall": 0.5,
+        "f1": 0.6667
+      },
+      "confusion_matrix": {
+        "APPROVE": {
+          "APPROVE": 1,
+          "REQUEST DATA": 1
+        },
+        "REQUEST DATA": {}
+      },
+      "misclassified": [
+        {
+          "body_part": "CERVICAL",
+          "file": "MRI-CERVICAL-APPROVE-3.json",
+          "decision": "APPROVE",
+          "predicted_decision": "REQUEST DATA",
+          "match": false
+        }
+      ],
+      "classes": [
+        "APPROVE",
+        "REQUEST DATA"
+      ]
+    },
+    "ELBOW": {
+      "accuracy": 1,
+      "total": 2,
+      "correct": 2,
+      "per_class": {
+        "APPROVE": {
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "support": 2
+        }
+      },
+      "macro_avg": {
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "weighted_avg": {
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "confusion_matrix": {
+        "APPROVE": {
+          "APPROVE": 2
+        }
+      },
+      "misclassified": [],
+      "classes": [
+        "APPROVE"
+      ]
+    },
+    "HIP": {
+      "accuracy": 0.5,
+      "total": 2,
+      "correct": 1,
+      "per_class": {
+        "APPROVE": {
+          "precision": 0.5,
+          "recall": 1,
+          "f1": 0.6667,
+          "support": 1
+        },
+        "DENY": {
+          "precision": 0,
+          "recall": 0,
+          "f1": 0,
+          "support": 1
+        }
+      },
+      "macro_avg": {
+        "precision": 0.25,
+        "recall": 0.5,
+        "f1": 0.3333
+      },
+      "weighted_avg": {
+        "precision": 0.25,
+        "recall": 0.5,
+        "f1": 0.3333
+      },
+      "confusion_matrix": {
+        "APPROVE": {
+          "APPROVE": 1
+        },
+        "DENY": {
+          "APPROVE": 1
+        }
+      },
+      "misclassified": [
+        {
+          "body_part": "HIP",
+          "file": "MRI-HIP-DENY-3.json",
+          "decision": "DENY",
+          "predicted_decision": "APPROVE",
+          "match": false
+        }
+      ],
+      "classes": [
+        "APPROVE",
+        "DENY"
+      ]
+    },
+    "KNEE": {
+      "accuracy": 0,
+      "total": 2,
+      "correct": 0,
+      "per_class": {
+        "APPROVE": {
+          "precision": 0,
+          "recall": 0,
+          "f1": 0,
+          "support": 0
+        },
+        "DENY": {
+          "precision": 0,
+          "recall": 0,
+          "f1": 0,
+          "support": 2
+        }
+      },
+      "macro_avg": {
+        "precision": 0,
+        "recall": 0,
+        "f1": 0
+      },
+      "weighted_avg": {
+        "precision": 0,
+        "recall": 0,
+        "f1": 0
+      },
+      "confusion_matrix": {
+        "APPROVE": {},
+        "DENY": {
+          "APPROVE": 2
+        }
+      },
+      "misclassified": [
+        {
+          "body_part": "KNEE",
+          "file": "MRI-KNEE-DENY-2.json",
+          "decision": "DENY",
+          "predicted_decision": "APPROVE",
+          "match": false
+        },
+        {
+          "body_part": "KNEE",
+          "file": "MRI-KNEE-DENY-3.json",
+          "decision": "DENY",
+          "predicted_decision": "APPROVE",
+          "match": false
+        }
+      ],
+      "classes": [
+        "APPROVE",
+        "DENY"
+      ]
+    },
+    "LUMBAR": {
+      "accuracy": 0.5,
+      "total": 2,
+      "correct": 1,
+      "per_class": {
+        "APPROVE": {
+          "precision": 0.5,
+          "recall": 1,
+          "f1": 0.6667,
+          "support": 1
+        },
+        "DENY": {
+          "precision": 0,
+          "recall": 0,
+          "f1": 0,
+          "support": 1
+        }
+      },
+      "macro_avg": {
+        "precision": 0.25,
+        "recall": 0.5,
+        "f1": 0.3333
+      },
+      "weighted_avg": {
+        "precision": 0.25,
+        "recall": 0.5,
+        "f1": 0.3333
+      },
+      "confusion_matrix": {
+        "APPROVE": {
+          "APPROVE": 1
+        },
+        "DENY": {
+          "APPROVE": 1
+        }
+      },
+      "misclassified": [
+        {
+          "body_part": "LUMBAR",
+          "file": "MRI-LUMBAR-DENY-6.json",
+          "decision": "DENY",
+          "predicted_decision": "APPROVE",
+          "match": false
+        }
+      ],
+      "classes": [
+        "APPROVE",
+        "DENY"
+      ]
+    },
+    "PELVIS": {
+      "accuracy": 0,
+      "total": 2,
+      "correct": 0,
+      "per_class": {
+        "APPROVE": {
+          "precision": 0,
+          "recall": 0,
+          "f1": 0,
+          "support": 0
+        },
+        "DENY": {
+          "precision": 0,
+          "recall": 0,
+          "f1": 0,
+          "support": 2
+        }
+      },
+      "macro_avg": {
+        "precision": 0,
+        "recall": 0,
+        "f1": 0
+      },
+      "weighted_avg": {
+        "precision": 0,
+        "recall": 0,
+        "f1": 0
+      },
+      "confusion_matrix": {
+        "APPROVE": {},
+        "DENY": {
+          "APPROVE": 2
+        }
+      },
+      "misclassified": [
+        {
+          "body_part": "PELVIS",
+          "file": "MRI-PELVIS-DENY-2.json",
+          "decision": "DENY",
+          "predicted_decision": "APPROVE",
+          "match": false
+        },
+        {
+          "body_part": "PELVIS",
+          "file": "MRI-PELVIS-DENY-3.json",
+          "decision": "DENY",
+          "predicted_decision": "APPROVE",
+          "match": false
+        }
+      ],
+      "classes": [
+        "APPROVE",
+        "DENY"
+      ]
+    },
+    "SHOULDER": {
+      "accuracy": 0.5,
+      "total": 2,
+      "correct": 1,
+      "per_class": {
+        "APPROVE": {
+          "precision": 0.5,
+          "recall": 1,
+          "f1": 0.6667,
+          "support": 1
+        },
+        "REQUEST DATA": {
+          "precision": 0,
+          "recall": 0,
+          "f1": 0,
+          "support": 1
+        }
+      },
+      "macro_avg": {
+        "precision": 0.25,
+        "recall": 0.5,
+        "f1": 0.3333
+      },
+      "weighted_avg": {
+        "precision": 0.25,
+        "recall": 0.5,
+        "f1": 0.3333
+      },
+      "confusion_matrix": {
+        "APPROVE": {
+          "APPROVE": 1
+        },
+        "REQUEST DATA": {
+          "APPROVE": 1
+        }
+      },
+      "misclassified": [
+        {
+          "body_part": "SHOULDER",
+          "file": "MRI-SHOULDER-MORE-INFO-1.json",
+          "decision": "REQUEST DATA",
+          "predicted_decision": "APPROVE",
+          "match": false
+        }
+      ],
+      "classes": [
+        "APPROVE",
+        "REQUEST DATA"
+      ]
+    },
+    "THORACIC": {
+      "accuracy": 1,
+      "total": 2,
+      "correct": 2,
+      "per_class": {
+        "APPROVE": {
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "support": 2
+        }
+      },
+      "macro_avg": {
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "weighted_avg": {
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "confusion_matrix": {
+        "APPROVE": {
+          "APPROVE": 2
+        }
+      },
+      "misclassified": [],
+      "classes": [
+        "APPROVE"
+      ]
+    }
+  }
+}

@@ -1,0 +1,67 @@
+{
+  "accuracy": 0.7647,
+  "total": 17,
+  "correct": 13,
+  "per_class": {
+    "": {
+      "precision": 0,
+      "recall": 0,
+      "f1": 0,
+      "support": 2
+    },
+    "APPROVE": {
+      "precision": 0.8125,
+      "recall": 1,
+      "f1": 0.8966,
+      "support": 13
+    },
+    "CLARIFICATION": {
+      "precision": 0,
+      "recall": 0,
+      "f1": 0,
+      "support": 0
+    },
+    "DENY": {
+      "precision": 0,
+      "recall": 0,
+      "f1": 0,
+      "support": 2
+    },
+    "REQUEST DATA": {
+      "precision": 0,
+      "recall": 0,
+      "f1": 0,
+      "support": 0
+    }
+  },
+  "macro_avg": {
+    "precision": 0.1625,
+    "recall": 0.2,
+    "f1": 0.1793
+  },
+  "weighted_avg": {
+    "precision": 0.6213,
+    "recall": 0.7647,
+    "f1": 0.6856
+  },
+  "confusion_matrix": {
+    "": {
+      "APPROVE": 2
+    },
+    "APPROVE": {
+      "APPROVE": 13
+    },
+    "CLARIFICATION": {},
+    "DENY": {
+      "APPROVE": 1,
+      "REQUEST DATA": 1
+    },
+    "REQUEST DATA": {}
+  },
+  "misclassified_test_ids": [
+    "MRI-THORACIC-DENY-1",
+    "MRI-LUMBAR-001",
+    "MRI-CERVICAL-DENY-3",
+    "MRI-LUMBAR-MORE-INFO-1"
+  ]
+}

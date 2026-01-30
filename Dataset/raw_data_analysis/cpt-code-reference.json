@@ -1,0 +1,14 @@
+[
+  {"cpt_code": "73721", "description": "MRI lower extremity joint without contrast", "policy": "MSK Imaging"},
+  {"cpt_code": "73722", "description": "MRI lower extremity joint with contrast", "policy": "MSK Imaging"},
+  {"cpt_code": "73723", "description": "MRI lower extremity joint without & with contrast", "policy": "MSK Imaging"},
+  {"cpt_code": "73221", "description": "MRI upper extremity joint without contrast", "policy": "MSK Imaging"},
+  {"cpt_code": "72195", "description": "MRI pelvis without contrast", "policy": "MSK Imaging"},
+  {"cpt_code": "72141", "description": "MRI cervical spine without contrast", "policy": "Spine Imaging"},
+  {"cpt_code": "72142", "description": "MRI cervical spine with contrast", "policy": "Spine Imaging"},
+  {"cpt_code": "72146", "description": "MRI thoracic spine without contrast", "policy": "Spine Imaging"},
+  {"cpt_code": "72148", "description": "MRI lumbar spine without contrast", "policy": "Spine Imaging"},
+  {"cpt_code": "72156", "description": "MRI cervical spine without & with contrast", "policy": "Spine Imaging"},
+  {"cpt_code": "72157", "description": "MRI thoracic spine without & with contrast", "policy": "Spine Imaging"},
+  {"cpt_code": "72158", "description": "MRI lumbar spine without & with contrast", "policy": "Spine Imaging"}
+]

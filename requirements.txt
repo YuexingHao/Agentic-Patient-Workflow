@@ -1,0 +1,16 @@
+# For predict_decision_gpt4o.py / predict_decision_gpt5.py
+openai>=1.0.0
+
+# For predict_decision_qwen14b.py (Hugging Face Qwen 14B)
+transformers>=4.37.0
+accelerate>=0.20.0
+torch>=2.0.0
+
+# For compare_predictions.py
+scikit-learn>=1.0.0
+
+# For policies_rag_pageindex.py (PageIndex RAG over policy PDFs)
+pageindex
+
+# For RAG_PageIndex/extract_test_pages.py (extract first N pages for PageIndex test)
+pypdf

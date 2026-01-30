@@ -5,14 +5,31 @@
 Build an AI-powered Prior Authorization agent that automates medical necessity determinations for imaging procedures on behalf of a health insurance payer.
 
 Your solution should:
-1. Process prior authorization requests (test cases)
+1. [Baseline] Process prior authorization requests (test cases) 
 2. Make automated approve/deny/more-info decisions and provide a supporting rationale
-3. Reference the clinical policy guidelines (PDFs) located in ./policies
+3. [Priority2] Reference the clinical policy guidelines (PDFs) located in ./policies
+  Options: 
+    I. MCP agent connect with reference files through RAG (chunking): https://github.com/VectifyAI/PageIndex; 
+    II. Use external APIs to transcribe into JSON / structured data format
+    III. select keywords from ./test folder to find matches in the policies
 4. Identify which policy criteria were met or not met
-5. Measure & report your solution's overall accuracy, and the true approvals + true denials accuracy.
+5. [Priority1] Measure & report your solution's overall accuracy, and the true approvals + true denials accuracy.
 6. Include documentation of your design choices
 
 [bonus]. Provide agent/model telemetry for explainability.
+
+Thoughts To-DO: 
+1. take a small randomized batch -> run 5+ LLMs: 4 open-source, 2 close-source (select top 3)
+2. top 3 LLMs in full batch
+3. potential inconsistencies in ./test-cases (e.g. actual output / expect output)
+
+4-6 hrs lay-out: (write done tasks on https://toggl.com/)
+hr 1: plan, act on the goals, understand the test data
+hr 2: baseline test cases (10 jsons) - > 5+ LLMs + preliminary data analysis + reasoning traces -> pick top 3 LLMs for later
+hr 3: understand the accuracy gap from preliminary data + methods to improvement (e.g. RAG on reference PDF to reduce hallucinations)
+hr 4-5: make training /testing split + top 3 LLMs run on all cases + data analysis (accuracy + what policy(s) are used in predictions: family of similar procedures CPT, ICD10 codes)
+hr 6: clean up codes + documentation
+
 
 Overfitted results or training on the answers will not be accepted. You may hold out a subset of test cases for validation during development.
 Obviously you may not be able to implement everything you want in the allotted time. That's ok. Be prepared to justify why you prioritized certain deliverables over others, and in the final interview we can discuss how you would extend your solution for scale if you had more time.
@@ -134,6 +151,8 @@ If you do not have time to complete any of the fields, you may leave it blank an
 | 72156 | MRI cervical spine without & with contrast | Spine Imaging |
 | 72157 | MRI thoracic spine without & with contrast | Spine Imaging |
 | 72158 | MRI lumbar spine without & with contrast | Spine Imaging |
+
+Structured reference files (for scripts/analysis): `Dataset/raw_data_analysis/cpt-code-reference.csv` and `Dataset/raw_data_analysis/cpt-code-reference.json`.
 
 ## Questions?
 

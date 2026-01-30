@@ -1,0 +1,74 @@
+{
+  "accuracy": 0.6154,
+  "total": 26,
+  "correct": 16,
+  "per_class": {
+    "": {
+      "precision": 0,
+      "recall": 0,
+      "f1": 0,
+      "support": 2
+    },
+    "APPROVE": {
+      "precision": 0.6667,
+      "recall": 0.9412,
+      "f1": 0.7805,
+      "support": 17
+    },
+    "CLARIFICATION": {
+      "precision": 0,
+      "recall": 0,
+      "f1": 0,
+      "support": 0
+    },
+    "DENY": {
+      "precision": 0,
+      "recall": 0,
+      "f1": 0,
+      "support": 7
+    },
+    "REQUEST DATA": {
+      "precision": 0,
+      "recall": 0,
+      "f1": 0,
+      "support": 0
+    }
+  },
+  "macro_avg": {
+    "precision": 0.1333,
+    "recall": 0.1882,
+    "f1": 0.1561
+  },
+  "weighted_avg": {
+    "precision": 0.4359,
+    "recall": 0.6154,
+    "f1": 0.5103
+  },
+  "confusion_matrix": {
+    "": {
+      "APPROVE": 1,
+      "DENY": 1
+    },
+    "APPROVE": {
+      "APPROVE": 16,
+      "DENY": 1
+    },
+    "CLARIFICATION": {},
+    "DENY": {
+      "APPROVE": 7
+    },
+    "REQUEST DATA": {}
+  },
+  "misclassified_test_ids": [
+    "MRI-THORACIC-DENY-4",
+    "MRI-CERVICAL-APPROVE-6",
+    "MRI-SHOULDER-DENY-2",
+    "MRI-LUMBAR-DENY-1",
+    "MRI-ELBOW-DENY-1",
+    "MRI-HIP-APPROVE-2",
+    "MRI-PELVIS-DENY-1",
+    "MRI-KNEE-DENY-3",
+    "MRI-LUMBAR-APPROVE-1",
+    "MRI-HIP-APPROVE-3"
+  ]
+}

@@ -1,0 +1,74 @@
+{
+  "accuracy": 1,
+  "total": 56,
+  "correct": 56,
+  "per_class": {
+    "": {
+      "precision": 1,
+      "recall": 1,
+      "f1": 1,
+      "support": 1
+    },
+    "APPROVE": {
+      "precision": 1,
+      "recall": 1,
+      "f1": 1,
+      "support": 30
+    },
+    "CLARIFICATION": {
+      "precision": 1,
+      "recall": 1,
+      "f1": 1,
+      "support": 1
+    },
+    "DENY": {
+      "precision": 1,
+      "recall": 1,
+      "f1": 1,
+      "support": 22
+    },
+    "DENY / PENDING ADDITIONAL INFORMATION": {
+      "precision": 1,
+      "recall": 1,
+      "f1": 1,
+      "support": 1
+    },
+    "REQUEST DATA": {
+      "precision": 1,
+      "recall": 1,
+      "f1": 1,
+      "support": 1
+    }
+  },
+  "macro_avg": {
+    "precision": 1,
+    "recall": 1,
+    "f1": 1
+  },
+  "weighted_avg": {
+    "precision": 1,
+    "recall": 1,
+    "f1": 1
+  },
+  "confusion_matrix": {
+    "": {
+      "": 1
+    },
+    "APPROVE": {
+      "APPROVE": 30
+    },
+    "CLARIFICATION": {
+      "CLARIFICATION": 1
+    },
+    "DENY": {
+      "DENY": 22
+    },
+    "DENY / PENDING ADDITIONAL INFORMATION": {
+      "DENY / PENDING ADDITIONAL INFORMATION": 1
+    },
+    "REQUEST DATA": {
+      "REQUEST DATA": 1
+    }
+  },
+  "misclassified_test_ids": []
+}

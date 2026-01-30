@@ -1,0 +1,73 @@
+PRELIMINARY TESTING – METRICS ANALYSIS
+==================================================
+
+Models loaded: gpt4o, gpt5, medgemma4b, qwen14b
+
+SUMMARY (by accuracy, descending)
+----------------------------------------
+  gpt4o: accuracy=1 (18/18), misclassified=0
+    macro   P=1 R=1 F1=1
+    weighted P=1 R=1 F1=1
+  gpt5: accuracy=1 (18/18), misclassified=0
+    macro   P=1 R=1 F1=1
+    weighted P=1 R=1 F1=1
+  qwen14b: accuracy=0.5556 (10/18), misclassified=8
+    macro   P=0.1961 R=0.303 F1=0.2381
+    weighted P=0.3595 R=0.5556 F1=0.4365
+  medgemma4b: accuracy=0.5 (9/18), misclassified=9
+    macro   P=0.1875 R=0.2727 F1=0.2222
+    weighted P=0.3438 R=0.5 F1=0.4074
+
+MISCLASSIFICATION PATTERNS (decision -> predicted)
+----------------------------------------
+  gpt4o:
+    (none)
+  gpt5:
+    (none)
+  medgemma4b:
+    DENY -> APPROVE: 6
+    APPROVE -> REQUEST DATA: 2
+    REQUEST DATA -> APPROVE: 1
+  qwen14b:
+    DENY -> APPROVE: 6
+    APPROVE -> REQUEST DATA: 1
+    REQUEST DATA -> APPROVE: 1
+
+BY BODY PART (accuracy per model)
+----------------------------------------
+  gpt4o / ANKLE: 1 (2/2), misclassified=0
+  gpt4o / CERVICAL: 1 (2/2), misclassified=0
+  gpt4o / ELBOW: 1 (2/2), misclassified=0
+  gpt4o / HIP: 1 (2/2), misclassified=0
+  gpt4o / KNEE: 1 (2/2), misclassified=0
+  gpt4o / LUMBAR: 1 (2/2), misclassified=0
+  gpt4o / PELVIS: 1 (2/2), misclassified=0
+  gpt4o / SHOULDER: 1 (2/2), misclassified=0
+  gpt4o / THORACIC: 1 (2/2), misclassified=0
+  gpt5 / ANKLE: 1 (2/2), misclassified=0
+  gpt5 / CERVICAL: 1 (2/2), misclassified=0
+  gpt5 / ELBOW: 1 (2/2), misclassified=0
+  gpt5 / HIP: 1 (2/2), misclassified=0
+  gpt5 / KNEE: 1 (2/2), misclassified=0
+  gpt5 / LUMBAR: 1 (2/2), misclassified=0
+  gpt5 / PELVIS: 1 (2/2), misclassified=0
+  gpt5 / SHOULDER: 1 (2/2), misclassified=0
+  gpt5 / THORACIC: 1 (2/2), misclassified=0
+  medgemma4b / ANKLE: 1 (2/2), misclassified=0
+  medgemma4b / CERVICAL: 0 (0/2), misclassified=2
+  medgemma4b / ELBOW: 1 (2/2), misclassified=0
+  medgemma4b / HIP: 0.5 (1/2), misclassified=1
+  medgemma4b / KNEE: 0 (0/2), misclassified=2
+  medgemma4b / LUMBAR: 0.5 (1/2), misclassified=1
+  medgemma4b / PELVIS: 0 (0/2), misclassified=2
+  medgemma4b / SHOULDER: 0.5 (1/2), misclassified=1
+  medgemma4b / THORACIC: 1 (2/2), misclassified=0
+  qwen14b / ANKLE: 1 (2/2), misclassified=0
+  qwen14b / CERVICAL: 0.5 (1/2), misclassified=1
+  qwen14b / ELBOW: 1 (2/2), misclassified=0
+  qwen14b / HIP: 0.5 (1/2), misclassified=1
+  qwen14b / KNEE: 0 (0/2), misclassified=2
+  qwen14b / LUMBAR: 0.5 (1/2), misclassified=1
+  qwen14b / PELVIS: 0 (0/2), misclassified=2
+  qwen14b / SHOULDER: 0.5 (1/2), misclassified=1
+  qwen14b / THORACIC: 1 (2/2), misclassified=0

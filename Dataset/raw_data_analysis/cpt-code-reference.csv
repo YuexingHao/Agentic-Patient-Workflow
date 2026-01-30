@@ -1,0 +1,13 @@
+cpt_code,description,policy
+73721,MRI lower extremity joint without contrast,MSK Imaging
+73722,MRI lower extremity joint with contrast,MSK Imaging
+73723,MRI lower extremity joint without & with contrast,MSK Imaging
+73221,MRI upper extremity joint without contrast,MSK Imaging
+72195,MRI pelvis without contrast,MSK Imaging
+72141,MRI cervical spine without contrast,Spine Imaging
+72142,MRI cervical spine with contrast,Spine Imaging
+72146,MRI thoracic spine without contrast,Spine Imaging
+72148,MRI lumbar spine without contrast,Spine Imaging
+72156,MRI cervical spine without & with contrast,Spine Imaging
+72157,MRI thoracic spine without & with contrast,Spine Imaging
+72158,MRI lumbar spine without & with contrast,Spine Imaging

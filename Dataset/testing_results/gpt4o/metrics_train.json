@@ -1,0 +1,103 @@
+{
+  "accuracy": 0.5536,
+  "total": 56,
+  "correct": 31,
+  "per_class": {
+    "": {
+      "precision": 0,
+      "recall": 0,
+      "f1": 0,
+      "support": 1
+    },
+    "APPROVE": {
+      "precision": 0.5577,
+      "recall": 0.9667,
+      "f1": 0.7073,
+      "support": 30
+    },
+    "CLARIFICATION": {
+      "precision": 0,
+      "recall": 0,
+      "f1": 0,
+      "support": 1
+    },
+    "DENY": {
+      "precision": 0.6667,
+      "recall": 0.0909,
+      "f1": 0.16,
+      "support": 22
+    },
+    "DENY / PENDING ADDITIONAL INFORMATION": {
+      "precision": 0,
+      "recall": 0,
+      "f1": 0,
+      "support": 1
+    },
+    "REQUEST DATA": {
+      "precision": 0,
+      "recall": 0,
+      "f1": 0,
+      "support": 1
+    }
+  },
+  "macro_avg": {
+    "precision": 0.2041,
+    "recall": 0.1763,
+    "f1": 0.1446
+  },
+  "weighted_avg": {
+    "precision": 0.5607,
+    "recall": 0.5536,
+    "f1": 0.4418
+  },
+  "confusion_matrix": {
+    "": {
+      "APPROVE": 1
+    },
+    "APPROVE": {
+      "APPROVE": 29,
+      "DENY": 1
+    },
+    "CLARIFICATION": {
+      "APPROVE": 1
+    },
+    "DENY": {
+      "APPROVE": 19,
+      "DENY": 2,
+      "REQUEST DATA": 1
+    },
+    "DENY / PENDING ADDITIONAL INFORMATION": {
+      "APPROVE": 1
+    },
+    "REQUEST DATA": {
+      "APPROVE": 1
+    }
+  },
+  "misclassified_test_ids": [
+    "MRI-CERVICAL-APPROVE-5",
+    "MRI-LUMBAR-DENY-4",
+    "MRI-LUMBAR-MORE-INFO-2",
+    "MRI-LUMBAR-DENY-6",
+    "MRI-CERVICAL-DENY-1",
+    "MRI-HIP-DENY-3",
+    "MRI-KNEE-DENY-1",
+    "MRI-HIP-DENY-1",
+    "MRI-CERVICAL-DENY-2",
+    "MRI-CERVICAL-DENY-1",
+    "MRI-THORACIC-DENY-4",
+    "MRI-THORACIC-DENY-5",
+    "MRI-ANKLE-DENY-1",
+    "MRI-HIP-DENY-2",
+    "MRI-ANKLE-DENY-2",
+    "MRI-PELVIS-DENY-2",
+    "MRI-LUMBAR-DENY-5",
+    "MRI-ELBOW-DENY-2",
+    "MRI-KNEE-DENY-2",
+    "MRI-KNEE-MORE-INFO-1",
+    "MRI-PELVIS-DENY-3",
+    "MRI-THORACIC-DENY-2",
+    "MRI-SHOULDER-MORE-INFO-1",
+    "MRI-LUMBAR-DENY-3",
+    "MRI-ANKLE-DENY-3"
+  ]
+}

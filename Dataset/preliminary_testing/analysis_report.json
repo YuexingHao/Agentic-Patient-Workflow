@@ -1,0 +1,468 @@
+{
+  "models": [
+    "gpt4o",
+    "gpt5",
+    "medgemma4b",
+    "qwen14b"
+  ],
+  "summary": [
+    {
+      "model": "gpt4o",
+      "accuracy": 1,
+      "total": 18,
+      "correct": 18,
+      "macro_precision": 1,
+      "macro_recall": 1,
+      "macro_f1": 1,
+      "weighted_precision": 1,
+      "weighted_recall": 1,
+      "weighted_f1": 1,
+      "n_misclassified": 0
+    },
+    {
+      "model": "gpt5",
+      "accuracy": 1,
+      "total": 18,
+      "correct": 18,
+      "macro_precision": 1,
+      "macro_recall": 1,
+      "macro_f1": 1,
+      "weighted_precision": 1,
+      "weighted_recall": 1,
+      "weighted_f1": 1,
+      "n_misclassified": 0
+    },
+    {
+      "model": "qwen14b",
+      "accuracy": 0.5556,
+      "total": 18,
+      "correct": 10,
+      "macro_precision": 0.1961,
+      "macro_recall": 0.303,
+      "macro_f1": 0.2381,
+      "weighted_precision": 0.3595,
+      "weighted_recall": 0.5556,
+      "weighted_f1": 0.4365,
+      "n_misclassified": 8
+    },
+    {
+      "model": "medgemma4b",
+      "accuracy": 0.5,
+      "total": 18,
+      "correct": 9,
+      "macro_precision": 0.1875,
+      "macro_recall": 0.2727,
+      "macro_f1": 0.2222,
+      "weighted_precision": 0.3438,
+      "weighted_recall": 0.5,
+      "weighted_f1": 0.4074,
+      "n_misclassified": 9
+    }
+  ],
+  "per_class": [
+    {
+      "model": "gpt4o",
+      "class": "APPROVE",
+      "precision": 1,
+      "recall": 1,
+      "f1": 1,
+      "support": 11
+    },
+    {
+      "model": "gpt4o",
+      "class": "DENY",
+      "precision": 1,
+      "recall": 1,
+      "f1": 1,
+      "support": 6
+    },
+    {
+      "model": "gpt4o",
+      "class": "REQUEST DATA",
+      "precision": 1,
+      "recall": 1,
+      "f1": 1,
+      "support": 1
+    },
+    {
+      "model": "gpt5",
+      "class": "APPROVE",
+      "precision": 1,
+      "recall": 1,
+      "f1": 1,
+      "support": 11
+    },
+    {
+      "model": "gpt5",
+      "class": "DENY",
+      "precision": 1,
+      "recall": 1,
+      "f1": 1,
+      "support": 6
+    },
+    {
+      "model": "gpt5",
+      "class": "REQUEST DATA",
+      "precision": 1,
+      "recall": 1,
+      "f1": 1,
+      "support": 1
+    },
+    {
+      "model": "medgemma4b",
+      "class": "APPROVE",
+      "precision": 0.5625,
+      "recall": 0.8182,
+      "f1": 0.6667,
+      "support": 11
+    },
+    {
+      "model": "medgemma4b",
+      "class": "DENY",
+      "precision": 0,
+      "recall": 0,
+      "f1": 0,
+      "support": 6
+    },
+    {
+      "model": "medgemma4b",
+      "class": "REQUEST DATA",
+      "precision": 0,
+      "recall": 0,
+      "f1": 0,
+      "support": 1
+    },
+    {
+      "model": "qwen14b",
+      "class": "APPROVE",
+      "precision": 0.5882,
+      "recall": 0.9091,
+      "f1": 0.7143,
+      "support": 11
+    },
+    {
+      "model": "qwen14b",
+      "class": "DENY",
+      "precision": 0,
+      "recall": 0,
+      "f1": 0,
+      "support": 6
+    },
+    {
+      "model": "qwen14b",
+      "class": "REQUEST DATA",
+      "precision": 0,
+      "recall": 0,
+      "f1": 0,
+      "support": 1
+    }
+  ],
+  "by_body_part": [
+    {
+      "model": "gpt4o",
+      "body_part": "ANKLE",
+      "accuracy": 1,
+      "total": 2,
+      "correct": 2,
+      "n_misclassified": 0
+    },
+    {
+      "model": "gpt4o",
+      "body_part": "CERVICAL",
+      "accuracy": 1,
+      "total": 2,
+      "correct": 2,
+      "n_misclassified": 0
+    },
+    {
+      "model": "gpt4o",
+      "body_part": "ELBOW",
+      "accuracy": 1,
+      "total": 2,
+      "correct": 2,
+      "n_misclassified": 0
+    },
+    {
+      "model": "gpt4o",
+      "body_part": "HIP",
+      "accuracy": 1,
+      "total": 2,
+      "correct": 2,
+      "n_misclassified": 0
+    },
+    {
+      "model": "gpt4o",
+      "body_part": "KNEE",
+      "accuracy": 1,
+      "total": 2,
+      "correct": 2,
+      "n_misclassified": 0
+    },
+    {
+      "model": "gpt4o",
+      "body_part": "LUMBAR",
+      "accuracy": 1,
+      "total": 2,
+      "correct": 2,
+      "n_misclassified": 0
+    },
+    {
+      "model": "gpt4o",
+      "body_part": "PELVIS",
+      "accuracy": 1,
+      "total": 2,
+      "correct": 2,
+      "n_misclassified": 0
+    },
+    {
+      "model": "gpt4o",
+      "body_part": "SHOULDER",
+      "accuracy": 1,
+      "total": 2,
+      "correct": 2,
+      "n_misclassified": 0
+    },
+    {
+      "model": "gpt4o",
+      "body_part": "THORACIC",
+      "accuracy": 1,
+      "total": 2,
+      "correct": 2,
+      "n_misclassified": 0
+    },
+    {
+      "model": "gpt5",
+      "body_part": "ANKLE",
+      "accuracy": 1,
+      "total": 2,
+      "correct": 2,
+      "n_misclassified": 0
+    },
+    {
+      "model": "gpt5",
+      "body_part": "CERVICAL",
+      "accuracy": 1,
+      "total": 2,
+      "correct": 2,
+      "n_misclassified": 0
+    },
+    {
+      "model": "gpt5",
+      "body_part": "ELBOW",
+      "accuracy": 1,
+      "total": 2,
+      "correct": 2,
+      "n_misclassified": 0
+    },
+    {
+      "model": "gpt5",
+      "body_part": "HIP",
+      "accuracy": 1,
+      "total": 2,
+      "correct": 2,
+      "n_misclassified": 0
+    },
+    {
+      "model": "gpt5",
+      "body_part": "KNEE",
+      "accuracy": 1,
+      "total": 2,
+      "correct": 2,
+      "n_misclassified": 0
+    },
+    {
+      "model": "gpt5",
+      "body_part": "LUMBAR",
+      "accuracy": 1,
+      "total": 2,
+      "correct": 2,
+      "n_misclassified": 0
+    },
+    {
+      "model": "gpt5",
+      "body_part": "PELVIS",
+      "accuracy": 1,
+      "total": 2,
+      "correct": 2,
+      "n_misclassified": 0
+    },
+    {
+      "model": "gpt5",
+      "body_part": "SHOULDER",
+      "accuracy": 1,
+      "total": 2,
+      "correct": 2,
+      "n_misclassified": 0
+    },
+    {
+      "model": "gpt5",
+      "body_part": "THORACIC",
+      "accuracy": 1,
+      "total": 2,
+      "correct": 2,
+      "n_misclassified": 0
+    },
+    {
+      "model": "medgemma4b",
+      "body_part": "ANKLE",
+      "accuracy": 1,
+      "total": 2,
+      "correct": 2,
+      "n_misclassified": 0
+    },
+    {
+      "model": "medgemma4b",
+      "body_part": "CERVICAL",
+      "accuracy": 0,
+      "total": 2,
+      "correct": 0,
+      "n_misclassified": 2
+    },
+    {
+      "model": "medgemma4b",
+      "body_part": "ELBOW",
+      "accuracy": 1,
+      "total": 2,
+      "correct": 2,
+      "n_misclassified": 0
+    },
+    {
+      "model": "medgemma4b",
+      "body_part": "HIP",
+      "accuracy": 0.5,
+      "total": 2,
+      "correct": 1,
+      "n_misclassified": 1
+    },
+    {
+      "model": "medgemma4b",
+      "body_part": "KNEE",
+      "accuracy": 0,
+      "total": 2,
+      "correct": 0,
+      "n_misclassified": 2
+    },
+    {
+      "model": "medgemma4b",
+      "body_part": "LUMBAR",
+      "accuracy": 0.5,
+      "total": 2,
+      "correct": 1,
+      "n_misclassified": 1
+    },
+    {
+      "model": "medgemma4b",
+      "body_part": "PELVIS",
+      "accuracy": 0,
+      "total": 2,
+      "correct": 0,
+      "n_misclassified": 2
+    },
+    {
+      "model": "medgemma4b",
+      "body_part": "SHOULDER",
+      "accuracy": 0.5,
+      "total": 2,
+      "correct": 1,
+      "n_misclassified": 1
+    },
+    {
+      "model": "medgemma4b",
+      "body_part": "THORACIC",
+      "accuracy": 1,
+      "total": 2,
+      "correct": 2,
+      "n_misclassified": 0
+    },
+    {
+      "model": "qwen14b",
+      "body_part": "ANKLE",
+      "accuracy": 1,
+      "total": 2,
+      "correct": 2,
+      "n_misclassified": 0
+    },
+    {
+      "model": "qwen14b",
+      "body_part": "CERVICAL",
+      "accuracy": 0.5,
+      "total": 2,
+      "correct": 1,
+      "n_misclassified": 1
+    },
+    {
+      "model": "qwen14b",
+      "body_part": "ELBOW",
+      "accuracy": 1,
+      "total": 2,
+      "correct": 2,
+      "n_misclassified": 0
+    },
+    {
+      "model": "qwen14b",
+      "body_part": "HIP",
+      "accuracy": 0.5,
+      "total": 2,
+      "correct": 1,
+      "n_misclassified": 1
+    },
+    {
+      "model": "qwen14b",
+      "body_part": "KNEE",
+      "accuracy": 0,
+      "total": 2,
+      "correct": 0,
+      "n_misclassified": 2
+    },
+    {
+      "model": "qwen14b",
+      "body_part": "LUMBAR",
+      "accuracy": 0.5,
+      "total": 2,
+      "correct": 1,
+      "n_misclassified": 1
+    },
+    {
+      "model": "qwen14b",
+      "body_part": "PELVIS",
+      "accuracy": 0,
+      "total": 2,
+      "correct": 0,
+      "n_misclassified": 2
+    },
+    {
+      "model": "qwen14b",
+      "body_part": "SHOULDER",
+      "accuracy": 0.5,
+      "total": 2,
+      "correct": 1,
+      "n_misclassified": 1
+    },
+    {
+      "model": "qwen14b",
+      "body_part": "THORACIC",
+      "accuracy": 1,
+      "total": 2,
+      "correct": 2,
+      "n_misclassified": 0
+    }
+  ],
+  "misclassification_patterns": {
+    "medgemma4b": {
+      "APPROVE -> REQUEST DATA": 2,
+      "DENY -> APPROVE": 6,
+      "REQUEST DATA -> APPROVE": 1
+    },
+    "qwen14b": {
+      "APPROVE -> REQUEST DATA": 1,
+      "DENY -> APPROVE": 6,
+      "REQUEST DATA -> APPROVE": 1
+    }
+  },
+  "files_loaded": {
+    "gpt4o": "/orcd/home/002/yuexing/ondemand/yue-xing-hao/Dataset/preliminary_testing/GPT-4o/prediction_metrics_gpt4o.json",
+    "gpt5": "/orcd/home/002/yuexing/ondemand/yue-xing-hao/Dataset/preliminary_testing/GPT-5/prediction_metrics_gpt5.json",
+    "medgemma4b": "/orcd/home/002/yuexing/ondemand/yue-xing-hao/Dataset/preliminary_testing/MedGemma-4B/prediction_metrics_medgemma4b.json",
+    "qwen14b": "/orcd/home/002/yuexing/ondemand/yue-xing-hao/Dataset/preliminary_testing/Qwen-14B/prediction_metrics_qwen14b.json"
+  }
+}

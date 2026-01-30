@@ -1,0 +1,367 @@
+{
+  "accuracy": 1,
+  "total": 18,
+  "correct": 18,
+  "per_class": {
+    "APPROVE": {
+      "precision": 1,
+      "recall": 1,
+      "f1": 1,
+      "support": 11
+    },
+    "DENY": {
+      "precision": 1,
+      "recall": 1,
+      "f1": 1,
+      "support": 6
+    },
+    "REQUEST DATA": {
+      "precision": 1,
+      "recall": 1,
+      "f1": 1,
+      "support": 1
+    }
+  },
+  "macro_avg": {
+    "precision": 1,
+    "recall": 1,
+    "f1": 1
+  },
+  "weighted_avg": {
+    "precision": 1,
+    "recall": 1,
+    "f1": 1
+  },
+  "confusion_matrix": {
+    "APPROVE": {
+      "APPROVE": 11
+    },
+    "DENY": {
+      "DENY": 6
+    },
+    "REQUEST DATA": {
+      "REQUEST DATA": 1
+    }
+  },
+  "misclassified": [],
+  "by_body_part": {
+    "ANKLE": {
+      "accuracy": 1,
+      "total": 2,
+      "correct": 2,
+      "per_class": {
+        "APPROVE": {
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "support": 2
+        }
+      },
+      "macro_avg": {
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "weighted_avg": {
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "confusion_matrix": {
+        "APPROVE": {
+          "APPROVE": 2
+        }
+      },
+      "misclassified": [],
+      "classes": [
+        "APPROVE"
+      ]
+    },
+    "CERVICAL": {
+      "accuracy": 1,
+      "total": 2,
+      "correct": 2,
+      "per_class": {
+        "APPROVE": {
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "support": 2
+        }
+      },
+      "macro_avg": {
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "weighted_avg": {
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "confusion_matrix": {
+        "APPROVE": {
+          "APPROVE": 2
+        }
+      },
+      "misclassified": [],
+      "classes": [
+        "APPROVE"
+      ]
+    },
+    "ELBOW": {
+      "accuracy": 1,
+      "total": 2,
+      "correct": 2,
+      "per_class": {
+        "APPROVE": {
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "support": 2
+        }
+      },
+      "macro_avg": {
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "weighted_avg": {
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "confusion_matrix": {
+        "APPROVE": {
+          "APPROVE": 2
+        }
+      },
+      "misclassified": [],
+      "classes": [
+        "APPROVE"
+      ]
+    },
+    "HIP": {
+      "accuracy": 1,
+      "total": 2,
+      "correct": 2,
+      "per_class": {
+        "APPROVE": {
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "support": 1
+        },
+        "DENY": {
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "support": 1
+        }
+      },
+      "macro_avg": {
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "weighted_avg": {
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "confusion_matrix": {
+        "APPROVE": {
+          "APPROVE": 1
+        },
+        "DENY": {
+          "DENY": 1
+        }
+      },
+      "misclassified": [],
+      "classes": [
+        "APPROVE",
+        "DENY"
+      ]
+    },
+    "KNEE": {
+      "accuracy": 1,
+      "total": 2,
+      "correct": 2,
+      "per_class": {
+        "DENY": {
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "support": 2
+        }
+      },
+      "macro_avg": {
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "weighted_avg": {
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "confusion_matrix": {
+        "DENY": {
+          "DENY": 2
+        }
+      },
+      "misclassified": [],
+      "classes": [
+        "DENY"
+      ]
+    },
+    "LUMBAR": {
+      "accuracy": 1,
+      "total": 2,
+      "correct": 2,
+      "per_class": {
+        "APPROVE": {
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "support": 1
+        },
+        "DENY": {
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "support": 1
+        }
+      },
+      "macro_avg": {
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "weighted_avg": {
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "confusion_matrix": {
+        "APPROVE": {
+          "APPROVE": 1
+        },
+        "DENY": {
+          "DENY": 1
+        }
+      },
+      "misclassified": [],
+      "classes": [
+        "APPROVE",
+        "DENY"
+      ]
+    },
+    "PELVIS": {
+      "accuracy": 1,
+      "total": 2,
+      "correct": 2,
+      "per_class": {
+        "DENY": {
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "support": 2
+        }
+      },
+      "macro_avg": {
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "weighted_avg": {
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "confusion_matrix": {
+        "DENY": {
+          "DENY": 2
+        }
+      },
+      "misclassified": [],
+      "classes": [
+        "DENY"
+      ]
+    },
+    "SHOULDER": {
+      "accuracy": 1,
+      "total": 2,
+      "correct": 2,
+      "per_class": {
+        "APPROVE": {
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "support": 1
+        },
+        "REQUEST DATA": {
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "support": 1
+        }
+      },
+      "macro_avg": {
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "weighted_avg": {
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "confusion_matrix": {
+        "APPROVE": {
+          "APPROVE": 1
+        },
+        "REQUEST DATA": {
+          "REQUEST DATA": 1
+        }
+      },
+      "misclassified": [],
+      "classes": [
+        "APPROVE",
+        "REQUEST DATA"
+      ]
+    },
+    "THORACIC": {
+      "accuracy": 1,
+      "total": 2,
+      "correct": 2,
+      "per_class": {
+        "APPROVE": {
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "support": 2
+        }
+      },
+      "macro_avg": {
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "weighted_avg": {
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "confusion_matrix": {
+        "APPROVE": {
+          "APPROVE": 2
+        }
+      },
+      "misclassified": [],
+      "classes": [
+        "APPROVE"
+      ]
+    }
+  }
+}
