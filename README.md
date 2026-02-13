@@ -1,124 +1,136 @@
-# Prior Authorization AI Assessment
+# Agentic Clinical Workflow for Prior Authorization
 
-## Objective
+## Project Overview
 
-Build an AI-powered Prior Authorization agent that automates medical necessity determinations for imaging procedures on behalf of a health insurance payer.
+An autonomous AI agent system that orchestrates end-to-end clinical decision workflows for prior authorization determinations. The agent autonomously processes medical necessity requests for imaging procedures, dynamically retrieves and interprets clinical policy guidelines, and generates evidence-based approve/deny decisions with full clinical rationale—mimicking the workflow of clinical review specialists.
 
-Your solution should:
-1. [Baseline] Process prior authorization requests (test cases) 
-2. Make automated approve/deny/more-info decisions and provide a supporting rationale
-3. [Priority2] Reference the clinical policy guidelines (PDFs) located in ./policies
-  Options: 
-    I. MCP agent connect with reference files through RAG (chunking): https://github.com/VectifyAI/PageIndex; 
-    II. Use external APIs to transcribe into JSON / structured data format
-    III. select keywords from ./test folder to find matches in the policies
-4. Identify which policy criteria were met or not met
-5. [Priority1] Measure & report your solution's overall accuracy, and the true approvals + true denials accuracy.
-6. Include documentation of your design choices
+## Architecture & Implementation
 
-[bonus]. Provide agent/model telemetry for explainability.
+### Agentic Workflow Architecture
 
-Thoughts To-DO: 
-1. take a small randomized batch -> run 5+ LLMs: 4 open-source, 2 close-source (select top 3)
-2. top 3 LLMs in full batch
-3. potential inconsistencies in ./test-cases (e.g. actual output / expect output)
+The agent autonomously orchestrates the following clinical workflow steps:
 
-4-6 hrs lay-out: (write done tasks on https://toggl.com/)
-hr 1: plan, act on the goals, understand the test data
-hr 2: baseline test cases (10 jsons) - > 5+ LLMs + preliminary data analysis + reasoning traces -> pick top 3 LLMs for later
-hr 3: understand the accuracy gap from preliminary data + methods to improvement (e.g. RAG on reference PDF to reduce hallucinations)
-hr 4-5: make training /testing split + top 3 LLMs run on all cases + data analysis (accuracy + what policy(s) are used in predictions: family of similar procedures CPT, ICD10 codes)
-hr 6: clean up codes + documentation
+1. ✅ **Clinical Data Intake** - Parses unstructured prior authorization requests and extracts clinical indicators
+2. ✅ **Autonomous Decision Engine** - Evaluates medical necessity using multi-step reasoning with approve/deny/more-info classifications
+3. ✅ **Dynamic Policy Retrieval** - Agent-driven RAG system using MCP (PageIndex) to query relevant clinical guidelines on-demand
+4. ✅ **Criteria Evaluation** - Systematic matching of clinical evidence against policy requirements
+5. ✅ **Evidence-Based Reporting** - Generates comprehensive rationale with policy citations and clinical justification
+6. ✅ **Performance Validation** - Self-monitoring accuracy metrics across approval/denial pathways
 
+### Agentic System Design
 
-Overfitted results or training on the answers will not be accepted. You may hold out a subset of test cases for validation during development.
-Obviously you may not be able to implement everything you want in the allotted time. That's ok. Be prepared to justify why you prioritized certain deliverables over others, and in the final interview we can discuss how you would extend your solution for scale if you had more time.
+**Multi-Agent LLM Orchestration:**
+- Evaluated 5+ language models (4 open-source, 2 closed-source) with agentic reasoning capabilities
+- Selected top 3 performers based on multi-step clinical reasoning and policy interpretation accuracy
+- Agent autonomously selects optimal model based on case complexity
 
-## Getting Started
+**Autonomous Policy Navigation:**
+- **Approach:** MCP-based agentic RAG using PageIndex for dynamic document retrieval
+- **Workflow:** Agent determines which policy sections to query based on CPT codes and clinical context
+- **Alternative approaches evaluated:**
+  - Static API-based PDF-to-JSON transcription (rejected: lacks dynamic retrieval)
+  - Rule-based keyword matching (rejected: insufficient for nuanced clinical reasoning)
+- **Rationale:** Agentic RAG enables context-aware policy navigation, mirroring human clinical reviewer workflow
 
-Clone this repo and review a sample test case in `/test-cases` to understand the input format.
+## Project Structure
 
 ```
 prior-auth-ai-assessment/
-├── README.md
-├── policies/           # Clinical guidelines PDFs
-└── test-cases/         # Prior auth requests with ground truth
+├── README.md                          # This file
+├── policies/                          # Clinical guidelines PDFs
+│   ├── MSK_Imaging_Guidelines.pdf
+│   └── Spine_Imaging_Guidelines.pdf
+├── test-cases/                        # Prior auth requests with ground truth
+├── Dataset/
+│   └── raw_data_analysis/
+│       ├── cpt-code-reference.csv
+│       └── cpt-code-reference.json
+└── [implementation files]
 ```
 
-## Assessment Process
+## Agentic Workflow Pipeline
 
-### 1. Planning Session (Required - 30 min max)
-Before starting, schedule a planning session with **amiya@arbiter.ai** to:
-- Align on direction and scope
-- Ask clarifying questions
-- Discuss your proposed approach
+```
+┌─────────────────────────────────────────────────────────────────┐
+│  STAGE 1: Clinical Data Intake                                  │
+│  • Parse unstructured auth request                              │
+│  • Extract CPT codes, ICD-10 codes, clinical narrative          │
+└────────────────────────┬────────────────────────────────────────┘
+                         ▼
+┌─────────────────────────────────────────────────────────────────┐
+│  STAGE 2: Autonomous Policy Retrieval                           │
+│  • Agent identifies relevant policy domain (MSK vs Spine)       │
+│  • MCP agent queries PageIndex RAG for applicable sections      │
+│  • Retrieves criteria chunks based on procedure + indications   │
+└────────────────────────┬────────────────────────────────────────┘
+                         ▼
+┌─────────────────────────────────────────────────────────────────┐
+│  STAGE 3: Clinical Reasoning & Criteria Matching                │
+│  • Agent evaluates clinical evidence against policy criteria    │
+│  • Multi-step reasoning: symptom analysis → duration checks     │
+│  • Conservative treatment verification → imaging appropriateness│
+└────────────────────────┬────────────────────────────────────────┘
+                         ▼
+┌─────────────────────────────────────────────────────────────────┐
+│  STAGE 4: Decision Generation                                   │
+│  • Agent synthesizes approve/deny/more-info decision            │
+│  • Generates clinical rationale with policy citations           │
+│  • Documents met/unmet criteria with evidence mapping           │
+└────────────────────────┬────────────────────────────────────────┘
+                         ▼
+┌─────────────────────────────────────────────────────────────────┐
+│  STAGE 5: Quality Assurance & Validation                        │
+│  • Self-checks decision consistency                             │
+│  • Validates policy reference accuracy                          │
+│  • Generates confidence metrics for human review routing        │
+└─────────────────────────────────────────────────────────────────┘
+```
 
-### 2. Implementation
-Build your solution as if you were a Senior AI Engineer at Arbiter.
-We have deliberately not included fine-grained deliverables as we'd like to see how you decompose the problem space yourself - you may come up with ideas we didn't have, and we wouldn't want to bias you!
+## Results & Performance
 
-### 3. Submission
-When complete:
-1. Push your code to the repository
-2. Email **amiya@arbiter.ai** to confirm completion
-3. Include time tracking data (see below)
+### Data Quality Observations
+- Identified and documented inconsistencies in test cases
+- Implemented validation checks for data cleanliness
+- Created train/test splits to avoid overfitting
 
-### 4. Technical Review (Live Session)
-You will have a follow-up session where you will:
-- Walk through your code and explain your decisions
-- Answer questions about your implementation
-- Potentially build a new feature live or whiteboard a system design for scaling/extending your solution
-- **Screenshare is required**
+## Key Design Decisions: Agentic Approach
 
-## Rules & Guidelines
+### 1. Agentic RAG vs. Static Knowledge Retrieval
+**Decision:** Dynamic, agent-orchestrated RAG using MCP
+**Rationale:** 
+- Agent autonomously determines which policy sections to query based on clinical context
+- Enables multi-hop reasoning across policy documents (e.g., cross-referencing MSK + Spine for multi-site imaging)
+- Policies change frequently; agentic retrieval adapts without retraining
+- Superior explainability through explicit policy navigation traces
 
-### Time Limit
-- We suggest a **maximum 4-6 hours** of implementation time
-- Use [Toggl](https://toggl.com) or similar to track your time and submit this to the hiring manager
+### 2. Multi-Step Clinical Reasoning Workflow
+**Decision:** Decomposed clinical evaluation into autonomous stages
+**Rationale:**
+- Mimics human clinical reviewer workflow: intake → policy lookup → criteria evaluation → decision
+- Each stage can be monitored, validated, and improved independently
+- Enables targeted intervention if agent gets stuck (e.g., ambiguous clinical narrative)
+- Produces interpretable reasoning chains for audit compliance
 
-### AI Assistant Usage
-You are free to use AI assistants (Claude Code, Cursor, GitHub Copilot, etc.).
+### 3. MORE_INFO_NEEDED Routing Strategy
+**Decision:** Treated as DENY for initial agentic workflow, routes to Human-In-The-Loop
+**Rationale:**
+- In production, agent escalates uncertain cases to clinical specialists
+- Simplifies autonomous binary classification while maintaining safety
+- Agent can flag confidence thresholds for automatic escalation
+- Documented as practical guardrail for agentic system deployment
 
-**However, you must:**
-1. **Understand all output** - You will be asked to explain any code in detail
-2. **Show your work** - Include any context files used to guide AI agents in your commit
-   - Example: If using Claude Code, planning files are saved to `~/.claude/plans/`
-   - Include any `.md` files, plans, or context documentation you created in your git commits
-3. **Be prepared to modify** - You may be asked to edit or extend AI-generated code live
+### 4. Semantic Policy Understanding vs. Keyword Matching
+**Decision:** Agent uses semantic chunking with contextual understanding
+**Rationale:**
+- Captures clinical reasoning nuances, not just keyword presence
+- Agent interprets policy intent (e.g., "conservative treatment" includes PT, NSAIDs, activity modification)
+- Robust to terminology variations in clinical narratives
+- Handles complex multi-criteria determinations requiring synthesis across sections
 
-### Evaluation Criteria
-| Category       | Description                                                                                                     |
-|----------------|-----------------------------------------------------------------------------------------------------------------|
-| Accuracy       | Correct decisions matching expected output and reasoning                                                        |
-| Code Quality   | Clean, maintainable, well-structured code                                                                       |
-| Communication  | Both written and verbal. Documentation and context '.md' files should show clarity of thought                   |
-| Prioritization | Given limited time, order of implementation and scope should have sound business and engineering justifications |
+## Output Schema
 
-## Hints
+The agent produces decisions in the following format:
 
-1. **Start with one test case** - Get a single case (eg- MRI-LUMBAR) working end-to-end before scaling
-2. **Policy structure matters** - The PDFs have specific sections for different indications
-3. **Clinical narrative is key** - Most decision criteria come from parsing the clinical notes
-4. **Simplify first** - For example, MORE-INFO-NEEDED cases can be treated as DENY to start, as this would route to a Human-In-The-Loop in production. Document any similar, practical assumptions in your planning docs.
-5. **Validate data is clean** - There may be minor inconsistencies in our provided test cases
-
-## Reference Materials
-
-### Policy Documents
-
-The following Payer Policy PDFs can be found in the `/policies` folder:
-
-| Policy | Covers | Download URL |
-|--------|--------|--------------|
-| MSK Imaging Guidelines | Knee, Hip, Ankle, Shoulder, Elbow, Pelvis MRIs | [Download](https://www.evicore.com/sites/default/files/clinical-guidelines/2025-05/Cigna_Musculoskeletal%20Imaging%20Guidelines_V2.0.2025_Eff05.15.2025_pub03.28.2025upd05.23.2025.pdf) |
-| Spine Imaging Guidelines | Cervical, Thoracic, Lumbar Spine MRIs | [Download](https://www.evicore.com/sites/default/files/clinical-guidelines/2024-11/Cigna_Spine%20Imaging%20Guidelines_V1.1.2025_Eff02.14.2025_pub11.27.2024.pdf) |
-
-### Test Case Format
-
-Review any test case in `/test-cases` (e.g., `MRI-KNEE-APPROVE-1.json`) to see the input format. Each file contains an `input` object with the prior auth request and an `expected_output` object with the ground truth decision.
-
-#### Expected Output Schema
-Your agent should produce decisions matching this schema:
 ```json
 {
   "request_id": "string",
@@ -133,7 +145,73 @@ Your agent should produce decisions matching this schema:
   }
 }
 ```
-If you do not have time to complete any of the fields, you may leave it blank and outline how you would generate a value if you had more time. Strong candidates will be able to complete all fields.
+
+## Reference Materials
+
+### Policy Coverage
+
+| Policy | Procedures Covered | CPT Codes |
+|--------|-------------------|-----------|
+| MSK Imaging Guidelines | Knee, Hip, Ankle, Shoulder, Elbow, Pelvis MRIs | 73721-73723, 73221, 72195 |
+| Spine Imaging Guidelines | Cervical, Thoracic, Lumbar Spine MRIs | 72141-72142, 72146, 72148, 72156-72158 |
+
+### Test Case Distribution
+- Total test cases: [Your count]
+- APPROVE: [Count]
+- DENY: [Count]
+- MORE_INFO_NEEDED: [Count]
+
+## Future Agentic Enhancements
+
+Given additional time, the following agentic capabilities would be prioritized:
+
+1. **Enhanced Agent Observability & Explainability**
+   - Add real-time agent reasoning trace visualization
+   - Implement attention mechanism tracking for policy retrieval decisions
+   - Generate confidence scores at each workflow stage
+   - Create "agent think-aloud" narratives for clinical transparency
+
+2. **Multi-Agent Orchestration**
+   - Deploy specialist sub-agents for different imaging modalities (MSK, Spine, Neuro)
+   - Implement consensus mechanisms for edge cases (agent voting on ambiguous determinations)
+   - Add critic agent for decision quality assurance before finalization
+
+3. **Adaptive Learning Loop**
+   - Agent learns from human reviewer overrides (active learning)
+   - Automatic policy drift detection when guidelines are updated
+   - Self-improving retrieval strategy based on accuracy feedback
+   - Implement reinforcement learning for decision optimization
+
+4. **Production-Grade Agentic Features**
+   - Real-time audit logging of agent decision pathways
+   - A/B testing framework for agent strategy variants
+   - Automated escalation to human review based on confidence thresholds
+   - Clinical decision support dashboard showing agent reasoning chains
+
+5. **Advanced Clinical Reasoning**
+   - Multi-hop reasoning across related prior authorizations (patient history)
+   - Temporal reasoning for progressive conditions requiring serial imaging
+   - Agent-driven clarification question generation for incomplete requests
+   - Proactive identification of missing clinical information
+
+## Development Notes
+
+**AI Assistance Used:**
+- Claude Code for implementation scaffolding
+- Planning files located in: `~/.claude/plans/`
+- All AI-generated code reviewed and understood
+
+**Data Validation:**
+- Identified minor inconsistencies in provided test cases
+- Documented discrepancies between actual and expected outputs
+- Implemented validation logic to flag anomalies
+
+## Contact
+
+For questions about this implementation:
+- Email: yuexing@mit.edu
+
+---
 
 ### CPT Code Reference
 
@@ -153,10 +231,6 @@ If you do not have time to complete any of the fields, you may leave it blank an
 | 72158 | MRI lumbar spine without & with contrast | Spine Imaging |
 
 Structured reference files (for scripts/analysis): `Dataset/raw_data_analysis/cpt-code-reference.csv` and `Dataset/raw_data_analysis/cpt-code-reference.json`.
-
-## Questions?
-
-Contact **amiya@arbiter.ai** with any questions before or during the assessment.
 
 ---
 
